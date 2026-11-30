@@ -1,5 +1,5 @@
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
-const state={user:null,period:'all',daily:[],heatDaily:[],workouts:[],allWorkouts:null,heatWorkouts:[],view:'dashboard',authMode:'login',invite:null,hm:'steps',woCat:'all',imports:[],importsHidden:false,importsPoll:null,importWatched:new Set()};
+const state={user:null,period:'all',daily:[],heatDaily:[],workouts:[],allWorkouts:null,heatWorkouts:[],view:'dashboard',activeWorkout:null,workoutMetricKey:'steps',swimChartMode:'dist',authMode:'login',invite:null,hm:'steps',woCat:'all',imports:[],importsHidden:(()=>{try{return localStorage.getItem('ogd_imports_dismissed')==='1'}catch{return false}})(),importsPoll:null,importWatched:new Set()};
 const colors={blue:'#f74f9e',green:'#00ceb3',amber:'#fe9a00',purple:'#b48cff',red:'#fb414a',cyan:'#00ceb3',muted:'#9a9a9a',border:'#191919'};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString('ru-RU');
@@ -13,7 +13,7 @@ function notice(text,error=false){const el=$('#notice');el.textContent=text;el.h
 function inviteFromUrl(){const match=location.pathname.match(/^\/join\/([A-Za-z0-9]+)\/?$/);return match?match[1].toUpperCase():(new URLSearchParams(location.search).get('invite')||'').toUpperCase()||null}
 async function validateInvite(code){try{const result=await api(`/api/invites/${encodeURIComponent(code)}`);if(!result.valid){$('#authForm').hidden=true;$('#authError').textContent='Ссылка-приглашение недействительна, уже использована или истекла';return false}return true}catch(error){$('#authForm').hidden=true;$('#authError').textContent=error.message;return false}}
 function openAuth(mode='login'){state.authMode=mode;const register=mode==='register';$('#auth').hidden=false;$('#app').hidden=true;$('#confirmField').hidden=!register;$('#authForm [name=confirm]').disabled=!register;$('#authForm [name=confirm]').required=register;$('#authSubmit').textContent=register?'Создать аккаунт':'Войти';$('#authForm [name=password]').setAttribute('autocomplete',register?'new-password':'current-password');$('#authSwitch').hidden=!register;$('#authForm').hidden=false;$('#authError').textContent=''}
-async function boot(){const invite=inviteFromUrl();if(invite){state.invite=invite;openAuth('register');await validateInvite(invite);return}state.invite=null;try{state.user=await api('/api/me');$('#auth').hidden=true;$('#app').hidden=false;$('#userName').textContent=state.user.username;$('#avatar').textContent=state.user.username.slice(0,1).toUpperCase();$('#adminPanel').hidden=!state.user.is_admin;$('#shareToggle').checked=state.user.share_comparison;await loadDashboard();await loadWorkouts();await loadGymStatus();await loadImports();}catch{openAuth('login')}}
+async function boot(){const invite=inviteFromUrl();if(invite){state.invite=invite;openAuth('register');await validateInvite(invite);return}state.invite=null;try{state.user=await api('/api/me');$('#auth').hidden=true;$('#app').hidden=false;$('#userName').textContent=state.user.username;$('#avatar').textContent=state.user.username.slice(0,1).toUpperCase();$('#adminPanel').hidden=!state.user.is_admin;$('#shareToggle').checked=state.user.share_comparison;$('#mergeWindow').value=state.user.merge_window_minutes??60;await loadDashboard();await loadWorkouts();await loadGymStatus();await loadImports();await syncRoute(false);}catch{openAuth('login')}}
 async function loginForm(e){e.preventDefault();const form=new FormData(e.currentTarget),payload={username:form.get('username'),password:form.get('password')};if(state.authMode==='register'){const confirm=form.get('confirm');if(payload.password!==confirm){$('#authError').textContent='Пароли не совпадают';return}payload.confirm=confirm;payload.invite=state.invite}try{await api(state.authMode==='register'?'/api/register':'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(state.authMode==='register'){location.replace('/');return}await boot()}catch(err){$('#authError').textContent=err.message}}
 async function loadDashboard(){
   const[data,heat]=await Promise.all([api(`/api/dashboard?period=${state.period}`),state.period==='year'?Promise.resolve(null):api('/api/dashboard?period=year')]);
@@ -55,6 +55,7 @@ function renderKpis(rows,wos){
 function setupCanvas(id,customW){
   const canvas=$(`#${id}`);
   if(!canvas)return null;
+  clearChartInteraction(canvas);
   const dpr=Math.min(devicePixelRatio||1,2);
   const w=customW||canvas.parentElement.clientWidth||640;
   const h=canvas.clientHeight||190;
@@ -99,27 +100,116 @@ function movingAvg(arr,win){
 }
 
 const tipEl=$('#tip');
+let activeChartCanvas=null;
 function showTip(x,y,text){
   tipEl.textContent=text;tipEl.style.display='block';
   const r=tipEl.getBoundingClientRect();
   let left=x+12,top=y-r.height-10;
   if(left+r.width>window.innerWidth-8)left=x-r.width-12;
   if(top<8)top=y+14;
+  left=Math.min(window.innerWidth-r.width-8,Math.max(8,left));
   tipEl.style.left=Math.max(8,left)+'px';tipEl.style.top=Math.max(8,top)+'px';
 }
 function hideTip(){tipEl.style.display='none'}
+function ensureGuides(canvas){
+  const parent=canvas?.parentElement;if(!parent)return null;
+  let v=parent.querySelector(':scope > .chart-guide-v');
+  let h=parent.querySelector(':scope > .chart-guide-h');
+  if(!v){v=document.createElement('div');v.className='chart-guide-v';parent.appendChild(v)}
+  if(!h){h=document.createElement('div');h.className='chart-guide-h';parent.appendChild(h)}
+  return{v,h,parent};
+}
+function hideGuide(canvas){
+  const parent=canvas?.parentElement;if(!parent)return;
+  const v=parent.querySelector(':scope > .chart-guide-v');
+  const h=parent.querySelector(':scope > .chart-guide-h');
+  if(v)v.style.display='none';
+  if(h)h.style.display='none';
+  if(activeChartCanvas===canvas)activeChartCanvas=null;
+}
+function showGuide(canvas,bounds,gx,gy){
+  const g=ensureGuides(canvas);if(!g)return;
+  const rect=canvas.getBoundingClientRect(),pRect=g.parent.getBoundingClientRect();
+  const ox=rect.left-pRect.left,oy=rect.top-pRect.top;
+  const l=bounds.l??0,r=bounds.r??0,t=bounds.t??0,b=bounds.b??0;
+  const plotW=Math.max(0,rect.width-l-r),plotH=Math.max(0,rect.height-t-b);
+  if(gx!=null&&plotH>0){
+    const cx=Math.max(l,Math.min(rect.width-r,gx));
+    g.v.style.left=(ox+cx)+'px';g.v.style.top=(oy+t)+'px';g.v.style.height=plotH+'px';g.v.style.display='block';
+  }else g.v.style.display='none';
+  if(gy!=null&&plotW>0){
+    const cy=Math.max(t,Math.min(rect.height-b,gy));
+    g.h.style.left=(ox+l)+'px';g.h.style.top=(oy+cy)+'px';g.h.style.width=plotW+'px';g.h.style.display='block';
+  }else g.h.style.display='none';
+  activeChartCanvas=canvas;
+}
+function clearChartInteraction(canvas){
+  if(!canvas)return;
+  hideGuide(canvas);
+  canvas.onmousemove=null;canvas.onmouseleave=null;
+  canvas.ontouchstart=null;canvas.ontouchmove=null;canvas.ontouchend=null;canvas.onclick=null;
+}
+function clearActiveChart(canvas=activeChartCanvas){
+  if(canvas)hideGuide(canvas);
+  hideTip();
+}
+function bindChartPointer(canvas,handlePoint){
+  let touchState=null,lastTouchTs=0;
+  canvas.onmousemove=e=>{
+    if(Date.now()-lastTouchTs<450)return;
+    handlePoint(e.clientX,e.clientY);
+  };
+  canvas.onmouseleave=()=>clearActiveChart(canvas);
+  canvas.ontouchstart=e=>{
+    if(e.touches.length!==1)return;
+    const t=e.touches[0];
+    touchState={x:t.clientX,y:t.clientY,moved:false};
+  };
+  canvas.ontouchmove=e=>{
+    if(!touchState||e.touches.length!==1)return;
+    const t=e.touches[0],dx=t.clientX-touchState.x,dy=t.clientY-touchState.y;
+    if(Math.hypot(dx,dy)>8)touchState.moved=true;
+    if(Math.abs(dx)>Math.abs(dy)*1.2&&Math.abs(dx)>6){
+      lastTouchTs=Date.now();
+      handlePoint(t.clientX,t.clientY);
+    }
+  };
+  canvas.ontouchend=e=>{
+    if(!touchState)return;
+    const t=e.changedTouches[0];
+    if(!touchState.moved&&t){
+      lastTouchTs=Date.now();
+      handlePoint(t.clientX,t.clientY);
+    }
+    touchState=null;
+  };
+  canvas.onclick=e=>{
+    if(Date.now()-lastTouchTs<450)return;
+    handlePoint(e.clientX,e.clientY);
+  };
+}
+if(!window.__ogdGuideListeners){
+  window.__ogdGuideListeners=true;
+  document.addEventListener('pointerdown',e=>{
+    if(activeChartCanvas&&!activeChartCanvas.contains(e.target))clearActiveChart(activeChartCanvas);
+  },{passive:true});
+  window.addEventListener('scroll',()=>{if(activeChartCanvas)clearActiveChart(activeChartCanvas)},{passive:true});
+}
 
 function attachHover(canvas,pad,n,onPoint){
-  canvas.onmousemove=(e)=>{
-    if(!n)return;
-    const rect=canvas.getBoundingClientRect(),rx=e.clientX-rect.left;
+  bindChartPointer(canvas,(clientX,clientY)=>{
+    if(!n){clearActiveChart(canvas);return false;}
+    const rect=canvas.getBoundingClientRect(),rx=clientX-rect.left,ry=clientY-rect.top;
     const plotW=rect.width-pad.l-pad.r;
-    if(rx<pad.l||rx>rect.width-pad.r){hideTip();return;}
+    if(rx<pad.l||rx>rect.width-pad.r||ry<pad.t||ry>rect.height-pad.b){clearActiveChart(canvas);return false;}
     const idx=n===1?0:Math.max(0,Math.min(n-1,Math.round(((rx-pad.l)/plotW)*(n-1))));
     const txt=onPoint(idx);
-    if(txt)showTip(e.clientX,e.clientY,txt);else hideTip();
-  };
-  canvas.onmouseleave=hideTip;
+    if(!txt){clearActiveChart(canvas);return false;}
+    const gx=pad.l+(n===1?plotW/2:(idx/(n-1))*plotW);
+    showGuide(canvas,pad,gx,ry);
+    showTip(clientX,clientY,txt);
+    return true;
+  });
 }
 
 function workoutsForPeriod(){
@@ -130,6 +220,17 @@ function workoutsForPeriod(){
 }
 
 const SPORT_LABELS={swimming:'Плавание',tennis:'Теннис',snowboarding:'Сноуборд',running:'Бег',walking:'Ходьба',rope:'Скакалка',strength:'Силовая',cycling:'Велотренажёр',other:'Прочее'};
+const SPORT_EXACT={
+  outdoor_running:'Бег на улице',indoor_running:'Бег на дорожке',running:'Бег',treadmill:'Беговая дорожка',trail_running:'Трейлраннинг',
+  outdoor_walking:'Ходьба на улице',indoor_walking:'Ходьба в помещении',walking:'Ходьба',hiking:'Пеший поход',
+  pool_swimming:'Плавание в бассейне',open_water_swimming:'Плавание на открытой воде',swimming:'Плавание',
+  outdoor_cycling:'Велосипед',indoor_cycling:'Велотренажёр',cycling:'Велоспорт',spinning:'Спиннинг',
+  strength_training:'Силовая тренировка',free_training:'Свободная тренировка',core_training:'Тренировка кора',hiit:'Интервальная тренировка',
+  physical_training:'ОФП',fitness:'Фитнес',stretching:'Растяжка',yoga:'Йога',pilates:'Пилатес',
+  tennis:'Теннис',table_tennis:'Настольный теннис',badminton:'Бадминтон',snowboarding:'Сноуборд',skiing:'Лыжи',
+  rope_skipping:'Скакалка',jump_rope:'Скакалка',elliptical:'Эллипс',rowing:'Гребля',stair_climber:'Степпер',
+  sport:'Тренировка',other:'Прочее'
+};
 function sportCat(w){
   const s=`${w.kind||''} ${w.name||''}`.toLowerCase();
   if(/swim|плав/.test(s))return'swimming';
@@ -138,12 +239,17 @@ function sportCat(w){
   if(/run|бег/.test(s))return'running';
   if(/walk|ходьб/.test(s))return'walking';
   if(/rope|скакал/.test(s))return'rope';
-  if(/strength|силов|core|офп|physical|gym|зал/.test(s))return'strength';
-  if(/ride|cycl|вело/.test(s))return'cycling';
+  if(/strength|силов|core|офп|physical|gym|зал|free_training|hiit|fitness|upper_limb/.test(s))return'strength';
+  if(/ride|cycl|вело|spin/.test(s))return'cycling';
   return'other';
 }
-function sportLabel(w){return SPORT_LABELS[sportCat(w)]||'Прочее'}
-function workoutTitle(w){return (w.source==='opengym'||w.kind==='opengym')?w.name:sportLabel(w)}
+function normSportKey(v){return String(v||'').trim().toLowerCase().replace(/[\s-]+/g,'_')}
+function sportLabel(w){
+  const k1=normSportKey(w.name),k2=normSportKey(w.kind);
+  return SPORT_EXACT[k1]||SPORT_EXACT[k2]||SPORT_LABELS[sportCat(w)]||'Тренировка';
+}
+function workoutTitle(w){return (w.source==='opengym'||w.kind==='opengym')?(w.name||'Силовая тренировка'):sportLabel(w)}
+function sourceTags(w){const tags=[];if(w.source==='opengym'||w.kind==='opengym')tags.push('<span class="gym-tag">Open Gym</span>');if(w.source==='import'||w.merged)tags.push('<span class="gym-tag miband">Mi Band</span>');return tags.join('')}
 function sportColor(cat,pal){return{swimming:pal.c1,tennis:pal.c2,snowboarding:pal.c6,running:pal.c3,walking:pal.c4,rope:pal.c4,strength:pal.c5,cycling:pal.c4,other:pal.c5}[cat]||pal.c5}
 function monthKey(ts){return isoDate(ts).slice(0,7)}
 function catGroup(w){const c=sportCat(w);return['swimming','tennis','snowboarding'].includes(c)?c:'other'}
@@ -213,19 +319,22 @@ function renderHeatmap(){
   });
   ctx.globalAlpha=1;
   const canvas=d.canvas;
-  canvas.onmousemove=(e)=>{
-    const rect=canvas.getBoundingClientRect(),rx=e.clientX-rect.left,ry=e.clientY-rect.top;
+  bindChartPointer(canvas,(clientX,clientY)=>{
+    const rect=canvas.getBoundingClientRect(),rx=clientX-rect.left,ry=clientY-rect.top;
     const col=Math.floor((rx-left)/(size+gap)),row=Math.floor((ry-top)/(size+gap));
     const cell=cells.find(c=>c.col===col&&c.row===row);
-    if(!cell){hideTip();return}
+    if(!cell){clearActiveChart(canvas);return false}
     const dr=byDay.get(cell.iso),ws=woByDay.get(cell.iso)||[];
     const lines=[fmtDate(cell.iso)];
     if(dr?.steps!=null)lines.push(`Шаги: ${fmt(dr.steps)}`);
     if(ws.length)lines.push('Тренировки: '+ws.map(w=>`${workoutTitle(w)} (${Math.round((w.duration_s||0)/60)} мин)`).join(', '));
     if(lines.length===1)lines.push('Нет данных');
-    showTip(e.clientX,e.clientY,lines.join('\n'));
-  };
-  canvas.onmouseleave=hideTip;
+    const gridW=cols*(size+gap)-gap,gridH=7*(size+gap)-gap;
+    const gx=left+col*(size+gap)+size/2,gy=top+row*(size+gap)+size/2;
+    showGuide(canvas,{l:left,r:Math.max(0,rect.width-left-gridW),t:top,b:Math.max(0,rect.height-top-gridH)},gx,gy);
+    showTip(clientX,clientY,lines.join('\n'));
+    return true;
+  });
 }
 
 function renderWeekday(rows,wos){
@@ -245,12 +354,14 @@ function renderWeekday(rows,wos){
     ctx.fillStyle=pal.c2;ctx.globalAlpha=0.85;ctx.fillRect(cx+1,pad.t+plotH-h2,bw*0.75,h2);
     ctx.globalAlpha=1;ctx.fillStyle=pal.muted;ctx.font='10.5px sans-serif';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(n,cx,h-pad.b+5);
   });
-  canvas.onmousemove=(e)=>{
-    const rect=canvas.getBoundingClientRect(),idx=Math.floor((e.clientX-rect.left-pad.l)/step);
-    if(idx<0||idx>6){hideTip();return}
-    showTip(e.clientX,e.clientY,`${names[idx]}\nСр. шаги: ${fmt(avgs[idx])}\nТренировок: ${wCnt[idx]}`);
-  };
-  canvas.onmouseleave=hideTip;
+  bindChartPointer(canvas,(clientX,clientY)=>{
+    const rect=canvas.getBoundingClientRect(),rx=clientX-rect.left,ry=clientY-rect.top;
+    const idx=Math.floor((rx-pad.l)/step);
+    if(idx<0||idx>6||ry<pad.t||ry>rect.height-pad.b){clearActiveChart(canvas);return false}
+    showGuide(canvas,pad,pad.l+idx*step+step/2,ry);
+    showTip(clientX,clientY,`${names[idx]}\nСр. шаги: ${fmt(avgs[idx])}\nТренировок: ${wCnt[idx]}`);
+    return true;
+  });
 }
 
 function renderSports(wos){
@@ -286,25 +397,105 @@ function renderMonthlyWorkouts(){
     cats.forEach((c,j)=>{const val=data[i][j];if(!val)return;const bh=(val/maxY)*plotH;ctx.fillStyle=cols[j];ctx.fillRect(x,y-bh,bw,bh);y-=bh});
     if(i%2===0){ctx.fillStyle=pal.muted;ctx.font='10px sans-serif';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(m.slice(5)+'.'+m.slice(2,4),x+bw/2,h-pad.b+5)}
   });
-  canvas.onmousemove=(e)=>{
-    const rect=canvas.getBoundingClientRect(),idx=Math.floor((e.clientX-rect.left-pad.l)/step);
-    if(idx<0||idx>=months.length){hideTip();return}
+  bindChartPointer(canvas,(clientX,clientY)=>{
+    const rect=canvas.getBoundingClientRect(),rx=clientX-rect.left,ry=clientY-rect.top;
+    const idx=Math.floor((rx-pad.l)/step);
+    if(idx<0||idx>=months.length||ry<pad.t||ry>rect.height-pad.b){clearActiveChart(canvas);return false}
     const m=months[idx],a=data[idx];
-    showTip(e.clientX,e.clientY,`${m}\nПлавание: ${a[0]}\nТеннис: ${a[1]}\nСноуборд: ${a[2]}\nПрочее: ${a[3]}`);
-  };
-  canvas.onmouseleave=hideTip;
+    showGuide(canvas,pad,pad.l+idx*step+step/2,ry);
+    showTip(clientX,clientY,`${m}\nПлавание: ${a[0]}\nТеннис: ${a[1]}\nСноуборд: ${a[2]}\nПрочее: ${a[3]}`);
+    return true;
+  });
 }
 
+const SWIM_STYLES={0:'Смешанный',1:'Брасс',2:'Вольный',3:'На спине',4:'Баттерфляй',5:'Комплексный'};
+function swimStyle(w){if(!w||sportCat(w)!=='swimming')return null;const p=w.main_posture??w.raw?.main_posture;if(p===null||p===undefined||p==='')return null;return SWIM_STYLES[Number(p)]||null}
+function swimPaceSec(s){
+  if(s.avg_pace>0)return s.avg_pace;
+  if(s.distance_m>0&&s.duration_s>0)return s.duration_s/(s.distance_m/100);
+  return null;
+}
+function fmtSwimPaceSec(sec){
+  const n=Number(sec);if(!Number.isFinite(n)||n<=0)return'—';
+  const m=Math.floor(n/60),ss=Math.round(n%60);
+  return`${m}'${String(ss%60).padStart(2,'0')}"/100м`;
+}
 function renderSwim(wos){
   const d=setupCanvas('swimChart');if(!d)return;
-  const{canvas,ctx,w,h}=d,pal=palette(),pad={l:44,r:32,t:10,b:24};
-  const swims=wos.filter(x=>sportCat(x)==='swimming'&&x.distance_m>0).sort((a,b)=>a.start_ts-b.start_ts).slice(-30);
-  if(!swims.length){drawEmpty(ctx,w,h,pal,'Нет плавательных тренировок с дистанцией');canvas.onmousemove=null;return}
-  const maxD=Math.max(500,Math.ceil(Math.max(...swims.map(s=>s.distance_m))/250)*250);
+  const{canvas,ctx,w,h}=d,pal=palette(),pad={l:46,r:44,t:10,b:24};
+  const mode=state.swimChartMode||'dist';
+  const sub=$('#swimSub');
+  if(sub)sub.textContent=mode==='pace'?'Гребки (столбцы) и темп мин/100м (линия)':mode==='swolf'?'Индекс эффективности SWOLF по заплывам (ниже — лучше)':'Дистанция, м (столбцы) и средний пульс (линия)';
+  const swims=wos.filter(x=>sportCat(x)==='swimming'&&(x.distance_m>0||x.stroke_count>0)).sort((a,b)=>a.start_ts-b.start_ts).slice(-30);
+  if(!swims.length){drawEmpty(ctx,w,h,pal,'Нет плавательных тренировок');canvas.onmousemove=null;return}
+  const plotW=w-pad.l-pad.r,plotH=h-pad.t-pad.b,barW=Math.min(28,Math.max(2,plotW/swims.length*0.65));
+  if(mode==='swolf'){
+    const swVals=swims.map(s=>s.swolf).filter(v=>v>0);
+    if(!swVals.length){drawEmpty(ctx,w,h,pal,'Нет данных SWOLF');canvas.onmousemove=null;return}
+    const minY=Math.max(20,Math.floor(Math.min(...swVals)/10)*10-5);
+    const maxY=Math.max(minY+20,Math.ceil(Math.max(...swVals)/10)*10+5);
+    drawGrid(ctx,pad,w,h,maxY,minY,pal,v=>`${Math.round(v)}`);
+    drawXLabels(ctx,pad,w,h,swims.map(s=>fmtDate(isoDate(s.start_ts))),pal);
+    const xOf=i=>pad.l+(swims.length===1?plotW/2:(i/(swims.length-1))*plotW);
+    const yOf=v=>pad.t+plotH*(1-Math.max(0,Math.min(1,(v-minY)/(maxY-minY))));
+    const pts=[];
+    swims.forEach((s,i)=>{if(s.swolf>0)pts.push([xOf(i),yOf(s.swolf)])});
+    const avg=swVals.reduce((a,b)=>a+b,0)/swVals.length;
+    ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle=pal.muted;ctx.globalAlpha=0.6;ctx.lineWidth=1.2;
+    ctx.beginPath();ctx.moveTo(pad.l,yOf(avg));ctx.lineTo(w-pad.r,yOf(avg));ctx.stroke();ctx.restore();
+    if(pts.length>1){
+      const grad=ctx.createLinearGradient(0,pad.t,0,pad.t+plotH);
+      grad.addColorStop(0,'rgba(0,206,179,0.28)');grad.addColorStop(1,'rgba(0,206,179,0.02)');
+      ctx.fillStyle=grad;ctx.beginPath();
+      pts.forEach(([x,y],i)=>{if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});
+      ctx.lineTo(pts[pts.length-1][0],pad.t+plotH);ctx.lineTo(pts[0][0],pad.t+plotH);ctx.closePath();ctx.fill();
+      ctx.strokeStyle=pal.c2;ctx.lineWidth=2;ctx.beginPath();
+      pts.forEach(([x,y],i)=>{if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.stroke();
+    }
+    pts.forEach(([x,y])=>{ctx.fillStyle=pal.c2;ctx.beginPath();ctx.arc(x,y,2.8,0,Math.PI*2);ctx.fill()});
+    attachHover(canvas,pad,swims.length,i=>{const s=swims[i];return`${fmtDate(isoDate(s.start_ts))}\nSWOLF: ${s.swolf?Math.round(s.swolf):'—'}\nДистанция: ${s.distance_m?fmt(s.distance_m)+' м':'—'}\nТемп: ${fmtSwimPaceSec(swimPaceSec(s))}\nГребки: ${s.stroke_count?fmt(Math.round(s.stroke_count)):'—'}${swimStyle(s)?'\nСтиль: '+swimStyle(s):''}`});
+    return;
+  }
+  if(mode==='pace'){
+    const strokes=swims.map(s=>s.stroke_count||0);
+    const maxS=Math.max(200,Math.ceil(Math.max(...strokes)/100)*100);
+    drawGrid(ctx,pad,w,h,maxS,0,pal,v=>`${Math.round(v)}`);
+    drawXLabels(ctx,pad,w,h,swims.map(s=>fmtDate(isoDate(s.start_ts))),pal);
+    swims.forEach((s,i)=>{
+      const sc=s.stroke_count||0;if(!sc)return;
+      const x=pad.l+(swims.length===1?plotW/2:(i/(swims.length-1))*plotW)-barW/2,bh=(sc/maxS)*plotH;
+      ctx.fillStyle=pal.c1;ctx.globalAlpha=0.55;ctx.fillRect(x,pad.t+plotH-bh,barW,bh);
+    });
+    ctx.globalAlpha=1;
+    const paces=swims.map(swimPaceSec).filter(Boolean);
+    const pMin=paces.length?Math.max(60,Math.floor(Math.min(...paces)/30)*30):120;
+    const pMax=paces.length?Math.max(pMin+60,Math.ceil(Math.max(...paces)/30)*30):600;
+    const pMid=(pMin+pMax)/2;
+    ctx.fillStyle=pal.c3;ctx.font='10px ui-monospace,monospace';ctx.textAlign='left';ctx.textBaseline='middle';
+    ctx.fillText(fmtSwimPaceSec(pMax).replace('/100м',''),w-pad.r+4,pad.t+4);
+    ctx.fillText(fmtSwimPaceSec(pMid).replace('/100м',''),w-pad.r+4,pad.t+plotH*0.5);
+    ctx.fillText(fmtSwimPaceSec(pMin).replace('/100м',''),w-pad.r+4,pad.t+plotH);
+    const pts=[];
+    swims.forEach((s,i)=>{
+      const p=swimPaceSec(s);if(!p)return;
+      const x=pad.l+(swims.length===1?plotW/2:(i/(swims.length-1))*plotW);
+      const y=pad.t+plotH*(1-Math.max(0,Math.min(1,(p-pMin)/(pMax-pMin))));
+      pts.push([x,y]);
+    });
+    ctx.strokeStyle=pal.c3;ctx.lineWidth=2;ctx.beginPath();
+    pts.forEach(([x,y],i)=>{if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});
+    ctx.stroke();
+    pts.forEach(([x,y])=>{ctx.fillStyle=pal.c3;ctx.beginPath();ctx.arc(x,y,2.5,0,Math.PI*2);ctx.fill()});
+    attachHover(canvas,pad,swims.length,i=>{
+      const s=swims[i],p=swimPaceSec(s);
+      return`${fmtDate(isoDate(s.start_ts))}\nДистанция: ${s.distance_m?fmt(s.distance_m)+' м':'—'}\nТемп: ${fmtSwimPaceSec(p)}\nГребки: ${s.stroke_count?fmt(Math.round(s.stroke_count)):'—'}`+(s.avg_stroke_freq||s.max_stroke_freq?` (${s.avg_stroke_freq??'—'}/${s.max_stroke_freq??'—'} гр/мин)`:'')+(s.swolf?`\nSWOLF: ${Math.round(s.swolf)}`:'')+(swimStyle(s)?`\nСтиль: ${swimStyle(s)}`:'');
+    });
+    return;
+  }
+  const maxD=Math.max(500,Math.ceil(Math.max(...swims.map(s=>s.distance_m||0))/250)*250);
   drawGrid(ctx,pad,w,h,maxD,0,pal,v=>`${Math.round(v)}`);
   drawXLabels(ctx,pad,w,h,swims.map(s=>fmtDate(isoDate(s.start_ts))),pal);
-  const plotW=w-pad.l-pad.r,plotH=h-pad.t-pad.b,barW=Math.min(28,Math.max(2,plotW/swims.length*0.65));
-  swims.forEach((s,i)=>{const x=pad.l+(swims.length===1?plotW/2:(i/(swims.length-1))*plotW)-barW/2,bh=(s.distance_m/maxD)*plotH;ctx.fillStyle=pal.c1;ctx.globalAlpha=0.58;ctx.fillRect(x,pad.t+plotH-bh,barW,bh)});
+  swims.forEach((s,i)=>{const x=pad.l+(swims.length===1?plotW/2:(i/(swims.length-1))*plotW)-barW/2,bh=((s.distance_m||0)/maxD)*plotH;ctx.fillStyle=pal.c1;ctx.globalAlpha=0.58;ctx.fillRect(x,pad.t+plotH-bh,barW,bh)});
   ctx.globalAlpha=1;
   const hrMin=80,hrMax=180;
   ctx.fillStyle=pal.c5;ctx.font='10px ui-monospace,monospace';ctx.textAlign='left';ctx.textBaseline='middle';
@@ -313,7 +504,7 @@ function renderSwim(wos){
   swims.forEach((s,i)=>{if(!s.avg_hr)return;const x=pad.l+(swims.length===1?plotW/2:(i/(swims.length-1))*plotW),y=pad.t+plotH*(1-Math.max(0,Math.min(1,(s.avg_hr-hrMin)/(hrMax-hrMin))));hrPts.push([x,y])});
   ctx.strokeStyle=pal.c5;ctx.lineWidth=1.8;ctx.beginPath();hrPts.forEach(([x,y],i)=>{if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.stroke();
   if(hrPts.length===1){ctx.fillStyle=pal.c5;ctx.beginPath();ctx.arc(hrPts[0][0],hrPts[0][1],2.5,0,Math.PI*2);ctx.fill()}
-  attachHover(canvas,pad,swims.length,i=>{const s=swims[i];return`${fmtDate(isoDate(s.start_ts))}\nДистанция: ${fmt(s.distance_m)} м (${Math.round((s.duration_s||0)/60)} мин)\nКалории: ${s.calories!=null?fmt(s.calories)+' ккал':'—'}`+(s.avg_hr?`\nПульс ср/макс: ${Math.round(s.avg_hr)}/${s.max_hr?Math.round(s.max_hr):'—'}`:'')+(s.swolf?`\nSWOLF: ${Math.round(s.swolf)}`:'')});
+  attachHover(canvas,pad,swims.length,i=>{const s=swims[i];return`${fmtDate(isoDate(s.start_ts))}\nДистанция: ${fmt(s.distance_m)} м (${Math.round((s.duration_s||0)/60)} мин)\nКалории: ${s.calories!=null?fmt(s.calories)+' ккал':'—'}`+(s.avg_hr?`\nПульс ср/макс: ${Math.round(s.avg_hr)}/${s.max_hr?Math.round(s.max_hr):'—'}`:'')+(s.swolf?`\nSWOLF: ${Math.round(s.swolf)}`:'')+(swimStyle(s)?`\nСтиль: ${swimStyle(s)}`:'')});
 }
 
 function renderZones(wos){
@@ -336,13 +527,15 @@ function renderZones(wos){
     groups.get(k).forEach((val,zi)=>{if(!val)return;const bh=(val/maxY)*plotH;ctx.fillStyle=zCols[zi];ctx.fillRect(x,y-bh,bw,bh);y-=bh});
     ctx.fillStyle=pal.muted;ctx.font='10.5px sans-serif';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(SPORT_LABELS[k]||'Прочее',x+bw/2,h-pad.b+5);
   });
-  canvas.onmousemove=(e)=>{
-    const rect=canvas.getBoundingClientRect(),idx=Math.floor((e.clientX-rect.left-pad.l)/step);
-    if(idx<0||idx>=keys.length){hideTip();return}
+  bindChartPointer(canvas,(clientX,clientY)=>{
+    const rect=canvas.getBoundingClientRect(),rx=clientX-rect.left,ry=clientY-rect.top;
+    const idx=Math.floor((rx-pad.l)/step);
+    if(idx<0||idx>=keys.length||ry<pad.t||ry>rect.height-pad.b){clearActiveChart(canvas);return false}
     const k=keys[idx],g=groups.get(k);
-    showTip(e.clientX,e.clientY,`${SPORT_LABELS[k]||'Прочее'}\nРазминка: ${g[0].toFixed(1)} ч\nЖиросжигание: ${g[1].toFixed(1)} ч\nАэробная: ${g[2].toFixed(1)} ч\nАнаэробная+: ${g[3].toFixed(1)} ч`);
-  };
-  canvas.onmouseleave=hideTip;
+    showGuide(canvas,pad,pad.l+idx*step+step/2,ry);
+    showTip(clientX,clientY,`${SPORT_LABELS[k]||'Прочее'}\nРазминка: ${g[0].toFixed(1)} ч\nЖиросжигание: ${g[1].toFixed(1)} ч\nАэробная: ${g[2].toFixed(1)} ч\nАнаэробная+: ${g[3].toFixed(1)} ч`);
+    return true;
+  });
 }
 
 function renderSleep(rows){
@@ -492,7 +685,8 @@ function renderWorkoutsTable(wos){
   const nameFor=workoutTitle;
   const dist=w=>w.distance_m?(w.distance_m>=1000?`${(w.distance_m/1000).toFixed(2)} км`:`${Math.round(w.distance_m)} м`):'—';
   const hr=w=>w.avg_hr?`${Math.round(w.avg_hr)} / ${w.max_hr?Math.round(w.max_hr):'—'}`:'—';
-  tbl.innerHTML=`<thead><tr><th>Дата</th><th>Вид спорта</th><th>Длит.</th><th>Дист.</th><th>Пульс</th><th>Ккал</th></tr></thead><tbody>${list.map(w=>`<tr><td>${fmtDate(isoDate(w.start_ts))}</td><td>${esc(nameFor(w))}</td><td>${Math.round((w.duration_s||0)/60)} мин</td><td>${dist(w)}</td><td>${hr(w)}</td><td>${w.calories!=null?fmt(Math.round(w.calories)):'—'}</td></tr>`).join('')}</tbody>`;
+  tbl.innerHTML=`<thead><tr><th>Дата</th><th>Вид спорта</th><th>Длит.</th><th>Дист.</th><th>Пульс</th><th>Ккал</th></tr></thead><tbody>${list.map(w=>`<tr class="wo-row-click" data-id="${w.id}"><td>${fmtDate(isoDate(w.start_ts))}</td><td>${esc(nameFor(w))}</td><td>${Math.round((w.duration_s||0)/60)} мин</td><td>${dist(w)}</td><td>${hr(w)}</td><td>${w.calories!=null?fmt(Math.round(w.calories)):'—'}</td></tr>`).join('')}</tbody>`;
+  $$('tbody tr.wo-row-click',tbl).forEach(row=>row.addEventListener('click',()=>openWorkout(row.dataset.id,true)));
 }
 
 function renderAnalytics(){
@@ -528,17 +722,589 @@ async function loadWorkouts(){
   if(state.view==='dashboard')renderAnalytics();
 }
 
-function sportIcon(kind){if(kind.includes('swim'))return'≈';if(kind.includes('run')||kind.includes('walk'))return'↗';if(kind.includes('snow'))return'❄';if(kind.includes('tennis'))return'◉';return'⌁'}
-function renderWorkouts(){const el=$('#workoutList');if(!state.workouts.length){el.innerHTML='<div class="empty">Нет тренировок за выбранный период. Импортируйте ZIP-архив или подключите Open Gym.</div>';return}el.innerHTML=state.workouts.map(w=>`<div class="workout-row" data-id="${w.id}"><span class="sport-icon">${sportIcon(w.kind)}</span><div><div class="workout-name">${esc(workoutTitle(w))}</div><div class="workout-sub">${dateFmt(w.start_ts)} · ${timeFmt(w.start_ts)} · ${duration(w.duration_s)}${w.gym?'<br><span class="gym-tag">Open Gym сопоставлен</span>':''}</div></div><div class="workout-stat"><span>Калории</span><b>${w.calories!=null?`${fmt(Math.round(w.calories))} ккал`:'—'}</b></div><div class="workout-stat"><span>Пульс ср.</span><b>${w.avg_hr?`${Math.round(w.avg_hr)} уд/мин`:'—'}</b></div><div class="workout-stat"><span>Дистанция</span><b>${w.distance_m?`${(w.distance_m/1000).toFixed(2)} км`:'—'}</b></div><button class="btn outline">Подробнее</button></div>`).join('');$$('.workout-row',el).forEach(row=>row.addEventListener('click',()=>showWorkout(row.dataset.id)))}
-async function showWorkout(id){try{const url=String(id).startsWith('gym:')?`/api/workouts/gym/${String(id).slice(4)}`:`/api/workouts/${id}`;const w=await api(url);const gym=w.gym?.detail;let exercises='';if(gym?.entries?.length)exercises=gym.entries.map(e=>{const sets=(e.sets||[]).filter(s=>s.done!==false);const count=sets.length,reps=sets.reduce((n,s)=>n+(Number(s.r)||0),0),vol=sets.reduce((n,s)=>n+(Number(s.w)||0)*(Number(s.r)||0),0);return `<div class="exercise"><b>${esc(e.exercise_name||e.name||e.id||'Упражнение')}</b>${e.exercise_name_en?` <span class="ex-en">(${esc(e.exercise_name_en)})</span>`:''}<br><small>${count} подходов · ${reps} повторений · объём ${fmt(Math.round(vol))} кг</small>${sets.length?`<br><small>${sets.map(s=>`${esc(s.w??'—')} кг × ${esc(s.r??'—')}`).join(' · ')}</small>`:''}</div>`}).join('');const raw=w.raw||{},other=Object.entries(raw).filter(([k,v])=>!['start_time','end_time','duration','calories','min_hrm','avg_hrm','max_hrm','distance'].includes(k)&&['string','number','boolean'].includes(typeof v)).map(([k,v])=>`<div class="compare-stat"><span>${esc(k.replaceAll('_',' '))}</span><b>${esc(v)}</b></div>`).join('');$('#workoutDetail').innerHTML=`<div class="eyebrow">${esc(w.source==='opengym'||w.kind==='opengym'?'OPEN GYM':'ТРЕНИРОВКА')}</div><h2>${esc(workoutTitle(w))}</h2><p class="muted">${dateFmt(w.start_ts)} · ${timeFmt(w.start_ts)} · ${duration(w.duration_s)}</p><div class="detail-kpis"><div><small>Калории</small><b>${w.calories!=null?`${fmt(Math.round(w.calories))} ккал`:'—'}</b></div><div><small>Пульс</small><b>${w.min_hr||'—'} / ${w.avg_hr?Math.round(w.avg_hr):'—'} / ${w.max_hr||'—'}</b></div><div><small>Дистанция</small><b>${w.distance_m?`${Math.round(w.distance_m)} м`:'—'}</b></div></div>${w.swolf?`<div class="detail-section"><h3>Плавание</h3><p>SWOLF: ${esc(w.swolf)}</p></div>`:''}${w.gym?`<div class="detail-section"><h3>Open Gym · ${esc(w.gym.name)}</h3><p class="muted">${w.kind==='opengym'?'Тренировка из Open Gym.':'Подобрано автоматически по времени начала (±30 минут).'}</p>${exercises||'<p class="muted">Нет подробностей по упражнениям.</p>'}</div>`:''}${other?`<div class="detail-section"><h3>Показатели импорта</h3>${other}</div>`:''}`;$('#detailDialog').showModal()}catch(e){toast(e.message)}}
+const SPORT_SVGS={
+  swimming:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="16" cy="6.5" r="2"/><path d="M4.5 13.5l4.5-3 4 2.5 3.5-2.8 3.5 1.8"/><path d="M3 17.2c1.5 1.1 3 1.1 4.5 0s3-1.1 4.5 0 3 1.1 4.5 0 3-1.1 4.5 0"/><path d="M3 20.4c1.5 1.1 3 1.1 4.5 0s3-1.1 4.5 0 3 1.1 4.5 0 3-1.1 4.5 0"/></svg>',
+  tennis:'<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="14" cy="9" rx="5" ry="6" transform="rotate(45 14 9)"/><path d="M11 9h6M14 6v6M9.8 13.2L4.5 18.5M4 19l1.8-1.8"/><circle cx="19" cy="18.5" r="2.2"/></svg>',
+  snowboarding:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="5.5" r="2"/><path d="M6.5 10.5l5-2 5 1M11.5 8.5l-1 4-2 4M10.5 12.5l3.5 2.5"/><path d="M5 17.8l13-3.8"/></svg>',
+  running:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14.5" cy="5" r="2"/><path d="M7.5 10.5l3-2 2.5.2 2.8 2.8 2.7-1M13 8.7l-2 4.3 3.5 2.5-1 4.5M11 13l-3.5 3-3 .5"/></svg>',
+  walking:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 13.2c-1.4 0-2.3-1-2.3-2.9C5.2 7.8 6.4 6 7.8 6s2.3 1.8 2.3 4.3c0 1.9-.7 2.9-2.6 2.9zM6.3 15.3h2.6v1.2c0 .7-.6 1.3-1.3 1.3s-1.3-.6-1.3-1.3v-1.2z"/><path d="M16.2 16.5c-1.4 0-2.3-1-2.3-2.9 0-2.5 1.2-4.3 2.6-4.3s2.3 1.8 2.3 4.3c0 1.9-.7 2.9-2.6 2.9zM15 18.6h2.6v1.2c0 .7-.6 1.3-1.3 1.3s-1.3-.6-1.3-1.3v-1.2z"/></svg>',
+  rope:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.2" r="1.8"/><path d="M12 7.5v5l-2.3 3.3M12 12.5l2.3 3.3M8.2 10.2h7.6"/><path d="M8.2 10.2C5.2 16.2 7.5 20.5 12 20.5s6.8-4.3 3.8-10.3"/></svg>',
+  strength:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12h11"/><rect x="4" y="8" width="2.5" height="8" rx=".9"/><rect x="2" y="9.5" width="2" height="5" rx=".7"/><rect x="17.5" y="8" width="2.5" height="8" rx=".9"/><rect x="20" y="9.5" width="2" height="5" rx=".7"/></svg>',
+  cycling:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="16.5" r="3.5"/><circle cx="18" cy="16.5" r="3.5"/><path d="M6 16.5h5.5l4-6h-5l-4.5 6M10.5 10.5l1 6M15.5 10.5l2.5 6M8.2 9.2h2.8M14.5 8.5h2.5l-1.5 2"/></svg>',
+  other:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3.5l2.5-6 4 12 2.5-6H21"/></svg>'
+};
+function sportIconCat(kind,w){
+  const cat=w?sportCat(w):'';
+  if(cat&&cat!=='other')return cat;
+  const k=String(kind||'').toLowerCase();
+  if(k.includes('swim'))return'swimming';
+  if(k.includes('tennis')||k.includes('badminton'))return'tennis';
+  if(k.includes('snow')||k.includes('ski'))return'snowboarding';
+  if(k.includes('run')||k.includes('treadmill'))return'running';
+  if(k.includes('walk')||k.includes('hik'))return'walking';
+  if(k.includes('rope'))return'rope';
+  if(k.includes('strength')||k.includes('opengym')||k.includes('core')||k.includes('physical')||k.includes('upper_limb')||k.includes('fitness'))return'strength';
+  if(k.includes('cycl')||k.includes('rid')||k.includes('spin'))return'cycling';
+  return'other';
+}
+function sportIcon(kind,w){return SPORT_SVGS[sportIconCat(kind,w)]||SPORT_SVGS.other}
+function renderWorkouts(){const el=$('#workoutList');if(!state.workouts.length){el.innerHTML='<div class="empty">Нет тренировок за выбранный период. Импортируйте ZIP-архив или подключите Open Gym.</div>';return}el.innerHTML=state.workouts.map(w=>`<div class="workout-row" data-id="${w.id}"><span class="sport-icon cat-${sportIconCat(w.kind,w)}">${sportIcon(w.kind,w)}</span><div><div class="workout-name">${esc(workoutTitle(w))}</div><div class="workout-sub">${dateFmt(w.start_ts)} · ${timeFmt(w.start_ts)} · ${duration(w.duration_s)}${swimStyle(w)?` · ${esc(swimStyle(w))}`:''}<div class="source-tags">${sourceTags(w)}</div></div></div><div class="workout-stat"><span>Калории</span><b>${w.calories!=null?`${fmt(Math.round(w.calories))} ккал`:'—'}</b></div><div class="workout-stat"><span>Пульс ср.</span><b>${w.avg_hr?`${Math.round(w.avg_hr)} уд/мин`:'—'}</b></div><div class="workout-stat"><span>Дистанция</span><b>${w.distance_m?`${(w.distance_m/1000).toFixed(2)} км`:'—'}</b></div><button class="btn outline" type="button">Подробнее</button></div>`).join('');$$('.workout-row',el).forEach(row=>row.addEventListener('click',()=>openWorkout(row.dataset.id,true)))}
+function elapsedFmt(sec){
+  const s=Math.max(0,Math.round(sec||0));
+  const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),ss=s%60;
+  return h?`${h}:${String(m).padStart(2,'0')}:${String(ss).padStart(2,'0')}`:`${m}:${String(ss).padStart(2,'0')}`;
+}
+function fmtPace(v,w){
+  const n=Number(v);if(!Number.isFinite(n)||n<=0)return null;
+  const sec=n>30?n:n*60;
+  const m=Math.floor(sec/60),ss=Math.round(sec%60);
+  const unit=w&&sportCat(w)==='swimming'?'/100м':'/км';
+  return `${m}'${String(ss%60).padStart(2,'0')}"${unit}`;
+}
+function fmtSpeed(v,w){
+  const n=Number(v);if(!Number.isFinite(n)||n<=0)return null;
+  let kmh=n;
+  if(w?.distance_m>0&&w?.duration_s>0){
+    const calc=(w.distance_m/w.duration_s)*3.6;
+    if(Math.abs(n*3.6-calc)<Math.abs(n-calc))kmh=n*3.6;
+  }else if(n<15&&sportCat(w)==='running')kmh=n*3.6;
+  return `${kmh.toFixed(1)} км/ч`;
+}
+function extractRawSeries(raw,keys){
+  if(!raw||typeof raw!=='object')return[];
+  for(const k of keys){
+    const arr=raw[k];
+    if(Array.isArray(arr)&&arr.length>1){
+      const nums=arr.map(x=>typeof x==='number'?x:Number(x?.value??x?.bpm??x?.hr??x?.v)).filter(Number.isFinite);
+      if(nums.length>1)return nums;
+    }
+  }
+  return[];
+}
+function workoutHrPoints(w){
+  const pts=w.series?.heart_rate;
+  if(Array.isArray(pts)&&pts.length){
+    return pts.map(p=>({ts:Number(p.ts),offset:Math.max(0,Number(p.ts)-w.start_ts),value:Number(p.value)})).filter(p=>Number.isFinite(p.value)&&p.value>0);
+  }
+  const rawPts=extractRawSeries(w.raw,['hr_list','heart_rate_list','hrm_list','bpm_list']);
+  if(rawPts.length>1){
+    const dur=Math.max(60,w.duration_s||rawPts.length*60);
+    return rawPts.map((v,idx)=>{
+      const offset=Math.round((idx/(rawPts.length-1))*dur);
+      return{ts:w.start_ts+offset,offset,value:v};
+    }).filter(p=>p.value>0);
+  }
+  return[];
+}
+function workoutZonesMinutes(w,hrPts){
+  if(Array.isArray(w.zones)&&w.zones.length>=5&&w.zones.some(z=>z>0))return w.zones.slice(0,5).map(Number);
+  if(hrPts.length>=3){
+    const counts=[0,0,0,0,0];
+    hrPts.forEach(p=>{
+      const v=p.value;
+      if(v<114)counts[0]++;else if(v<133)counts[1]++;else if(v<152)counts[2]++;else if(v<171)counts[3]++;else counts[4]++;
+    });
+    const totalMin=Math.max(1,(w.duration_s||hrPts.length*60)/60);
+    return counts.map(c=>Number(((c/hrPts.length)*totalMin).toFixed(1)));
+  }
+  return null;
+}
+function hrZoneLabel(bpm){
+  if(bpm<114)return'Разминка';
+  if(bpm<133)return'Жиросжигание';
+  if(bpm<152)return'Аэробная';
+  if(bpm<171)return'Анаэробная';
+  return'Экстремальная';
+}
+const RAW_META={
+  steps:['Шаги',v=>fmt(Math.round(v))],
+  total_calories:['Общие калории',v=>`${fmt(Math.round(v))} ккал`],
+  total_cal:['Общие калории',v=>`${fmt(Math.round(v))} ккал`],
+  active_calories:['Активные калории',v=>`${fmt(Math.round(v))} ккал`],
+  avg_pace:['Средний темп',(v,w)=>fmtPace(v,w)],
+  max_pace:['Лучший темп',(v,w)=>fmtPace(v,w)],
+  min_pace:['Мин. темп',(v,w)=>fmtPace(v,w)],
+  avg_speed:['Средняя скорость',(v,w)=>fmtSpeed(v,w)],
+  max_speed:['Макс. скорость',(v,w)=>fmtSpeed(v,w)],
+  avg_cadence:['Средний каденс',v=>`${Math.round(v)} шаг/мин`],
+  max_cadence:['Макс. каденс',v=>`${Math.round(v)} шаг/мин`],
+  avg_stride:['Средняя длина шага',v=>`${Math.round(v)} см`],
+  stride:['Длина шага',v=>`${Math.round(v)} см`],
+  step_length:['Длина шага',v=>`${Math.round(v)} см`],
+  vo2_max:['VO₂ max',v=>`${Math.round(v)}`],
+  train_load:['Тренировочная нагрузка',v=>`${Math.round(v)}`],
+  training_load:['Тренировочная нагрузка',v=>`${Math.round(v)}`],
+  train_effect:['Аэробный эффект',v=>Number(v).toFixed(1)],
+  aerobic_effect:['Аэробный эффект',v=>Number(v).toFixed(1)],
+  anaerobic_effect:['Анаэробный эффект',v=>Number(v).toFixed(1)],
+  anaerobic_train_effect:['Анаэробный эффект',v=>Number(v).toFixed(1)],
+  vitality:['Индекс активности',v=>`${Math.round(v)}`],
+  swolf:['SWOLF',v=>`${Math.round(v)}`],
+  avg_swolf:['Средний SWOLF',v=>`${Math.round(v)}`],
+  best_swolf:['Лучший SWOLF',v=>`${Math.round(v)}`],
+  main_posture:['Стиль плавания',v=>SWIM_STYLES[Number(v)]||null],
+  avg_stroke_rate:['Ср. частота гребков',v=>`${Math.round(v)} гр/мин`],
+  avg_stroke_frequency:['Ср. частота гребков',v=>`${Math.round(v)} гр/мин`],
+  max_stroke_freq:['Макс. частота гребков',v=>`${Math.round(v)} гр/мин`],
+  strokes:['Гребки',v=>fmt(Math.round(v))],
+  stroke_count:['Всего гребков',v=>fmt(Math.round(v))],
+  laps:['Круги / бассейны',v=>fmt(Math.round(v))],
+  turn_count:['Развороты / бассейны',v=>fmt(Math.round(v))],
+  pool_length:['Длина бассейна',v=>`${Math.round(v)} м`],
+  climb_height:['Набор высоты',v=>`${Math.round(v)} м`],
+  ascent:['Набор высоты',v=>`${Math.round(v)} м`],
+  descent:['Спуск',v=>`${Math.round(v)} м`],
+  recovery_time:['Время восстановления',v=>`${Math.round(v>120?v/60:v)} ч`],
+  recover_time:['Время восстановления',v=>`${Math.round(v>120?v/60:v)} ч`],
+  spo2:['Кислород (SpO₂)',v=>`${Number(v).toFixed(1)}%`],
+  avg_spo2:['Средний SpO₂',v=>`${Number(v).toFixed(1)}%`]
+};
+const METRIC_META={
+  steps:{label:'Шаги',unit:'шаг',color:'#f74f9e',sum:true},
+  calories:{label:'Калории',unit:'ккал',color:'#fe9a00',sum:true},
+  intensity:{label:'Интенсивность',unit:'мин',color:'#9be700',sum:true},
+  stress:{label:'Стресс',unit:'',color:'#b48cff',sum:false},
+  spo2:{label:'SpO₂',unit:'%',color:'#00ceb3',sum:false}
+};
+function ringCard(label,sub,valText,pct,color){
+  const r=23,c=2*Math.PI*r,dash=Math.max(0,Math.min(1,pct))*c;
+  return `<div class="wo-gauge-card"><div class="wo-ring"><svg viewBox="0 0 58 58"><circle class="bg" cx="29" cy="29" r="${r}"/><circle cx="29" cy="29" r="${r}" stroke="${color}" stroke-dasharray="${dash.toFixed(1)} ${c.toFixed(1)}"/></svg><span class="wo-ring-val">${esc(valText)}</span></div><div class="wo-gauge-info"><span class="wo-gauge-label">${esc(label)}</span><span class="wo-gauge-sub">${esc(sub)}</span></div></div>`;
+}
+function renderWorkoutPage(w){
+  const page=$('#workoutPage');if(!page)return;
+  const raw=w.raw||{},gym=w.gym?.detail;
+  const isGym=w.source==='opengym'||w.kind==='opengym'||!!w.gym;
+  const eyebrow=w.merged?'OPEN GYM · MI BAND':isGym?'OPEN GYM':'ТРЕНИРОВКА MI BAND';
+  const endTs=w.end_ts||((w.start_ts||0)+(w.duration_s||0));
+  const hrPts=workoutHrPoints(w);
+  const zones=workoutZonesMinutes(w,hrPts);
+  const series=w.series||{};
+  const stepSum=(series.steps||[]).reduce((a,p)=>a+(p.value||0),0);
+  const stepsTotal=raw.steps>0?Math.round(raw.steps):Math.round(stepSum);
+  const gymEntries=gym?.entries||[];
+  let gymSets=0,gymReps=0,gymVol=0;
+  const exStats=gymEntries.map(e=>{
+    const sets=(e.sets||[]).filter(s=>s.done!==false);
+    const reps=sets.reduce((n,s)=>n+(Number(s.r)||0),0);
+    const vol=sets.reduce((n,s)=>n+(Number(s.w)||0)*(Number(s.r)||0),0);
+    gymSets+=sets.length;gymReps+=reps;gymVol+=vol;
+    return{name:e.exercise_name||e.name||e.id||'Упражнение',sets,reps,vol};
+  });
+
+  const kpis=[
+    {label:'Длительность',val:duration(w.duration_s),note:`${timeFmt(w.start_ts)} — ${timeFmt(endTs)}`,dot:'#00ceb3'},
+    {label:'Калории',val:w.calories!=null?`${fmt(Math.round(w.calories))} ккал`:'—',note:(raw.total_calories||raw.total_cal)?`Всего: ${fmt(Math.round(raw.total_calories||raw.total_cal))} ккал`:'Активный расход',dot:'#fe9a00'},
+    {label:'Средний пульс',val:w.avg_hr?`${Math.round(w.avg_hr)} уд/мин`:'—',note:(w.min_hr||w.max_hr)?`Мин ${w.min_hr?Math.round(w.min_hr):'—'} · Макс ${w.max_hr?Math.round(w.max_hr):'—'}`:'Нет замеров пульса',dot:'#fb414a'}
+  ];
+  if(w.distance_m>0){
+    const pace=fmtPace(raw.avg_pace,w)||((w.duration_s>0)?fmtPace(w.duration_s/(w.distance_m/(sportCat(w)==='swimming'?100:1000)),w):null);
+    const spd=fmtSpeed(raw.avg_speed,w)||(w.duration_s>0?`${((w.distance_m/w.duration_s)*3.6).toFixed(1)} км/ч`:null);
+    kpis.push({label:'Дистанция',val:w.distance_m>=1000?`${(w.distance_m/1000).toFixed(2)} км`:`${Math.round(w.distance_m)} м`,note:pace?`Темп: ${pace}`:(spd?`Скорость: ${spd}`:''),dot:'#f74f9e'});
+  }else if(exStats.length){
+    kpis.push({label:'Тоннаж',val:`${fmt(Math.round(gymVol))} кг`,note:`${gymSets} подх. · ${gymReps} повт.`,dot:'#f74f9e'});
+  }
+  if(stepsTotal>0){
+    kpis.push({label:'Шаги за тренировку',val:fmt(stepsTotal),note:raw.avg_cadence?`Каденс: ${Math.round(raw.avg_cadence)} шаг/мин`:'За период занятия',dot:'#b48cff'});
+  }
+
+  const mergeNote=w.merged
+    ?`Open Gym — основная запись, данные Mi Band добавлены. Окно объединения: ±${w.merge_window_minutes??60} мин.`
+    :w.gym?'Тренировка из Open Gym.':(raw.avg_pace||w.swolf?'Данные импортированы из Mi Band / Mi Fitness.':'');
+
+  const hrBadges=[
+    w.min_hr!=null?`<span class="wo-pill-stat">Мин <b>${Math.round(w.min_hr)}</b></span>`:'',
+    w.avg_hr!=null?`<span class="wo-pill-stat">Средн. <b>${Math.round(w.avg_hr)}</b></span>`:'',
+    w.max_hr!=null?`<span class="wo-pill-stat">Макс <b>${Math.round(w.max_hr)}</b></span>`:''
+  ].filter(Boolean).join('');
+
+  let hrBody='';
+  if(hrPts.length){
+    hrBody='<div class="chart-box"><canvas id="woHrChart"></canvas></div>';
+  }else if(w.avg_hr||w.min_hr||w.max_hr){
+    const lo=Number(w.min_hr||w.avg_hr||60),hi=Math.max(lo+1,Number(w.max_hr||w.avg_hr||180)),avg=Number(w.avg_hr||(lo+hi)/2);
+    const pct=Math.max(4,Math.min(96,((avg-lo)/(hi-lo))*100));
+    hrBody=`<div class="wo-hr-range"><div class="wo-hr-range-track"><span class="wo-hr-range-marker" style="left:calc(${pct.toFixed(1)}% - 2px)"></span></div><div class="wo-hr-range-vals"><span>Минимум: <b>${Math.round(lo)} уд/мин</b></span><span>Средний: <b>${Math.round(avg)} уд/мин</b></span><span>Максимум: <b>${Math.round(hi)} уд/мин</b></span></div></div>`;
+  }else{
+    hrBody='<div class="empty">Нет данных пульса за период этой тренировки</div>';
+  }
+
+  const zNames=['Разминка','Жиросжигание','Аэробная','Анаэробная','Экстремальная'];
+  const zCols=['#00ceb3','#9be700','#fe9a00','#f74f9e','#fb414a'];
+  let zonesHtml='<div class="empty">Нет данных по пульсовым зонам</div>';
+  if(zones){
+    const zSum=zones.reduce((a,b)=>a+b,0)||1;
+    zonesHtml=`<div class="wo-zones-bar">${zones.map((m,i)=>m>0?`<span style="width:${(m/zSum*100).toFixed(1)}%;background:${zCols[i]}" title="${zNames[i]}: ${m.toFixed(1)} мин"></span>`:'').join('')}</div>`+
+      `<div class="wo-zone-list">${zones.map((m,i)=>{const pct=Math.round((m/zSum)*100);return `<div class="wo-zone-row"><span class="wo-zone-dot" style="background:${zCols[i]}"></span><span>${zNames[i]}</span><div class="wo-zone-track"><i style="width:${pct}%;background:${zCols[i]}"></i></div><span class="wo-zone-min">${m.toFixed(1)} мин</span><span class="wo-zone-pct">${pct}%</span></div>`}).join('')}</div>`;
+  }
+
+  const availMetrics=Object.keys(METRIC_META).filter(k=>Array.isArray(series[k])&&series[k].length>0);
+  if(availMetrics.length&&!availMetrics.includes(state.workoutMetricKey))state.workoutMetricKey=availMetrics[0];
+
+  const gauges=[];
+  const aerobic=raw.train_effect??raw.aerobic_effect;
+  const anaerobic=raw.anaerobic_effect??raw.anaerobic_train_effect;
+  const vo2=raw.vo2_max;
+  const load=w.load??raw.train_load??raw.training_load;
+  const vit=w.vit??raw.vitality;
+  if(aerobic>0)gauges.push(ringCard('Аэробный эффект',aerobic>=4?'Отличный рост':aerobic>=3?'Улучшение':'Поддержание',Number(aerobic).toFixed(1),aerobic/5,'#00ceb3'));
+  if(anaerobic>0)gauges.push(ringCard('Анаэробный эффект',anaerobic>=3?'Высокий стимул':'Базовый вклад',Number(anaerobic).toFixed(1),anaerobic/5,'#f74f9e'));
+  if(vo2>0)gauges.push(ringCard('VO₂ max','МПК / выносливость',String(Math.round(vo2)),vo2/70,'#9be700'));
+  if(load>0)gauges.push(ringCard('Нагрузка',load>=100?'Высокая':load>=50?'Умеренная':'Лёгкая',String(Math.round(load)),Math.min(1,load/200),'#fe9a00'));
+  if(vit>0)gauges.push(ringCard('Активность','Баллы дня',String(Math.round(vit)),Math.min(1,vit/100),'#b48cff'));
+  const swolfVal=w.swolf||raw.avg_swolf;if(swolfVal>0)gauges.push(ringCard('SWOLF','Эффективность гребка',String(Math.round(swolfVal)),Math.max(0.15,Math.min(1,1-(swolfVal-30)/120)),'#00ceb3'));
+
+  const splitRaw=(Array.isArray(raw.km_split)?raw.km_split:Array.isArray(raw.splits)?raw.splits:null);
+  let splitsHtml='';
+  if(splitRaw&&splitRaw.length){
+    const vals=splitRaw.map(x=>Number(typeof x==='number'?x:(x?.pace??x?.duration??x?.time))).filter(v=>Number.isFinite(v)&&v>0);
+    if(vals.length){
+      const best=Math.min(...vals),worst=Math.max(...vals,best+1);
+      splitsHtml=`<div class="panel"><div class="panel-head"><div><h3>Отрезки по километрам</h3><p class="muted">Темп прохождения дистанции</p></div></div><div class="wo-splits">${vals.map((v,idx)=>{const p=fmtPace(v)||`${Math.round(v)} с`;const wPct=Math.max(25,Math.min(100,(v/worst)*100));return `<div class="wo-split-row${v===best?' best':''}"><span class="wo-split-km">${idx+1} км</span><div class="wo-split-track"><i style="width:${wPct.toFixed(1)}%"></i></div><span class="wo-split-val">${p}</span></div>`}).join('')}</div></div>`;
+    }
+  }
+
+  let gymHtml='';
+  if(w.gym){
+    const maxVol=Math.max(1,...exStats.map(e=>e.vol));
+    const volBars=exStats.some(e=>e.vol>0)?`<div class="wo-vol-bars">${exStats.slice(0,10).map(e=>`<div class="wo-vol-row"><span class="wo-vol-name" title="${esc(e.name)}">${esc(e.name)}</span><div class="wo-vol-track"><i style="width:${Math.max(4,(e.vol/maxVol)*100).toFixed(1)}%"></i></div><span class="wo-vol-val">${e.vol?`${fmt(Math.round(e.vol))} кг`:`${e.sets.length} подх.`}</span></div>`).join('')}</div>`:'';
+    const exCards=exStats.length?`<div class="wo-ex-grid">${exStats.map(e=>`<div class="wo-ex-card"><div class="wo-ex-head"><div class="wo-ex-title">${esc(e.name)}</div>${e.vol?`<div class="wo-ex-vol">${fmt(Math.round(e.vol))} кг</div>`:''}</div><div class="wo-ex-meta">${e.sets.length} подх. · ${e.reps} повт.</div>${e.sets.length?`<div class="wo-sets">${e.sets.map((s,idx)=>`<span class="wo-set-chip"><span>#${idx+1}</span>${esc(s.w??'—')} кг × ${esc(s.r??'—')}</span>`).join('')}</div>`:''}</div>`).join('')}</div>`:'<p class="muted">Нет подробностей по упражнениям.</p>';
+    gymHtml=`<div class="panel"><div class="panel-head"><div><h3>Силовая программа · ${esc(w.gym.name||workoutTitle(w))}</h3><p class="muted">Упражнения, подходы и тоннаж Open Gym</p></div></div><div class="wo-gym-stats"><div class="wo-gym-stat"><small>Упражнений</small><b>${fmt(exStats.length)}</b></div><div class="wo-gym-stat"><small>Подходов</small><b>${fmt(gymSets)}</b></div><div class="wo-gym-stat"><small>Повторений</small><b>${fmt(gymReps)}</b></div><div class="wo-gym-stat"><small>Тоннаж</small><b>${fmt(Math.round(gymVol))} кг</b></div></div>${volBars}</div><div class="panel"><div class="panel-head"><div><h3>Упражнения и подходы</h3><p class="muted">Выполненные подходы за тренировку</p></div></div>${exCards}</div>`;
+  }
+
+  const rawRows=Object.entries(raw).map(([k,v])=>{
+    const meta=RAW_META[k];if(!meta)return'';
+    if(v===null||v===undefined||typeof v==='object')return'';
+    const num=Number(v);if(Number.isFinite(num)&&num<=0&&k!=='main_posture')return'';
+    const formatted=meta[1](v,w);if(!formatted)return'';
+    return `<div class="compare-stat"><span>${esc(meta[0])}</span><b>${esc(formatted)}</b></div>`;
+  }).filter(Boolean).join('');
+
+  page.innerHTML=`<div class="wo-page">
+    <div class="wo-top-nav">
+      <button class="btn outline wo-back" type="button" id="woBackBtn">← Назад к тренировкам</button>
+      <div class="source-tags">${sourceTags(w)}</div>
+    </div>
+    <div class="panel wo-hero">
+      <div class="wo-hero-top">
+        <div class="wo-hero-main">
+          <div class="wo-hero-icon cat-${sportIconCat(w.kind,w)}">${sportIcon(w.kind,w)}</div>
+          <div>
+            <div class="eyebrow">${esc(eyebrow)}</div>
+            <h2 class="wo-hero-title">${esc(workoutTitle(w))}</h2>
+            <div class="wo-hero-meta"><span>${dateFmt(w.start_ts)}</span><span>${timeFmt(w.start_ts)} — ${timeFmt(endTs)}</span><span>${duration(w.duration_s)}</span>${swimStyle(w)?`<span>${esc(swimStyle(w))}</span>`:""}</div>
+          </div>
+        </div>
+      </div>
+      ${mergeNote?`<div class="wo-hero-note">${esc(mergeNote)}</div>`:''}
+    </div>
+    <div class="wo-kpis">${kpis.map(k=>`<div class="wo-kpi"><div class="wo-kpi-head"><span>${esc(k.label)}</span><span class="wo-kpi-dot" style="background:${k.dot}"></span></div><div class="wo-kpi-val">${esc(k.val)}</div><div class="wo-kpi-note">${esc(k.note)}</div></div>`).join('')}</div>
+    <div class="grid-2">
+      <div class="panel"><div class="panel-head"><div><h3>Пульс за тренировку</h3><p class="muted">Динамика ЧСС по минутам занятия</p></div><div class="wo-hr-badges">${hrBadges}</div></div>${hrBody}</div>
+      <div class="panel"><div class="panel-head"><div><h3>Пульсовые зоны</h3><p class="muted">Распределение времени по интенсивности</p></div></div>${zonesHtml}</div>
+    </div>
+    ${(() => {
+      if(sportCat(w)!=='swimming')return'';
+      const avgPaceSec=raw.avg_pace>0?raw.avg_pace:(w.distance_m>0&&w.duration_s>0?w.duration_s/(w.distance_m/100):null);
+      const avgPace=avgPaceSec?fmtPace(avgPaceSec,w):'—';
+      const bestPace=raw.max_pace>0?fmtPace(raw.max_pace,w):null;
+      const sc=raw.stroke_count>0?Math.round(raw.stroke_count):null;
+      const turns=raw.turn_count>0?Math.round(raw.turn_count):null;
+      const perPool=(sc&&turns)?(sc/turns).toFixed(1):null;
+      const freqText=(raw.avg_stroke_frequency>0||raw.max_stroke_freq>0)?`${raw.avg_stroke_frequency??'—'} / ${raw.max_stroke_freq??'—'} гр/мин`:'—';
+      const swolf=w.swolf||raw.avg_swolf;
+      const hasAny=Boolean(avgPaceSec||sc||raw.avg_stroke_frequency||raw.max_stroke_freq||swolf);
+      return `<div class="panel">
+        <div class="panel-head">
+          <div><h3>Плавание: темп, гребки и SWOLF</h3><p class="muted">Показатели текущей тренировки</p></div>
+          <div class="wo-hr-badges">
+            ${swimStyle(w)?`<span class="wo-pill-stat">Стиль <b>${esc(swimStyle(w))}</b></span>`:''}
+            ${turns!=null?`<span class="wo-pill-stat">Бассейнов <b>${fmt(turns)}</b></span>`:''}
+            ${perPool?`<span class="wo-pill-stat">Гребков/басс. <b>${perPool}</b></span>`:''}
+            ${swolf>0?`<span class="wo-pill-stat">SWOLF <b>${Math.round(swolf)}</b></span>`:''}
+          </div>
+        </div>
+        <div class="wo-gym-stats">
+          <div class="wo-gym-stat"><small>Средний темп</small><b>${esc(avgPace)}</b></div>
+          <div class="wo-gym-stat"><small>${bestPace?'Лучший темп':'Гребков / бассейн'}</small><b>${esc(bestPace||(perPool?`${perPool}`:'—'))}</b></div>
+          <div class="wo-gym-stat"><small>Всего гребков</small><b>${sc!=null?fmt(sc):'—'}</b></div>
+          <div class="wo-gym-stat"><small>Частота (ср / макс)</small><b>${esc(freqText)}</b></div>
+        </div>
+        ${hasAny?'<div class="chart-box short"><canvas id="woSwimChart"></canvas></div>':''}
+      </div>`;
+    })()}
+    ${availMetrics.length?`<div class="panel"><div class="panel-head"><div><h3>Показатели за период</h3><p class="muted">Детализация активности во время тренировки</p></div><div class="pills" id="woMetricPills">${availMetrics.map(k=>`<button type="button" data-wmetric="${k}" class="${k===state.workoutMetricKey?'active':''}">${esc(METRIC_META[k].label)}</button>`).join('')}</div></div><div class="chart-box"><canvas id="woMetricChart"></canvas></div></div>`:''}
+    ${gauges.length?`<div class="panel"><div class="panel-head"><div><h3>Тренировочный эффект и форма</h3><p class="muted">Физиологические оценки занятия</p></div></div><div class="wo-gauges">${gauges.join('')}</div></div>`:''}
+    ${splitsHtml}
+    ${gymHtml}
+    ${rawRows?`<div class="panel"><div class="panel-head"><div><h3>Дополнительные показатели</h3><p class="muted">Данные, зафиксированные устройством</p></div></div><div class="wo-raw-grid">${rawRows}</div></div>`:''}
+  </div>`;
+
+  const pills=$('#woMetricPills');
+  if(pills){
+    pills.addEventListener('click',e=>{
+      const btn=e.target.closest('button[data-wmetric]');if(!btn)return;
+      state.workoutMetricKey=btn.dataset.wmetric;
+      $$('button',pills).forEach(b=>b.classList.toggle('active',b===btn));
+      renderWorkoutMetricChart(w);
+    });
+  }
+  renderWorkoutCharts(w);
+}
+function renderWorkoutCharts(w){
+  renderWorkoutHrChart(w);
+  renderWorkoutMetricChart(w);
+  renderWorkoutSwimChart(w);
+}
+function renderWorkoutSwimChart(w){
+  const canvasEl=$('#woSwimChart');if(!canvasEl)return;
+  const d=setupCanvas('woSwimChart');if(!d)return;
+  const{canvas,ctx,w:W,h:H}=d,pal=palette(),raw=w.raw||{};
+  const avgP=raw.avg_pace>0?Number(raw.avg_pace):(w.distance_m>0&&w.duration_s>0?w.duration_s/(w.distance_m/100):null);
+  const bestP=raw.max_pace>0?Number(raw.max_pace):null;
+  const slowP=raw.min_pace>0?Number(raw.min_pace):null;
+  const avgF=raw.avg_stroke_frequency>0?Number(raw.avg_stroke_frequency):null;
+  const maxF=raw.max_stroke_freq>0?Number(raw.max_stroke_freq):null;
+  const swolf=Number(w.swolf||raw.avg_swolf||0);
+  const bestSwolf=raw.best_swolf>0?Number(raw.best_swolf):null;
+  const sc=raw.stroke_count>0?Number(raw.stroke_count):null;
+  const turns=raw.turn_count>0?Number(raw.turn_count):null;
+
+  const rows=[];
+  if(avgP){
+    const lo=bestP&&bestP<avgP?bestP:Math.max(30,Math.floor(avgP*0.5/10)*10);
+    const hi=slowP&&slowP>avgP?slowP:Math.ceil(avgP*1.5/10)*10;
+    const pct=Math.max(0.06,Math.min(0.96,(avgP-lo)/Math.max(1,hi-lo)));
+    rows.push({
+      label:'Темп / 100м',
+      val:fmtSwimPaceSec(avgP),
+      pct,
+      minLabel:fmtSwimPaceSec(lo).replace('/100м',''),
+      maxLabel:fmtSwimPaceSec(hi).replace('/100м',''),
+      color:pal.c3,
+      tip:`Средний темп: ${fmtSwimPaceSec(avgP)}`+(bestP?`\nЛучший темп: ${fmtSwimPaceSec(bestP)}`:'')+(slowP?`\nМедленный темп: ${fmtSwimPaceSec(slowP)}`:'')
+    });
+  }
+  if(avgF||maxF){
+    const top=Math.max(30,Math.ceil((maxF||avgF||30)/10)*10);
+    const pct=avgF?Math.max(0.05,Math.min(1,avgF/top)):1;
+    rows.push({
+      label:'Частота гребков',
+      val:`${avgF??maxF} гр/мин`,
+      pct,
+      maxPct:maxF?Math.min(1,maxF/top):null,
+      minLabel:'0',
+      maxLabel:`${top} гр/мин`,
+      color:pal.c1,
+      tip:`Средняя частота: ${avgF??'—'} гр/мин`+(maxF?`\nПиковая частота: ${maxF} гр/мин`:'')
+    });
+  }
+  if(swolf>0){
+    const top=Math.max(100,Math.ceil(swolf*1.25/20)*20);
+    const pct=Math.max(0.06,Math.min(1,swolf/top));
+    rows.push({
+      label:'SWOLF',
+      val:String(Math.round(swolf)),
+      pct,
+      minLabel:'0',
+      maxLabel:String(top),
+      color:pal.c2,
+      tip:`Средний SWOLF: ${Math.round(swolf)}`+(bestSwolf?`\nЛучший SWOLF: ${Math.round(bestSwolf)}`:'')+'\nЧем ниже SWOLF, тем эффективнее гребок'
+    });
+  }
+  if(sc&&w.distance_m>0){
+    const mPerStroke=w.distance_m/sc;
+    const perPool=turns?(sc/turns):null;
+    const top=Math.max(3,Math.ceil(mPerStroke*1.4));
+    const pct=Math.max(0.06,Math.min(1,mPerStroke/top));
+    rows.push({
+      label:'Длина гребка',
+      val:`${mPerStroke.toFixed(2)} м`,
+      pct,
+      minLabel:'0 м',
+      maxLabel:`${top} м`,
+      color:pal.c4,
+      tip:`Дистанция за гребок: ${mPerStroke.toFixed(2)} м\nВсего гребков: ${fmt(Math.round(sc))}`+(perPool?`\nГребков на бассейн: ${perPool.toFixed(1)}`:'')
+    });
+  }
+  if(!rows.length){drawEmpty(ctx,W,H,pal,'Нет показателей темпа и гребков');canvas.onmousemove=null;return}
+
+  const compact=W<520;
+  const padL=compact?116:146,padR=compact?96:116,padT=8,padB=6;
+  const rowH=(H-padT-padB)/rows.length;
+  const barH=Math.min(10,Math.max(7,rowH*0.26));
+  const trackW=Math.max(60,W-padL-padR);
+
+  rows.forEach((r,idx)=>{
+    const cy=padT+rowH*idx+rowH*0.44;
+    ctx.fillStyle=pal.fg;ctx.font='600 12px sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';
+    ctx.fillText(r.label,4,cy);
+
+    const tx=padL,ty=cy-barH/2;
+    ctx.fillStyle='#1c1c1c';ctx.beginPath();ctx.roundRect(tx,ty,trackW,barH,barH/2);ctx.fill();
+    if(r.maxPct!=null){
+      ctx.fillStyle=r.color;ctx.globalAlpha=0.25;ctx.beginPath();ctx.roundRect(tx,ty,Math.max(barH,trackW*r.maxPct),barH,barH/2);ctx.fill();ctx.globalAlpha=1;
+    }
+    const fw=Math.max(barH,trackW*r.pct);
+    ctx.fillStyle=r.color;ctx.beginPath();ctx.roundRect(tx,ty,fw,barH,barH/2);ctx.fill();
+
+    ctx.fillStyle=pal.muted;ctx.font='10px ui-monospace,monospace';ctx.textBaseline='top';
+    ctx.textAlign='left';ctx.fillText(r.minLabel,tx,ty+barH+3);
+    ctx.textAlign='right';ctx.fillText(r.maxLabel,tx+trackW,ty+barH+3);
+
+    ctx.fillStyle=r.color;ctx.font='700 12px ui-monospace,monospace';ctx.textAlign='right';ctx.textBaseline='middle';
+    ctx.fillText(r.val,W-4,cy);
+  });
+
+  bindChartPointer(canvas,(clientX,clientY)=>{
+    const rect=canvas.getBoundingClientRect(),rx=clientX-rect.left,y=clientY-rect.top;
+    const idx=Math.floor((y-padT)/rowH);
+    if(idx<0||idx>=rows.length){clearActiveChart(canvas);return false}
+    const cy=padT+rowH*idx+rowH*0.44;
+    showGuide(canvas,{l:padL,r:padR,t:padT,b:padB},rx>=padL&&rx<=rect.width-padR?rx:null,cy);
+    showTip(clientX,clientY,rows[idx].tip);
+    return true;
+  });
+}
+function renderWorkoutHrChart(w){
+  const canvasEl=$('#woHrChart');if(!canvasEl)return;
+  const pts=workoutHrPoints(w);if(!pts.length)return;
+  const d=setupCanvas('woHrChart');if(!d)return;
+  const{canvas,ctx,w:W,h:H}=d,pal=palette(),pad={l:38,r:12,t:12,b:24};
+  const vals=pts.map(p=>p.value);
+  const minY=Math.max(40,Math.floor(Math.min(...vals)/10)*10-5);
+  const maxY=Math.max(minY+20,Math.min(225,Math.ceil(Math.max(...vals)/10)*10+5));
+  drawGrid(ctx,pad,W,H,maxY,minY,pal,v=>`${Math.round(v)}`);
+  drawXLabels(ctx,pad,W,H,pts.map(p=>timeFmt(p.ts)),pal);
+  const plotW=W-pad.l-pad.r,plotH=H-pad.t-pad.b;
+  const xOf=i=>pad.l+(pts.length===1?plotW/2:(i/(pts.length-1))*plotW);
+  const yOf=v=>pad.t+plotH*(1-Math.max(0,Math.min(1,(v-minY)/(maxY-minY))));
+
+  const avg=Number(w.avg_hr||vals.reduce((a,b)=>a+b,0)/vals.length);
+  if(avg>=minY&&avg<=maxY){
+    const ay=yOf(avg);
+    ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle=pal.muted;ctx.globalAlpha=0.65;ctx.lineWidth=1.2;
+    ctx.beginPath();ctx.moveTo(pad.l,ay);ctx.lineTo(W-pad.r,ay);ctx.stroke();ctx.restore();
+  }
+  if(pts.length>1){
+    const grad=ctx.createLinearGradient(0,pad.t,0,pad.t+plotH);
+    grad.addColorStop(0,'rgba(251,65,74,0.34)');
+    grad.addColorStop(1,'rgba(251,65,74,0.02)');
+    ctx.fillStyle=grad;ctx.beginPath();
+    pts.forEach((p,i)=>{const x=xOf(i),y=yOf(p.value);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});
+    ctx.lineTo(xOf(pts.length-1),pad.t+plotH);ctx.lineTo(xOf(0),pad.t+plotH);ctx.closePath();ctx.fill();
+    ctx.strokeStyle=pal.c5;ctx.lineWidth=2;ctx.beginPath();
+    pts.forEach((p,i)=>{const x=xOf(i),y=yOf(p.value);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});
+    ctx.stroke();
+  }else{
+    ctx.fillStyle=pal.c5;ctx.beginPath();ctx.arc(xOf(0),yOf(pts[0].value),4,0,Math.PI*2);ctx.fill();
+  }
+  attachHover(canvas,pad,pts.length,i=>{
+    const p=pts[i],bpm=Math.round(p.value);
+    return `${timeFmt(p.ts)} (+${elapsedFmt(p.offset)})\nПульс: ${bpm} уд/мин\nЗона: ${hrZoneLabel(bpm)}`;
+  });
+}
+function renderWorkoutMetricChart(w){
+  const canvasEl=$('#woMetricChart');if(!canvasEl)return;
+  const key=state.workoutMetricKey,meta=METRIC_META[key];if(!meta)return;
+  const rawPts=w.series?.[key]||[];
+  const d=setupCanvas('woMetricChart');if(!d)return;
+  const{canvas,ctx,w:W,h:H}=d,pal=palette(),pad={l:42,r:12,t:12,b:24};
+  const pts=rawPts.map(p=>({ts:Number(p.ts),offset:Math.max(0,Number(p.ts)-w.start_ts),value:Number(p.value)})).filter(p=>Number.isFinite(p.value));
+  if(!pts.length){drawEmpty(ctx,W,H,pal,'Нет замеров за выбранный интервал');canvas.onmousemove=null;return}
+  const vals=pts.map(p=>p.value);
+  const minY=key==='spo2'?Math.max(70,Math.floor(Math.min(...vals)-2)):0;
+  const maxY=key==='spo2'?100:Math.max(10,Math.ceil(Math.max(...vals)*1.15));
+  drawGrid(ctx,pad,W,H,maxY,minY,pal,v=>key==='spo2'?`${Math.round(v)}%`:`${Math.round(v)}`);
+  drawXLabels(ctx,pad,W,H,pts.map(p=>timeFmt(p.ts)),pal);
+  const plotW=W-pad.l-pad.r,plotH=H-pad.t-pad.b;
+  const xOf=i=>pad.l+(pts.length===1?plotW/2:(i/(pts.length-1))*plotW);
+  const yOf=v=>pad.t+plotH*(1-Math.max(0,Math.min(1,(v-minY)/(maxY-minY))));
+
+  if(meta.sum){
+    const bw=Math.min(26,Math.max(2,(plotW/Math.max(1,pts.length))*0.72));
+    ctx.fillStyle=meta.color;ctx.globalAlpha=0.78;
+    pts.forEach((p,i)=>{const bh=Math.max(1,pad.t+plotH-yOf(p.value));ctx.fillRect(xOf(i)-bw/2,yOf(p.value),bw,bh)});
+    ctx.globalAlpha=1;
+  }else if(pts.length>1){
+    const grad=ctx.createLinearGradient(0,pad.t,0,pad.t+plotH);
+    grad.addColorStop(0,meta.color+'44');grad.addColorStop(1,meta.color+'05');
+    ctx.fillStyle=grad;ctx.beginPath();
+    pts.forEach((p,i)=>{const x=xOf(i),y=yOf(p.value);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});
+    ctx.lineTo(xOf(pts.length-1),pad.t+plotH);ctx.lineTo(xOf(0),pad.t+plotH);ctx.closePath();ctx.fill();
+    ctx.strokeStyle=meta.color;ctx.lineWidth=2;ctx.beginPath();
+    pts.forEach((p,i)=>{const x=xOf(i),y=yOf(p.value);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});
+    ctx.stroke();
+  }else{
+    ctx.fillStyle=meta.color;ctx.beginPath();ctx.arc(xOf(0),yOf(pts[0].value),4,0,Math.PI*2);ctx.fill();
+  }
+  attachHover(canvas,pad,pts.length,i=>{
+    const p=pts[i];
+    const v=key==='spo2'?`${p.value.toFixed(1)}%`:`${fmt(Math.round(p.value))}${meta.unit?' '+meta.unit:''}`;
+    return `${timeFmt(p.ts)} (+${elapsedFmt(p.offset)})\n${meta.label}: ${v}`;
+  });
+}
 function renderCompare(data){const people=data.people||[],el=$('#compareList');if(!people.length){el.innerHTML=`<div class="panel empty">${data.needs_consent?'Чтобы увидеть сравнение, сначала включите согласие на обмен сводными показателями.':'Пока другие участники не разрешили сравнение.'}</div>`;return}const me=people.find(p=>p.is_me);el.innerHTML=people.map(p=>{const delta=p.is_me?0:p.workouts-(me?.workouts||0);return `<article class="compare-card"><h3>${esc(p.username)} ${p.is_me?'<span class="unit">Вы</span>':''}</h3><div class="compare-stat"><span>Тренировки за период</span><b>${fmt(p.workouts)}${p.is_me?'':` · ${delta>0?'+':''}${fmt(delta)} к вам`}</b></div><div class="compare-stat"><span>${p.is_me?'Дней с тренировками':'Совпавшие дни тренировок'}</span><b>${fmt(p.common_workout_days)}</b></div><div class="compare-stat"><span>Шаги за 30 дней</span><b>${fmt(p.last_30_days.steps)}</b></div><div class="compare-stat"><span>Калории, ккал · 30 дней</span><b>${fmt(p.last_30_days.calories)}</b></div><div class="compare-stat"><span>Пульс, средний</span><b>${p.last_30_days.heart_rate?`${p.last_30_days.heart_rate} уд/мин`:'—'}</b></div><div class="compare-stat"><span>Сон, средний</span><b>${p.last_30_days.sleep_minutes?`${(p.last_30_days.sleep_minutes/60).toFixed(1)} ч`:'—'}</b></div></article>`}).join('')}
-async function changeView(view){state.view=view;$$('.view').forEach(el=>el.hidden=el.id!==`view-${view}`);$$('.nav-item').forEach(el=>el.classList.toggle('active',el.dataset.view===view));$('#pageTitle').textContent={dashboard:'Обзор',workouts:'Тренировки',compare:'Сравнение',settings:'Настройки'}[view];if(view==='dashboard')renderAnalytics();if(view==='compare'){const d=await api('/api/compare');renderCompare(d)}if(view==='settings')await loadGymStatus()}
-function openImport(){$('#importError').textContent='';state.importsHidden=false;$('#importDialog').showModal()}
+function viewUrl(view,workoutId=null){
+  if(view==='workout'&&workoutId!=null){
+    const raw=String(workoutId);
+    return raw.startsWith('gym:')?`/workouts/gym/${encodeURIComponent(raw.slice(4))}`:`/workouts/${encodeURIComponent(raw)}`;
+  }
+  return{dashboard:'/',workouts:'/workouts',compare:'/compare',settings:'/settings'}[view]||'/';
+}
+function routeFromLocation(){
+  const path=location.pathname.replace(/\/+$/,'')||'/';
+  const gymMatch=path.match(/^\/workouts\/gym\/(\d+)$/);
+  if(gymMatch)return{view:'workout',workoutId:`gym:${gymMatch[1]}`};
+  const woMatch=path.match(/^\/workouts\/(\d+)$/);
+  if(woMatch)return{view:'workout',workoutId:woMatch[1]};
+  if(path==='/workouts')return{view:'workouts'};
+  if(path==='/compare')return{view:'compare'};
+  if(path==='/settings')return{view:'settings'};
+  return{view:'dashboard'};
+}
+async function syncRoute(push=false){
+  const route=routeFromLocation();
+  if(route.view==='workout')await openWorkout(route.workoutId,push);
+  else await changeView(route.view,{push});
+}
+async function changeView(view,opts={}){
+  const push=opts.push!==false;
+  state.view=view;
+  if(view!=='workout')hideTip();
+  $$('.view').forEach(el=>el.hidden=el.id!==`view-${view}`);
+  const navKey=view==='workout'?'workouts':view;
+  $$('.nav-item').forEach(el=>el.classList.toggle('active',el.dataset.view===navKey));
+  $('#pageTitle').textContent={dashboard:'Обзор',workouts:'Тренировки',workout:'Тренировка',compare:'Сравнение',settings:'Настройки'}[view]||'Обзор';
+  if(push){
+    const target=viewUrl(view,opts.workoutId??state.activeWorkout?.id);
+    if(location.pathname!==target)history.pushState({view,workoutId:opts.workoutId??null},'',target);
+  }
+  if(view==='dashboard')renderAnalytics();
+  if(view==='compare'){const d=await api('/api/compare');renderCompare(d)}
+  if(view==='settings'){await loadGymStatus();$('#mergeWindow').value=state.user?.merge_window_minutes??60}
+}
+async function openWorkout(id,push=true){
+  const page=$('#workoutPage');
+  if(!page)return;
+  page.innerHTML='<div class="panel empty">Загрузка тренировки…</div>';
+  await changeView('workout',{push,workoutId:id});
+  window.scrollTo({top:0,behavior:'instant'});
+  try{
+    const url=String(id).startsWith('gym:')?`/api/workouts/gym/${encodeURIComponent(String(id).slice(4))}`:`/api/workouts/${encodeURIComponent(id)}`;
+    const w=await api(url);
+    state.activeWorkout=w;
+    renderWorkoutPage(w);
+  }catch(e){
+    state.activeWorkout=null;
+    page.innerHTML=`<div class="wo-page"><div class="wo-top-nav"><button class="btn outline wo-back" type="button" id="woBackBtn">← Назад к тренировкам</button></div><div class="panel empty">${esc(e.message||'Не удалось загрузить тренировку')}</div></div>`;
+  }
+}
+function openImport(){$('#importError').textContent='';$('#importDialog').showModal()}
 function importTime(){return new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date())}
 function importMoment(value){const date=value?new Date(value):new Date();return Number.isNaN(date.getTime())?importTime():new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(date)}
 function importStatus(job){if(job.status==='uploading')return `Загрузка ${Number(job.progress)||0}%`;if(job.status==='processing'){const counts=(job.metrics||job.workouts)?` · ${fmt(job.metrics)} показ. / ${fmt(job.workouts)} трен.`:'';return 'Обработка архива…'+counts}if(job.status==='error')return job.error||'Ошибка импорта';const counts=(job.metrics||job.workouts)?` · ${fmt(job.metrics)} показ. / ${fmt(job.workouts)} трен.`:'';return job.duplicate?'Уже импортирован':`Готово${counts}`}
 function importRow(job){const cls=job.status==='done'?'ok':job.status==='error'?'error':'';const progress=job.status==='done'?'done':job.status==='error'?'error':job.status==='processing'?'processing':'';const width=job.status==='uploading'?Math.min(99,Number(job.progress)||0):job.status==='done'||job.status==='error'?100:0;const text=importStatus(job);return `<tr><td>${esc(importMoment(job.created_at))}</td><td class="import-file" title="${esc(job.file_name)}">${esc(job.file_name)}</td><td><span class="import-state ${cls}" title="${esc(text)}">${esc(text)}</span></td><td><div class="import-progress ${progress}"><div class="import-progress-track"><div class="import-progress-bar"${width?` style="width:${width}%"`:''}></div></div></div></td></tr>`}
-function renderImports(){const body=$('#importRows');if(!body)return;body.innerHTML=state.imports.map(importRow).join('');$('#importStatus').hidden=!state.imports.length||state.importsHidden}
+function renderImports(){const body=$('#importRows'),box=$('#importStatus'),showBtn=$('#importHistoryShow');if(!body||!box)return;body.innerHTML=state.imports.map(importRow).join('');box.hidden=!state.imports.length||state.importsHidden;if(showBtn)showBtn.hidden=!state.imports.length||!state.importsHidden}
 function stopImportPolling(){if(state.importsPoll)clearInterval(state.importsPoll);state.importsPoll=null}
 function startImportPolling(){if(state.importsPoll)return;state.importsPoll=setInterval(async()=>{if(!state.imports.some(job=>job.status==='processing')){stopImportPolling();return}await loadImports(true)},1500)}
 async function loadImports(silent=false){try{const data=await api('/api/imports'),items=data.items||[],previous=new Map(state.imports.filter(job=>typeof job.id==='number').map(job=>[job.id,job.status])),local=state.imports.filter(job=>typeof job.id!=='number'&&!items.some(item=>item.file_name===job.file_name&&new Date(item.created_at).getTime()>=new Date(job.created_at).getTime()-5000));state.imports=[...local,...items];let reload=false;for(const job of state.imports){if(job.status==='processing')state.importWatched.add(job.id);const was=previous.get(job.id),watched=state.importWatched.has(job.id);if(was==='processing'||watched){if(job.status==='done'){state.importWatched.delete(job.id);toast(`Импорт завершён: ${fmt(job.metrics)} показ. / ${fmt(job.workouts)} трен.`);reload=true}else if(job.status==='error'){state.importWatched.delete(job.id);notice(job.error||'Импорт не завершён',true)}}}renderImports();if(reload){await loadDashboard();await loadWorkouts()}if(state.imports.some(job=>job.status==='processing'))startImportPolling();else stopImportPolling()}catch(err){if(!silent)notice(err.message,true)}}
@@ -547,7 +1313,7 @@ function submitImport(e){
   const formEl=e.currentTarget,form=new FormData(formEl),file=form.get('file');
   const fileName=file instanceof File?file.name:'архив.zip';
   const local={id:`upload-${Date.now()}`,file_name:fileName,status:'uploading',progress:0,metrics:0,workouts:0,created_at:new Date().toISOString()};
-  state.imports=[local,...state.imports];state.importsHidden=false;renderImports();
+  state.imports=[local,...state.imports];state.importsHidden=false;try{localStorage.removeItem('ogd_imports_dismissed')}catch{}renderImports();
   formEl.reset();
   $('#importDialog').close();
   const xhr=new XMLHttpRequest();
@@ -572,7 +1338,9 @@ function submitImport(e){
 async function loadGymStatus(){try{const s=await api('/api/opengym/status'),connected=s.connected;$('#gymState').hidden=!connected;$('#gymActions').hidden=!connected;$('#gymForm').hidden=connected;if(connected){$('#gymServer').textContent=s.base_url||'';$('#gymWorkouts').textContent=fmt(s.workouts);$('#gymForm [name=base_url]').value=s.base_url||'';$('#gymForm [name=token]').value=''}else{$('#gymConnect').textContent='Подключить'}}catch(err){notice(err.message,true)}}
 async function submitGym(e){e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget));try{const result=await api('/api/opengym/connect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});toast(`Подключён профиль ${result.profile}`);e.currentTarget.reset();e.currentTarget.base_url.value=data.base_url;await loadGymStatus();await syncGym()}catch(err){notice(err.message,true)}}
 async function syncGym(){try{const result=await api('/api/opengym/sync',{method:'POST'});toast(`Синхронизировано тренировок Open Gym: ${result.workouts}`);await loadWorkouts();await loadGymStatus()}catch(err){notice(err.message,true)}}
-document.addEventListener('click',async e=>{const nav=e.target.closest('[data-view]');if(nav)return changeView(nav.dataset.view);const goto=e.target.closest('[data-goto]');if(goto)return changeView(goto.dataset.goto);const period=e.target.closest('[data-period]');if(period){state.period=period.dataset.period;$$('#periods button').forEach(b=>b.classList.toggle('active',b===period));return loadDashboard()}if(e.target.closest('#importOpen,#importOpen2'))return openImport();if(e.target.closest('[data-close]'))return e.target.closest('dialog').close();if(e.target.closest('#importStatusClose')){state.importsHidden=true;$('#importStatus').hidden=true;return}if(e.target.closest('#gymSync'))return syncGym();if(e.target.closest('#gymReplace')){$('#gymForm').hidden=false;$('#gymState').hidden=true;$('#gymActions').hidden=true;$('#gymForm [name=token]').value='';$('#gymConnect').textContent='Сохранить токен';$('#gymForm [name=token]').focus();return}if(e.target.closest('#gymDisconnect')){try{await api('/api/opengym/connect',{method:'DELETE'});toast('Open Gym отключён');await loadWorkouts();await loadGymStatus()}catch(err){notice(err.message,true)}}if(e.target.closest('#inviteCreate')){try{const d=await api('/api/invites',{method:'POST'}),link=$('#newInvite'),meta=$('#inviteMeta');link.href=d.url;link.textContent=d.url;link.hidden=false;meta.textContent=`Ссылка действует до ${new Date(d.expires_at).toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})}`;meta.hidden=false;try{await navigator.clipboard?.writeText(d.url);toast('Ссылка скопирована')}catch{toast('Ссылка создана')}}catch(err){notice(err.message,true)}}if(e.target.closest('#logout,#logoutMobile')){await api('/api/logout',{method:'POST'});location.reload()}});
-$('#authForm').addEventListener('submit',loginForm);$('#importForm').addEventListener('submit',submitImport);$('#gymForm').addEventListener('submit',submitGym);$('#workoutPeriod').addEventListener('change',loadWorkouts);$('#shareToggle').addEventListener('change',async e=>{try{await api('/api/preferences/sharing',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:e.target.checked})});state.user.share_comparison=e.target.checked;toast(e.target.checked?'Согласие на сравнение включено':'Согласие отозвано');if(state.view==='compare')renderCompare(await api('/api/compare'))}catch(err){e.target.checked=!e.target.checked;notice(err.message,true)}});window.addEventListener('resize',()=>{if(!$('#app').hidden&&state.view==='dashboard')renderAnalytics()});window.addEventListener('orientationchange',()=>setTimeout(()=>{if(!$('#app').hidden&&state.view==='dashboard')renderAnalytics()},220));$('#hmPills').addEventListener('click',e=>{const btn=e.target.closest('button[data-hm]');if(!btn)return;state.hm=btn.dataset.hm;$$('#hmPills button').forEach(b=>b.classList.toggle('active',b===btn));renderHeatmap()});
+async function saveMergeWindow(e){e.preventDefault();const minutes=Number(new FormData(e.currentTarget).get('minutes'));try{const result=await api('/api/preferences/merge-window',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({minutes})});state.user.merge_window_minutes=result.merge_window_minutes;toast(`Окно объединения: ${result.merge_window_minutes} мин`);await loadWorkouts()}catch(err){notice(err.message,true)}}
+document.addEventListener('click',async e=>{if(e.target.closest('#woBackBtn'))return changeView('workouts');const nav=e.target.closest('[data-view]');if(nav)return changeView(nav.dataset.view);const goto=e.target.closest('[data-goto]');if(goto)return changeView(goto.dataset.goto);const period=e.target.closest('[data-period]');if(period){state.period=period.dataset.period;$$('#periods button').forEach(b=>b.classList.toggle('active',b===period));return loadDashboard()}if(e.target.closest('#importOpen,#importOpen2'))return openImport();if(e.target.closest('[data-close]'))return e.target.closest('dialog').close();if(e.target.closest('#importStatusClose')){state.importsHidden=true;try{localStorage.setItem('ogd_imports_dismissed','1')}catch{}renderImports();return}if(e.target.closest('#importHistoryShow')){state.importsHidden=false;try{localStorage.removeItem('ogd_imports_dismissed')}catch{}renderImports();return}if(e.target.closest('#gymSync'))return syncGym();if(e.target.closest('#gymReplace')){$('#gymForm').hidden=false;$('#gymState').hidden=true;$('#gymActions').hidden=true;$('#gymForm [name=token]').value='';$('#gymConnect').textContent='Сохранить токен';$('#gymForm [name=token]').focus();return}if(e.target.closest('#gymDisconnect')){try{await api('/api/opengym/connect',{method:'DELETE'});toast('Open Gym отключён');await loadWorkouts();await loadGymStatus()}catch(err){notice(err.message,true)}}if(e.target.closest('#inviteCreate')){try{const d=await api('/api/invites',{method:'POST'}),link=$('#newInvite'),meta=$('#inviteMeta');link.href=d.url;link.textContent=d.url;link.hidden=false;meta.textContent=`Ссылка действует до ${new Date(d.expires_at).toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})}`;meta.hidden=false;try{await navigator.clipboard?.writeText(d.url);toast('Ссылка скопирована')}catch{toast('Ссылка создана')}}catch(err){notice(err.message,true)}}if(e.target.closest('#logout,#logoutMobile')){await api('/api/logout',{method:'POST'});location.reload()}});
+$('#authForm').addEventListener('submit',loginForm);$('#importForm').addEventListener('submit',submitImport);$('#gymForm').addEventListener('submit',submitGym);$('#mergeForm').addEventListener('submit',saveMergeWindow);$('#workoutPeriod').addEventListener('change',loadWorkouts);$('#shareToggle').addEventListener('change',async e=>{try{await api('/api/preferences/sharing',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:e.target.checked})});state.user.share_comparison=e.target.checked;toast(e.target.checked?'Согласие на сравнение включено':'Согласие отозвано');if(state.view==='compare')renderCompare(await api('/api/compare'))}catch(err){e.target.checked=!e.target.checked;notice(err.message,true)}});window.addEventListener('popstate',()=>{if(state.user)syncRoute(false)});window.addEventListener('resize',()=>{if($('#app').hidden)return;if(state.view==='dashboard')renderAnalytics();else if(state.view==='workout'&&state.activeWorkout)renderWorkoutCharts(state.activeWorkout)});window.addEventListener('orientationchange',()=>setTimeout(()=>{if($('#app').hidden)return;if(state.view==='dashboard')renderAnalytics();else if(state.view==='workout'&&state.activeWorkout)renderWorkoutCharts(state.activeWorkout)},220));$('#hmPills').addEventListener('click',e=>{const btn=e.target.closest('button[data-hm]');if(!btn)return;state.hm=btn.dataset.hm;$$('#hmPills button').forEach(b=>b.classList.toggle('active',b===btn));renderHeatmap()});
+$('#swimPills')?.addEventListener('click',e=>{const btn=e.target.closest('button[data-swim]');if(!btn)return;state.swimChartMode=btn.dataset.swim;$$('#swimPills button').forEach(b=>b.classList.toggle('active',b===btn));renderSwim(workoutsForPeriod())});
 $('#woFilter').addEventListener('click',e=>{const btn=e.target.closest('button[data-cat]');if(!btn)return;state.woCat=btn.dataset.cat;$$('#woFilter button').forEach(b=>b.classList.toggle('active',b===btn));renderWorkoutsTable(workoutsForPeriod())});
 boot();
