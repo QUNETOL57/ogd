@@ -9,10 +9,14 @@ services:
       BOOTSTRAP_INVITE: ${BOOTSTRAP_INVITE:-}
       FERNET_KEY: ${FERNET_KEY:-}
       OPENGYM_ALLOWED_HOSTS: ${OPENGYM_ALLOWED_HOSTS:-opengym.qbav.online}
+      AUTO_SYNC: ${AUTO_SYNC:-1}
+      SYNC_INTERVAL_HOURS: ${SYNC_INTERVAL_HOURS:-1}
       TZ: Europe/Moscow
     depends_on:
       db:
         condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
     expose:
       - "8000"
     healthcheck:

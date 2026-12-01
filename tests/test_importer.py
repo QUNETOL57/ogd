@@ -15,7 +15,8 @@ class ImporterTest(unittest.TestCase):
         writer.writerows([
             {"Key": "steps", "Time": "1736000000", "Value": json.dumps({"time": 1736000000, "steps": 42})},
             {"Key": "heart_rate", "Time": "1736000000", "Value": json.dumps({"time": 1736000000, "bpm": 81})},
-            {"Key": "sleep", "Time": "1736000000", "Value": json.dumps({"bedtime": 1735970000, "wake_up_time": 1736000000, "bed_duration": 18000, "sleep_deep_duration": 80})},
+            {"Key": "intensity", "Time": "1736000060", "Value": json.dumps({"time": 1736000060})},
+            {"Key": "sleep", "Time": "1736000000", "Value": json.dumps({"bedtime": 1735970000, "wake_up_time": 1736000000, "bed_duration": 18000, "sleep_deep_duration": 80, "avg_hr": 56, "min_hr": 48})},
         ])
         sport = io.StringIO()
         sport_writer = csv.DictWriter(sport, fieldnames=["Uid", "Sid", "Key", "Time", "Category", "Value", "UpdateTime"])
@@ -31,8 +32,11 @@ class ImporterTest(unittest.TestCase):
         metrics = [row for kind, row in rows if kind == "metric"]
         workouts = [row for kind, row in rows if kind == "workout"]
 
-        self.assertEqual({m["key"] for m in metrics}, {"steps", "heart_rate", "sleep_minutes", "sleep_deep", "sleep_light", "sleep_rem", "sleep_bedtime", "sleep_waketime"})
+        self.assertEqual({m["key"] for m in metrics}, {"steps", "heart_rate", "intensity", "sleep_minutes", "sleep_deep", "sleep_light", "sleep_rem", "sleep_bedtime", "sleep_waketime", "sleep_hr", "sleep_min_hr"})
         self.assertEqual(next(m["value"] for m in metrics if m["key"] == "steps"), 42)
+        self.assertEqual(next(m["value"] for m in metrics if m["key"] == "intensity"), 1.0)
+        self.assertEqual(next(m["value"] for m in metrics if m["key"] == "sleep_hr"), 56.0)
+        self.assertEqual(next(m["value"] for m in metrics if m["key"] == "sleep_min_hr"), 48.0)
         self.assertTrue(any(m["key"] == "sleep_bedtime" and 8.8 < m["value"] < 8.9 for m in metrics))
         self.assertTrue(any(m["key"] == "sleep_waketime" and 17.2 < m["value"] < 17.3 for m in metrics))
         self.assertEqual(len(workouts), 1)
