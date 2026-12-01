@@ -73,7 +73,14 @@ def exercise_aliases(state):
     return _text_map(state.get("exAliases"))
 
 
-def iter_health_zip(file: BinaryIO, password: str):
+def _row_time(row) -> int:
+    try:
+        return int(row.get("Time") or 0)
+    except (ValueError, TypeError):
+        return 0
+
+
+def iter_health_zip(file: BinaryIO, password: str, since_ts: int | None = None, stats: dict | None = None):
     """Stream normalized rows without extracting archive paths or buffering the export."""
     pwd = password.encode("utf-8")
     with zipfile.ZipFile(file) as archive:
@@ -91,6 +98,13 @@ def iter_health_zip(file: BinaryIO, password: str):
                         key = row.get("Key", "").lower()
                         if key not in METRIC_FIELDS and key != "sleep":
                             continue
+                        if since_ts is not None:
+                            row_ts = _row_time(row)
+                            cutoff = since_ts - 86400 if key == "sleep" else since_ts
+                            if row_ts > 0 and row_ts < cutoff:
+                                if stats is not None:
+                                    stats["seen"] = stats.get("seen", 0) + 1
+                                continue
                         try:
                             payload = json.loads(row.get("Value") or "{}")
                             timestamp = int(payload.get("time") or row.get("Time") or 0)
@@ -124,17 +138,28 @@ def iter_health_zip(file: BinaryIO, password: str):
                                 if field in payload and isinstance(payload[field], (int, float)):
                                     metric_key = "rhr" if key == "resting_heart_rate" else "intensity" if key == "intensity" else key
                                     values[metric_key] = float(payload[field])
+                        if stats is not None and values:
+                            stats["seen"] = stats.get("seen", 0) + 1
+                        if since_ts is not None and timestamp < since_ts:
+                            continue
+                        payload_hash = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest() if values else None
                         for metric_key, value in values.items():
                             if value >= 0:
                                 yield "metric", {
                                     "key": metric_key, "timestamp": timestamp,
                                     "date": _local_date(timestamp), "value": value,
-                                    "payload_hash": hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest(),
+                                    "payload_hash": payload_hash,
                                 }
             elif "hlth_center_sport_record" in name:
                 with archive.open(item, pwd=pwd) as raw:
                     rows = csv.DictReader(io.TextIOWrapper(raw, encoding="utf-8-sig", newline=""))
                     for row in rows:
+                        if since_ts is not None:
+                            row_ts = _row_time(row)
+                            if row_ts > 0 and row_ts < since_ts - 3600:
+                                if stats is not None:
+                                    stats["seen"] = stats.get("seen", 0) + 1
+                                continue
                         try:
                             payload = json.loads(row.get("Value") or "{}")
                             start = int(payload.get("start_time") or row.get("Time") or 0)
@@ -142,12 +167,17 @@ def iter_health_zip(file: BinaryIO, password: str):
                             continue
                         if start <= 0:
                             continue
-                        end = int(payload.get("end_time") or start + int(payload.get("duration") or 0))
+                        if stats is not None:
+                            stats["seen"] = stats.get("seen", 0) + 1
+                        if since_ts is not None and start < since_ts:
+                            continue
+                        raw_dur = int(payload.get("duration") or 0)
+                        end = int(payload.get("end_time") or start + raw_dur)
                         yield "workout", {
                             "start_ts": start, "end_ts": end,
                             "kind": (row.get("Category") or row.get("Key") or "sport")[:80],
                             "name": (row.get("Key") or row.get("Category") or "Тренировка")[:120],
-                            "duration_s": max(0, end - start),
+                            "duration_s": raw_dur if raw_dur > 0 else max(0, end - start),
                             "calories": _number(payload, "calories"),
                             "distance_m": _number(payload, "distance"),
                             "avg_hr": _number(payload, "avg_hrm"),
