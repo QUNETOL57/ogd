@@ -1,0 +1,112 @@
+import unittest
+from types import SimpleNamespace
+
+from app.xiaomi import metric_rows, workout_key, workout_rows
+
+
+def record(**fields):
+    return SimpleNamespace(**fields)
+
+
+class MetricRowsTest(unittest.TestCase):
+    def test_maps_daily_domains_to_import_keys(self):
+        rows = metric_rows(
+            steps=SimpleNamespace(records=[record(date="2026-11-30", epoch_s=1796000000, steps=8421)]),
+            consumption=SimpleNamespace(records=[record(date="2026-11-30", epoch_s=1796000000, active_kcal=430.0)]),
+            activity_daily=SimpleNamespace(records=[record(date="2026-11-30", epoch_s=1796000000, activity_min=37)]),
+            heart_rate_daily=SimpleNamespace(records=[record(date="2026-11-30", epoch_s=1796000000, avg_bpm=71, resting_bpm=54)]),
+            stress_daily=SimpleNamespace(records=[record(date="2026-11-30", epoch_s=1796000000, avg_stress_level=33)]),
+            spo2_daily=SimpleNamespace(records=[record(date="2026-11-30", epoch_s=1796000000, avg_spo2_pct=97)]),
+            weight=SimpleNamespace(records=[]),
+            sleep=SimpleNamespace(records=[]),
+        )
+        values = {(row["key"], row["date"].isoformat()): row["value"] for row in rows}
+        self.assertEqual(values[("steps", "2026-11-30")], 8421.0)
+        self.assertEqual(values[("calories", "2026-11-30")], 430.0)
+        self.assertEqual(values[("intensity", "2026-11-30")], 37.0)
+        self.assertEqual(values[("heart_rate", "2026-11-30")], 71.0)
+        self.assertEqual(values[("rhr", "2026-11-30")], 54.0)
+        self.assertEqual(values[("stress", "2026-11-30")], 33.0)
+        self.assertEqual(values[("spo2", "2026-11-30")], 97.0)
+
+    def test_sleep_uses_minutes_and_local_clock(self):
+        sessions = [
+            SimpleNamespace(start_epoch_s=1795978800, end_epoch_s=1796007600),
+        ]
+        rows = metric_rows(sleep=SimpleNamespace(records=[record(
+            date="2026-11-30", epoch_s=1795972800, asleep_min=420,
+            deep_min=90, light_min=280, rem_min=50, avg_hr_bpm=55, min_hr_bpm=47,
+            sessions=sessions,
+        )]))
+        values = {row["key"]: row["value"] for row in rows}
+        self.assertEqual(values["sleep_minutes"], 420.0)
+        self.assertEqual(values["sleep_deep"], 90.0)
+        self.assertEqual(values["sleep_light"], 280.0)
+        self.assertEqual(values["sleep_rem"], 50.0)
+        self.assertEqual(values["sleep_hr"], 55.0)
+        self.assertEqual(values["sleep_min_hr"], 47.0)
+        self.assertEqual(values["sleep_bedtime"], 22.0)
+        self.assertEqual(values["sleep_waketime"], 6.0)
+
+    def test_missing_values_are_skipped(self):
+        rows = metric_rows(steps=SimpleNamespace(records=[record(date="2026-11-30", epoch_s=1796000000, steps=None)]))
+        self.assertEqual(rows, [])
+
+    def test_raw_heart_rate_replaces_daily_average_for_covered_days(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+
+        zone = ZoneInfo("Europe/Moscow")
+        epoch = int(datetime(2026, 12, 1, 10, 0, tzinfo=zone).timestamp())
+        day = datetime.fromtimestamp(epoch, zone).date().isoformat()
+        rows = metric_rows(
+            heart_rate_daily=SimpleNamespace(records=[record(date=day, epoch_s=epoch, avg_bpm=70, resting_bpm=50)]),
+            heart_rate_raw=SimpleNamespace(records=[record(epoch_s=epoch, bpm=80), record(epoch_s=epoch + 60, bpm=90)]),
+            tz=zone,
+        )
+        heart = [row for row in rows if row["key"] == "heart_rate"]
+        self.assertEqual([row["value"] for row in heart], [80.0, 90.0])
+        self.assertEqual([row["value"] for row in rows if row["key"] == "rhr"], [50.0])
+
+    def test_uses_requested_timezone_for_timestamp_buckets(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+
+        epoch = 1796000000
+        zone = ZoneInfo("Asia/Vladivostok")
+        rows = metric_rows(weight=SimpleNamespace(records=[record(epoch_s=epoch, weight_kg=70.0)]), tz=zone)
+        self.assertEqual(rows[0]["date"], datetime.fromtimestamp(epoch, zone).date())
+
+
+class WorkoutRowsTest(unittest.TestCase):
+    def test_maps_record_and_raw_payload(self):
+        raw = {"did": "2100313149", "sport_type": 308, "min_hrm": 73, "hrm_warm_up_duration": 100}
+        result = SimpleNamespace(
+            records=[record(
+                start_epoch_s=1796016333, end_epoch_s=1796019306, duration_s=2972,
+                sport="outdoor_running", source_sport_code=308, distance_m=5000,
+                active_kcal=249, avg_hr_bpm=96, max_hr_bpm=124,
+            )],
+            raw=[raw],
+        )
+        rows = workout_rows(result)
+        self.assertEqual(len(rows), 1)
+        row = rows[0]
+        self.assertEqual(row["start_ts"], 1796016333)
+        self.assertEqual(row["kind"], "outdoor_running")
+        self.assertEqual(row["duration_s"], 2972)
+        self.assertEqual(row["calories"], 249.0)
+        self.assertEqual(row["distance_m"], 5000.0)
+        self.assertEqual(row["min_hr"], 73.0)
+        self.assertEqual(row["max_hr"], 124.0)
+        self.assertEqual(row["raw"], raw)
+        self.assertEqual(len(workout_key(row)), 64)
+
+    def test_stable_key_prefers_did(self):
+        first = {"start_ts": 100, "kind": "running", "raw": {"did": "abc"}}
+        second = {"start_ts": 200, "kind": "running", "raw": {"did": "abc"}}
+        self.assertEqual(workout_key(first), workout_key(second))
+
+
+if __name__ == "__main__":
+    unittest.main()
