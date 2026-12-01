@@ -27,8 +27,8 @@ def archive_digest(file: BinaryIO) -> str:
     return digest.hexdigest()
 
 
-def _local_date(timestamp: int) -> date:
-    return datetime.fromtimestamp(timestamp, MOSCOW).date()
+def _local_date(timestamp: int, tz: ZoneInfo = MOSCOW) -> date:
+    return datetime.fromtimestamp(timestamp, tz).date()
 
 
 def _text_map(value):
@@ -80,8 +80,9 @@ def _row_time(row) -> int:
         return 0
 
 
-def iter_health_zip(file: BinaryIO, password: str, since_ts: int | None = None, stats: dict | None = None):
+def iter_health_zip(file: BinaryIO, password: str, since_ts: int | None = None, stats: dict | None = None, tz: ZoneInfo | None = None):
     """Stream normalized rows without extracting archive paths or buffering the export."""
+    zone = tz or MOSCOW
     pwd = password.encode("utf-8")
     with zipfile.ZipFile(file) as archive:
         entries = [item for item in archive.infolist() if not item.is_dir()]
@@ -122,8 +123,8 @@ def iter_health_zip(file: BinaryIO, password: str, since_ts: int | None = None, 
                             else:
                                 phases = sum(float(payload.get(k) or 0) for k in ("sleep_deep_duration", "sleep_light_duration", "sleep_rem_duration"))
                                 sleep_min = phases if phases else max(0, (wake - bedtime) / 60)
-                            bed_local = datetime.fromtimestamp(bedtime, MOSCOW)
-                            wake_local = datetime.fromtimestamp(wake, MOSCOW)
+                            bed_local = datetime.fromtimestamp(bedtime, zone)
+                            wake_local = datetime.fromtimestamp(wake, zone)
                             values = {
                                 "sleep_minutes": sleep_min,
                                 "sleep_deep": float(payload.get("sleep_deep_duration") or 0),
@@ -132,12 +133,18 @@ def iter_health_zip(file: BinaryIO, password: str, since_ts: int | None = None, 
                                 "sleep_bedtime": bed_local.hour + bed_local.minute / 60,
                                 "sleep_waketime": wake_local.hour + wake_local.minute / 60,
                             }
+                            if isinstance(payload.get("avg_hr"), (int, float)) and payload["avg_hr"] > 0:
+                                values["sleep_hr"] = float(payload["avg_hr"])
+                            if isinstance(payload.get("min_hr"), (int, float)) and payload["min_hr"] > 0:
+                                values["sleep_min_hr"] = float(payload["min_hr"])
                             timestamp = wake
                         else:
                             for field in METRIC_FIELDS[key]:
                                 if field in payload and isinstance(payload[field], (int, float)):
                                     metric_key = "rhr" if key == "resting_heart_rate" else "intensity" if key == "intensity" else key
                                     values[metric_key] = float(payload[field])
+                            if key == "intensity" and "intensity" not in values:
+                                values["intensity"] = 1.0
                         if stats is not None and values:
                             stats["seen"] = stats.get("seen", 0) + 1
                         if since_ts is not None and timestamp < since_ts:
@@ -147,7 +154,7 @@ def iter_health_zip(file: BinaryIO, password: str, since_ts: int | None = None, 
                             if value >= 0:
                                 yield "metric", {
                                     "key": metric_key, "timestamp": timestamp,
-                                    "date": _local_date(timestamp), "value": value,
+                                    "date": _local_date(timestamp, zone), "value": value,
                                     "payload_hash": payload_hash,
                                 }
             elif "hlth_center_sport_record" in name:
