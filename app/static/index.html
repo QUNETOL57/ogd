@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#000000">
   <title>openGym dashboard</title>
-  <link rel="stylesheet" href="/styles.css?v=26">
-  <link rel="stylesheet" href="/extras.css?v=26">
+  <link rel="stylesheet" href="/styles.css?v=39">
+  <link rel="stylesheet" href="/extras.css?v=39">
 </head>
 <body>
   <main id="auth" class="auth-wrap" hidden>
@@ -168,7 +168,7 @@
             </div>
           </div>
           <div class="panel"><h3>Open Gym</h3><p class="muted">Подключите личный токен Open Gym с разрешением «Тренировки: просмотр». Токен хранится в зашифрованном виде.</p><div class="gym-state" id="gymState" hidden><div class="gym-connected"><span class="gym-dot"></span>Токен сохранён</div><p class="tiny muted">Сервер: <span id="gymServer"></span></p><p class="tiny muted">Токен: <span class="token-mask">ogt_••••••••</span></p><p class="tiny muted">Тренировок Open Gym: <span id="gymWorkouts">0</span></p></div><form id="gymForm"><label>Адрес сервера<input name="base_url" value="https://opengym.qbav.online" required></label><label>Токен Open Gym<input name="token" type="password" placeholder="ogt_…" autocomplete="off" required></label><div class="actions"><button class="btn primary" type="submit" id="gymConnect">Подключить</button></div></form><div class="actions" id="gymActions" hidden><button class="btn outline" type="button" id="gymSync">Синхронизировать</button><button class="btn outline" type="button" id="gymReplace">Заменить токен</button><button class="text-btn danger-text" type="button" id="gymDisconnect">Отключить</button></div><p class="tiny muted">Создайте токен в Open Gym → Настройки → API-токены, только чтение тренировок.</p></div>
-          <div class="panel"><h3>Объединение тренировок</h3><p class="muted">Open Gym — основная запись тренировки. Данные Mi Band (пульс, калории, дистанция) дополняют её. Тренировки со стартом в пределах окна считаются одной.</p><form id="mergeForm"><label>Окно объединения, минут<input name="minutes" id="mergeWindow" type="number" min="5" max="240" step="5" value="60" required></label><div class="actions"><button class="btn primary" type="submit">Сохранить</button></div></form><p class="tiny muted">По умолчанию 60 минут. Диапазон: 5–240 минут.</p></div>
+          <div class="panel"><h3>Объединение тренировок</h3><p class="muted">Open Gym — основная запись тренировки. Данные Mi Fitness (пульс, калории, дистанция) дополняют её. Тренировки со стартом в пределах окна считаются одной.</p><form id="mergeForm"><label>Окно объединения, минут<input name="minutes" id="mergeWindow" type="number" min="5" max="240" step="5" value="60" required></label><div class="actions"><button class="btn primary" type="submit">Сохранить</button></div></form><p class="tiny muted">По умолчанию 60 минут. Диапазон: 5–240 минут.</p></div>
           <div class="panel" id="adminPanel" hidden><h3>Приглашения</h3><p class="muted">Ссылка действует 7 дней и работает один раз. Отправьте её новому участнику.</p><button class="btn outline" id="inviteCreate">Создать ссылку-приглашение</button><a id="newInvite" class="invite-code" target="_blank" rel="noopener" hidden></a><p id="inviteMeta" class="tiny muted" hidden></p></div>
           <div class="panel"><h3>Время и регион</h3><p class="muted">Все даты и время отображаются по Москве (UTC+3).</p></div>
         </div>
@@ -180,6 +180,6 @@
   <dialog id="importDialog" class="dialog"><form id="importForm"><button class="dialog-close" type="button" data-close>×</button><div class="eyebrow">ИМПОРТ ДАННЫХ</div><h2>Архив данных</h2><p class="muted">Выберите ZIP и введите пароль архива. Файл не распаковывается в общую папку.</p><label>ZIP-файл<input name="file" type="file" accept=".zip,application/zip" required></label><label>Пароль архива<input name="password" type="password" autocomplete="off" required></label><div class="dialog-actions"><button class="btn outline" type="button" data-close>Отмена</button><button class="btn primary" type="submit">Импортировать</button></div><p class="error" id="importError"></p></form></dialog>
   <div id="tip" class="tip"></div>
   <div id="toast" class="toast" role="status"></div>
-  <script src="/app.js?v=26" defer></script>
+  <script src="/app.js?v=39" defer></script>
 </body>
 </html>
