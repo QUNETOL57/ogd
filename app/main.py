@@ -5,6 +5,7 @@ import logging
 import os
 import secrets
 import tempfile
+import threading
 import time
 import zipfile
 from datetime import date, datetime, timedelta, timezone
@@ -17,7 +18,7 @@ from cryptography.fernet import Fernet, InvalidToken
 from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import BigInteger, Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, JSON, String, Text, UniqueConstraint, create_engine, func, select, text
+from sqlalchemy import BigInteger, Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, JSON, String, Text, UniqueConstraint, create_engine, delete, func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import DeclarativeBase, Session, mapped_column, sessionmaker
 
@@ -33,6 +34,9 @@ engine = create_engine(DB_URL, pool_pre_ping=True)
 SessionLocal = sessionmaker(engine, expire_on_commit=False)
 app = FastAPI(title="ogd — openGym dashboard", docs_url=None, redoc_url=None)
 AUTH_ATTEMPTS = {}
+XIAOMI_LOGINS = {}
+XIAOMI_SYNCING = set()
+XIAOMI_LOGIN_TTL = 300
 
 
 class BaseModelDB(DeclarativeBase):
@@ -47,6 +51,11 @@ class User(BaseModelDB):
     is_admin = mapped_column(Boolean, default=False, nullable=False)
     share_comparison = mapped_column(Boolean, default=False, nullable=False)
     merge_window_minutes = mapped_column(Integer, default=DEFAULT_WINDOW_MINUTES, server_default=str(DEFAULT_WINDOW_MINUTES), nullable=False)
+    timezone = mapped_column(String(64), default="Europe/Moscow", server_default="Europe/Moscow", nullable=False)
+    goal_steps = mapped_column(Integer, default=10000, server_default="10000", nullable=False)
+    goal_calories = mapped_column(Integer, default=500, server_default="500", nullable=False)
+    goal_sleep_minutes = mapped_column(Integer, default=480, server_default="480", nullable=False)
+    goal_intensity_minutes = mapped_column(Integer, default=30, server_default="30", nullable=False)
     created_at = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -92,6 +101,7 @@ class Metric(BaseModelDB):
     local_date = mapped_column(Date, nullable=False)
     value = mapped_column(Float, nullable=False)
     payload_hash = mapped_column(String(64), nullable=False)
+    source = mapped_column(String(16), nullable=False, default="import", server_default="import")
     __table_args__ = (
         UniqueConstraint("user_id", "key", "sample_ts", "payload_hash", name="uq_metrics_user_key_sample_ts_payload_hash"),
         Index("ix_metrics_user_date_key", "user_id", "local_date", "key"),
@@ -115,6 +125,7 @@ class Workout(BaseModelDB):
     max_hr = mapped_column(Float)
     swolf = mapped_column(Float)
     raw = mapped_column(JSON, nullable=False)
+    source = mapped_column(String(16), nullable=False, default="import", server_default="import")
     __table_args__ = (UniqueConstraint("user_id", "source_hash", name="uq_workouts_user_source_hash"), Index("ix_workouts_user_start", "user_id", "start_ts"))
 
 
@@ -135,6 +146,17 @@ class GymWorkout(BaseModelDB):
     name = mapped_column(String(120), nullable=False)
     detail = mapped_column(JSON, nullable=False)
     __table_args__ = (UniqueConstraint("user_id", "external_id", name="uq_gym_workouts_user_external_id"), Index("ix_gym_workouts_user_start", "user_id", "start_ts"))
+
+
+class XiaomiConnection(BaseModelDB):
+    __tablename__ = "xiaomi_connections"
+    user_id = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    session_cipher = mapped_column(Text, nullable=False)
+    region = mapped_column(String(8), nullable=False, default="ru", server_default="ru")
+    sync_enabled = mapped_column(Boolean, nullable=False, default=True, server_default="true")
+    connected_at = mapped_column(DateTime(timezone=True), server_default=func.now())
+    last_sync_at = mapped_column(DateTime(timezone=True))
+    last_error = mapped_column(String(300))
 
 
 def get_db():
@@ -221,6 +243,17 @@ class MergeWindowChoice(BaseModel):
     minutes: int = Field(ge=MIN_WINDOW_MINUTES, le=MAX_WINDOW_MINUTES)
 
 
+class TimezoneChoice(BaseModel):
+    timezone: str = Field(min_length=1, max_length=64)
+
+
+class GoalsChoice(BaseModel):
+    steps: int = Field(ge=0, le=100000)
+    calories: int = Field(ge=0, le=20000)
+    sleep_minutes: int = Field(ge=0, le=1440)
+    intensity_minutes: int = Field(ge=0, le=1440)
+
+
 class GymInput(BaseModel):
     base_url: str = "https://opengym.qbav.online"
     token: str = Field(min_length=20, max_length=3000, pattern=r"^ogt_[A-Za-z0-9_-]+$")
@@ -238,6 +271,13 @@ def startup():
         conn.execute(text("ALTER TABLE imports ADD COLUMN IF NOT EXISTS error_message VARCHAR(500)"))
         conn.execute(text("ALTER TABLE imports ADD COLUMN IF NOT EXISTS finished_at TIMESTAMPTZ"))
         conn.execute(text(f"ALTER TABLE users ADD COLUMN IF NOT EXISTS merge_window_minutes INTEGER NOT NULL DEFAULT {DEFAULT_WINDOW_MINUTES}"))
+        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS timezone VARCHAR(64) NOT NULL DEFAULT 'Europe/Moscow'"))
+        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS goal_steps INTEGER NOT NULL DEFAULT 10000"))
+        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS goal_calories INTEGER NOT NULL DEFAULT 500"))
+        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS goal_sleep_minutes INTEGER NOT NULL DEFAULT 480"))
+        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS goal_intensity_minutes INTEGER NOT NULL DEFAULT 30"))
+        conn.execute(text("ALTER TABLE metrics ADD COLUMN IF NOT EXISTS source VARCHAR(16) NOT NULL DEFAULT 'import'"))
+        conn.execute(text("ALTER TABLE workouts ADD COLUMN IF NOT EXISTS source VARCHAR(16) NOT NULL DEFAULT 'import'"))
         conn.execute(text("ALTER TABLE imports DROP CONSTRAINT IF EXISTS imports_user_id_digest_key"))
         conn.execute(text("CREATE INDEX IF NOT EXISTS ix_imports_user_digest ON imports (user_id, digest)"))
         conn.execute(text("UPDATE imports SET status = 'done' WHERE status IS NULL"))
@@ -248,6 +288,7 @@ def startup():
             if not db.scalar(select(Invite.id).where(Invite.code_hash == _invite_hash(bootstrap))):
                 db.add(Invite(code_hash=_invite_hash(bootstrap), expires_at=datetime.now(timezone.utc) + timedelta(days=INVITE_DAYS)))
                 db.commit()
+    threading.Thread(target=_sync_scheduler, name="ogd-sync", daemon=True).start()
 
 
 @app.middleware("http")
@@ -337,7 +378,24 @@ def logout(request: Request, db: Session = Depends(get_db)):
 @app.get("/api/me")
 def me(user: User = Depends(current_user), db: Session = Depends(get_db)):
     latest = db.scalar(select(func.max(Metric.local_date)).where(Metric.user_id == user.id))
-    return {"id": user.id, "username": user.username, "is_admin": user.is_admin, "share_comparison": user.share_comparison, "merge_window_minutes": user.merge_window_minutes, "last_date": latest.isoformat() if latest else None}
+    return {"id": user.id, "username": user.username, "is_admin": user.is_admin, "share_comparison": user.share_comparison, "merge_window_minutes": user.merge_window_minutes, "timezone": user.timezone, "goals": _goals(user), "last_date": latest.isoformat() if latest else None}
+
+
+def _user_tz(user) -> ZoneInfo:
+    name = getattr(user, "timezone", None) or "Europe/Moscow"
+    try:
+        return ZoneInfo(name)
+    except Exception:
+        return TZ
+
+
+def _goals(user):
+    return {
+        "steps": user.goal_steps,
+        "calories": user.goal_calories,
+        "sleep_minutes": user.goal_sleep_minutes,
+        "intensity_minutes": user.goal_intensity_minutes,
+    }
 
 
 def _public_origin(request: Request):
@@ -393,6 +451,27 @@ def merge_window(body: MergeWindowChoice, user: User = Depends(current_user), db
     return {"merge_window_minutes": user.merge_window_minutes}
 
 
+@app.put("/api/preferences/timezone")
+def set_timezone(body: TimezoneChoice, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    try:
+        ZoneInfo(body.timezone)
+    except Exception as exc:
+        raise HTTPException(400, "Неизвестный часовой пояс") from exc
+    user.timezone = body.timezone
+    db.commit()
+    return {"timezone": user.timezone}
+
+
+@app.put("/api/preferences/goals")
+def set_goals(body: GoalsChoice, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    user.goal_steps = body.steps
+    user.goal_calories = body.calories
+    user.goal_sleep_minutes = body.sleep_minutes
+    user.goal_intensity_minutes = body.intensity_minutes
+    db.commit()
+    return {"goals": _goals(user)}
+
+
 def _import_payload(row: ImportBatch):
     return {
         "id": row.id,
@@ -434,9 +513,10 @@ def _run_import_job(job_id: int, path: str, password: str, user_id: int):
     metric_batch = []
     try:
         since_ts = _import_since_ts(db, user_id)
+        tz = _user_tz(db.get(User, user_id))
         stats = {"seen": 0}
         with open(path, "rb") as archive:
-            for kind, item in iter_health_zip(archive, password, since_ts=since_ts, stats=stats):
+            for kind, item in iter_health_zip(archive, password, since_ts=since_ts, stats=stats, tz=tz):
                 if kind == "metric":
                     metric_batch.append({
                         "user_id": user_id, "key": item["key"], "sample_ts": item["timestamp"],
@@ -552,12 +632,16 @@ def _period_start(period, last_date):
 def dashboard(period: str = "all", user: User = Depends(current_user), db: Session = Depends(get_db)):
     last_date = db.scalar(select(func.max(Metric.local_date)).where(Metric.user_id == user.id))
     start = _period_start(period, last_date)
-    query = select(Metric.local_date, Metric.key, func.sum(Metric.value), func.avg(Metric.value), func.min(Metric.value), func.max(Metric.value)).where(Metric.user_id == user.id)
+    query = select(Metric.local_date, Metric.key, Metric.source, func.sum(Metric.value), func.avg(Metric.value), func.min(Metric.value), func.max(Metric.value)).where(Metric.user_id == user.id)
     if start:
         query = query.where(Metric.local_date >= start)
-    rows = db.execute(query.group_by(Metric.local_date, Metric.key).order_by(Metric.local_date)).all()
+    rows = db.execute(query.group_by(Metric.local_date, Metric.key, Metric.source).order_by(Metric.local_date)).all()
+    aggregated = {}
+    for day, key, source, total, avg, low, high in rows:
+        aggregated.setdefault((day, key), {})[source] = (total, avg, low, high)
     daily = {}
-    for day, key, total, avg, low, high in rows:
+    for (day, key), by_source in aggregated.items():
+        total, avg, low, high = by_source.get("import") or by_source.get("xiaomi")
         row = daily.setdefault(day.isoformat(), {"date": day.isoformat()})
         if key in {"steps", "calories", "intensity"}:
             row[key] = round(float(total))
@@ -569,9 +653,35 @@ def dashboard(period: str = "all", user: User = Depends(current_user), db: Sessi
         elif key in {"sleep_deep", "sleep_light", "sleep_rem"}: row[key] = round(float(total))
         elif key in {"sleep_bedtime", "sleep_waketime"}: row[key] = round(float(avg), 2)
         elif key == "rhr": row["rhr"] = round(float(avg))
+        elif key == "sleep_hr": row["sleep_hr"] = round(float(avg))
+        elif key == "sleep_min_hr": row["sleep_min_hr"] = round(float(low))
         elif key == "weight": row["weight"] = round(float(avg), 1)
     last = max(daily) if daily else None
-    return {"daily": list(daily.values()), "last_date": last, "timezone": "Europe/Moscow"}
+    return {"daily": list(daily.values()), "last_date": last, "timezone": user.timezone or "Europe/Moscow"}
+
+
+@app.get("/api/day/series")
+def day_series(day: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    try:
+        local_date = date.fromisoformat(day)
+    except ValueError as exc:
+        raise HTTPException(400, "Неизвестная дата") from exc
+    rows = db.execute(select(Metric.source, Metric.sample_ts, Metric.value).where(
+        Metric.user_id == user.id,
+        Metric.local_date == local_date,
+        Metric.key == "heart_rate",
+    ).order_by(Metric.sample_ts)).all()
+    by_source = {}
+    for source, sample_ts, value in rows:
+        by_source.setdefault(source, []).append((int(sample_ts), float(value)))
+    points = by_source.get("import") or by_source.get("xiaomi") or []
+    buckets = {}
+    for sample_ts, value in points:
+        bucket = sample_ts // 300 * 300
+        buckets.setdefault(bucket, []).append(value)
+    series = [{"ts": bucket, "value": round(sum(values) / len(values), 1)} for bucket, values in sorted(buckets.items())]
+    source = "import" if "import" in by_source else "xiaomi" if "xiaomi" in by_source else None
+    return {"date": local_date.isoformat(), "heart_rate": series, "source": source}
 
 
 def _raw_number(raw, key):
@@ -718,12 +828,12 @@ def workouts(period: str = "all", user: User = Depends(current_user), db: Sessio
     return {"workouts": result[:1000]}
 
 
-def _workout_series(db: Session, user_id: int, start_ts: int, end_ts: int):
+def _workout_series(db: Session, user_id: int, start_ts: int, end_ts: int, tz: ZoneInfo = TZ):
     if not start_ts or not end_ts or end_ts < start_ts:
         return {}
     capped_end = min(end_ts, start_ts + 12 * 3600)
-    start_date = datetime.fromtimestamp(start_ts, TZ).date()
-    end_date = datetime.fromtimestamp(capped_end, TZ).date()
+    start_date = datetime.fromtimestamp(start_ts, tz).date()
+    end_date = datetime.fromtimestamp(capped_end, tz).date()
     rows = db.execute(
         select(Metric.key, Metric.sample_ts, Metric.value)
         .where(
@@ -775,7 +885,7 @@ def workout_detail(workout_id: int, user: User = Depends(current_user), db: Sess
         payload["raw"] = row.raw
         payload["mi_workouts"] = []
     end_ts = payload["end_ts"]
-    series = _workout_series(db, user.id, payload["start_ts"], end_ts)
+    series = _workout_series(db, user.id, payload["start_ts"], end_ts, _user_tz(user))
     if payload.get("avg_hr") is None:
         avg_hr, min_hr, max_hr = hr_summary(series)
         if avg_hr is not None:
@@ -792,7 +902,7 @@ def gym_workout_detail(gym_id: int, user: User = Depends(current_user), db: Sess
     row = db.scalar(select(GymWorkout).where(GymWorkout.user_id == user.id, GymWorkout.id == gym_id))
     if not row:
         raise HTTPException(404, "Тренировка Open Gym не найдена")
-    series = _workout_series(db, user.id, row.start_ts, row.end_ts)
+    series = _workout_series(db, user.id, row.start_ts, row.end_ts, _user_tz(user))
     avg_hr, min_hr, max_hr = hr_summary(series)
     return {
         "id": f"gym:{row.id}",
@@ -811,14 +921,23 @@ def gym_workout_detail(gym_id: int, user: User = Depends(current_user), db: Sess
     }
 
 
-def _fernet():
+def _fernet_optional():
     key = os.getenv("FERNET_KEY", "")
     if not key:
-        raise HTTPException(503, "Интеграция Open Gym не настроена на сервере")
+        return None
     try:
         return Fernet(key.encode())
-    except (ValueError, TypeError) as exc:
-        raise HTTPException(503, "Некорректный FERNET_KEY на сервере") from exc
+    except (ValueError, TypeError):
+        return None
+
+
+def _fernet():
+    cipher = _fernet_optional()
+    if cipher is not None:
+        return cipher
+    if not os.getenv("FERNET_KEY", ""):
+        raise HTTPException(503, "Интеграция не настроена на сервере")
+    raise HTTPException(503, "Некорректный FERNET_KEY на сервере")
 
 
 @app.post("/api/opengym/connect")
@@ -850,7 +969,7 @@ def connect_gym(body: GymInput, user: User = Depends(current_user), db: Session 
 def gym_status(user: User = Depends(current_user), db: Session = Depends(get_db)):
     connection = db.get(GymConnection, user.id)
     count = db.scalar(select(func.count(GymWorkout.id)).where(GymWorkout.user_id == user.id)) or 0
-    return {"connected": bool(connection), "base_url": connection.base_url if connection else None, "workouts": count}
+    return {"connected": bool(connection), "base_url": connection.base_url if connection else None, "workouts": count, "interval_hours": _sync_interval_hours(), "auto_sync": _auto_sync_enabled()}
 
 
 @app.post("/api/opengym/sync")
@@ -859,12 +978,21 @@ def sync_gym(user: User = Depends(current_user), db: Session = Depends(get_db)):
     if not connection:
         raise HTTPException(400, "Сначала подключите Open Gym")
     try:
-        token = _fernet().decrypt(connection.token_cipher.encode()).decode()
-        response = httpx.get(connection.base_url + "/api/token/data", headers={"Authorization": f"Bearer {token}"}, timeout=30)
-        response.raise_for_status()
-        state = response.json().get("state") or {}
+        imported = _sync_gym_connection(db, connection)
     except (httpx.HTTPError, InvalidToken, ValueError) as exc:
         raise HTTPException(502, "Не удалось получить данные Open Gym") from exc
+    db.commit()
+    return {"ok": True, "workouts": imported}
+
+
+def _sync_gym_connection(db: Session, connection: GymConnection) -> int:
+    cipher = _fernet_optional()
+    if cipher is None:
+        raise ValueError("Интеграция не настроена на сервере")
+    token = cipher.decrypt(connection.token_cipher.encode()).decode()
+    response = httpx.get(connection.base_url + "/api/token/data", headers={"Authorization": f"Bearer {token}"}, timeout=30)
+    response.raise_for_status()
+    state = response.json().get("state") or {}
     overrides = exercise_overrides(state)
     aliases = exercise_aliases(state)
     routines = {item.get("id"): item.get("name") for item in state.get("routines", []) if isinstance(item, dict)}
@@ -888,12 +1016,11 @@ def sync_gym(user: User = Depends(current_user), db: Session = Depends(get_db)):
                     entry["exercise_name_en"] = english
         external_id = str(item.get("id") or f'{start_ts}:{item.get("name", "")}')[:120]
         name = str(item.get("name") or routines.get(item.get("routineId")) or "Тренировка Open Gym")[:120]
-        values = {"user_id": user.id, "external_id": external_id, "start_ts": start_ts, "end_ts": end_ts, "name": name, "detail": detail}
+        values = {"user_id": connection.user_id, "external_id": external_id, "start_ts": start_ts, "end_ts": end_ts, "name": name, "detail": detail}
         stmt = insert(GymWorkout).values(**values).on_conflict_do_update(constraint="uq_gym_workouts_user_external_id", set_={k: v for k, v in values.items() if k != "user_id" and k != "external_id"})
         db.execute(stmt)
         imported += 1
-    db.commit()
-    return {"ok": True, "workouts": imported}
+    return imported
 
 
 @app.delete("/api/opengym/connect")
@@ -904,13 +1031,293 @@ def disconnect_gym(user: User = Depends(current_user), db: Session = Depends(get
     return {"ok": True}
 
 
-def _comparison_training(db: Session, user_id: int, start_ts: int, end_ts: int, merge_minutes: int):
+XIAOMI_SYNC_LOCK = 915721
+
+
+def _xiaomi_state(user_id: int):
+    current = XIAOMI_LOGINS.get(user_id)
+    if not current:
+        return None
+    if current["state"] == "waiting" and current["expires"] < time.monotonic():
+        current["state"] = "error"
+        current["error"] = "Срок действия QR-кода истёк. Начните подключение заново."
+    return {
+        "state": current["state"],
+        "login_url": current.get("login_url"),
+        "qr_image_url": current.get("qr_image_url"),
+        "error": current.get("error"),
+    }
+
+
+@app.get("/api/xiaomi/status")
+def xiaomi_status(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    from . import xiaomi
+
+    connection = db.get(XiaomiConnection, user.id)
+    metrics = db.scalar(select(func.count(Metric.id)).where(Metric.user_id == user.id, Metric.source == "xiaomi")) or 0
+    workouts = db.scalar(select(func.count(Workout.id)).where(Workout.user_id == user.id, Workout.source == "xiaomi")) or 0
+    return {
+        "connected": bool(connection),
+        "region": connection.region if connection else None,
+        "last_sync_at": connection.last_sync_at.isoformat() if connection and connection.last_sync_at else None,
+        "last_error": connection.last_error if connection else None,
+        "syncing": user.id in XIAOMI_SYNCING,
+        "metrics": metrics,
+        "workouts": workouts,
+        "login": _xiaomi_state(user.id),
+        "interval_hours": _sync_interval_hours(),
+        "window_days": xiaomi.REFRESH_DAYS,
+        "auto_sync": _auto_sync_enabled(),
+    }
+
+
+@app.post("/api/xiaomi/login")
+def xiaomi_login(user: User = Depends(current_user)):
+    from . import xiaomi
+
+    cipher = _fernet()
+    current = _xiaomi_state(user.id)
+    if current and current["state"] == "waiting":
+        return current
+    try:
+        http, device_id, challenge = xiaomi.new_login()
+    except Exception as exc:
+        logging.exception("Xiaomi QR login request failed")
+        raise HTTPException(502, "Не удалось получить QR-код Xiaomi. Попробуйте позже.") from exc
+    XIAOMI_LOGINS[user.id] = {
+        "state": "waiting",
+        "login_url": challenge.login_url,
+        "qr_image_url": challenge.qr_payload,
+        "expires": time.monotonic() + XIAOMI_LOGIN_TTL,
+        "error": None,
+    }
+    threading.Thread(
+        target=_xiaomi_login_worker,
+        args=(user.id, http, device_id, challenge, cipher),
+        name=f"ogd-xiaomi-login-{user.id}",
+        daemon=True,
+    ).start()
+    return _xiaomi_state(user.id)
+
+
+def _xiaomi_login_worker(user_id: int, http, device_id, challenge, cipher):
+    from . import xiaomi
+
+    try:
+        session = xiaomi.wait_for_login(http, challenge, device_id)
+        with SessionLocal() as db:
+            tz = _user_tz(db.get(User, user_id))
+        session = xiaomi.pick_region(session, http, tz=tz)
+        payload = cipher.encrypt(xiaomi.session_to_json(session).encode()).decode()
+        with SessionLocal() as db:
+            connection = db.get(XiaomiConnection, user_id)
+            if connection:
+                connection.session_cipher = payload
+                connection.region = session.region
+                connection.last_error = None
+            else:
+                db.add(XiaomiConnection(user_id=user_id, session_cipher=payload, region=session.region))
+            db.commit()
+        current = XIAOMI_LOGINS.get(user_id) or {}
+        current.update(state="connected", error=None)
+        XIAOMI_LOGINS[user_id] = current
+        XIAOMI_SYNCING.add(user_id)
+        _run_xiaomi_sync(user_id)
+    except Exception as exc:
+        logging.exception("Xiaomi login failed for user %s", user_id)
+        current = XIAOMI_LOGINS.get(user_id) or {"login_url": None, "qr_image_url": None, "expires": time.monotonic()}
+        current.update(state="error", error=(str(exc) or "Не удалось подключить Mi Fitness")[:300])
+        XIAOMI_LOGINS[user_id] = current
+        XIAOMI_SYNCING.discard(user_id)
+
+
+@app.post("/api/xiaomi/sync", status_code=202)
+def xiaomi_sync(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    connection = db.get(XiaomiConnection, user.id)
+    if not connection:
+        raise HTTPException(400, "Сначала подключите Mi Fitness")
+    if user.id not in XIAOMI_SYNCING:
+        XIAOMI_SYNCING.add(user.id)
+        threading.Thread(target=_run_xiaomi_sync, args=(user.id,), name=f"ogd-xiaomi-sync-{user.id}", daemon=True).start()
+    return {"ok": True, "syncing": True}
+
+
+@app.delete("/api/xiaomi/connect")
+def xiaomi_disconnect(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    db.execute(delete(Metric).where(Metric.user_id == user.id, Metric.source == "xiaomi"))
+    db.execute(delete(Workout).where(Workout.user_id == user.id, Workout.source == "xiaomi"))
+    db.query(XiaomiConnection).filter_by(user_id=user.id).delete()
+    db.commit()
+    XIAOMI_LOGINS.pop(user.id, None)
+    XIAOMI_SYNCING.discard(user.id)
+    return {"ok": True}
+
+
+def _save_xiaomi(db: Session, user_id: int, collected, tz: ZoneInfo = TZ):
+    from . import xiaomi
+
+    if collected.start and collected.end:
+        if collected.metric_keys:
+            db.execute(delete(Metric).where(
+                Metric.user_id == user_id,
+                Metric.source == "xiaomi",
+                Metric.local_date.between(collected.start, collected.end),
+                Metric.key.in_(sorted(collected.metric_keys)),
+            ))
+        if collected.workouts_ok:
+            start_ts = int(datetime.combine(collected.start, datetime.min.time(), tz).timestamp())
+            end_ts = int(datetime.combine(collected.end + timedelta(days=1), datetime.min.time(), tz).timestamp())
+            db.execute(delete(Workout).where(
+                Workout.user_id == user_id,
+                Workout.source == "xiaomi",
+                Workout.start_ts.between(start_ts, end_ts),
+            ))
+    batch = []
+    for row in collected.metrics:
+        payload_hash = hashlib.sha256(json.dumps(
+            {"source": "xiaomi", "key": row["key"], "ts": row["timestamp"], "value": row["value"]},
+            sort_keys=True,
+        ).encode()).hexdigest()
+        batch.append({
+            "user_id": user_id, "key": row["key"], "sample_ts": row["timestamp"],
+            "local_date": row["date"], "value": row["value"], "payload_hash": payload_hash,
+            "source": "xiaomi",
+        })
+        if len(batch) >= 2000:
+            db.execute(insert(Metric).values(batch).on_conflict_do_nothing(constraint="uq_metrics_user_key_sample_ts_payload_hash"))
+            batch.clear()
+    if batch:
+        db.execute(insert(Metric).values(batch).on_conflict_do_nothing(constraint="uq_metrics_user_key_sample_ts_payload_hash"))
+    for row in collected.workouts:
+        duplicate = db.scalar(select(Workout.id).where(
+            Workout.user_id == user_id,
+            Workout.source == "import",
+            Workout.start_ts.between(row["start_ts"] - 300, row["start_ts"] + 300),
+        ))
+        if duplicate:
+            continue
+        values = {key: value for key, value in row.items() if key != "raw"}
+        values.update(user_id=user_id, source_hash=xiaomi.workout_key(row), raw=row["raw"], source="xiaomi")
+        db.execute(insert(Workout).values(**values).on_conflict_do_update(
+            constraint="uq_workouts_user_source_hash",
+            set_={key: value for key, value in values.items() if key not in ("user_id", "source_hash")},
+        ))
+
+
+def _run_xiaomi_sync(user_id: int):
+    from . import xiaomi
+
+    try:
+        cipher = _fernet_optional()
+        with SessionLocal() as db:
+            connection = db.get(XiaomiConnection, user_id)
+            if not connection or cipher is None:
+                return
+            try:
+                session = xiaomi.session_from_json(cipher.decrypt(connection.session_cipher.encode()).decode())
+            except Exception:
+                connection.last_error = "Сессия Mi Fitness повреждена. Подключите аккаунт заново."
+                db.commit()
+                return
+            if connection.last_sync_at:
+                days = xiaomi.REFRESH_DAYS
+            else:
+                days = xiaomi.BACKFILL_DAYS
+                has_import = db.scalar(select(Metric.id).where(Metric.user_id == user_id, Metric.source == "import").limit(1)) is not None
+                if has_import:
+                    days = xiaomi.INCREMENTAL_DAYS
+            tz = _user_tz(db.get(User, user_id))
+            try:
+                collected = xiaomi.collect(session, days=days, tz=tz)
+                if not db.scalar(select(XiaomiConnection.user_id).where(XiaomiConnection.user_id == user_id)):
+                    return
+                _save_xiaomi(db, user_id, collected, tz)
+                connection.session_cipher = cipher.encrypt(xiaomi.session_to_json(collected.session).encode()).decode()
+                connection.region = collected.session.region
+                connection.last_sync_at = datetime.now(timezone.utc)
+                connection.last_error = None
+                db.commit()
+            except Exception as exc:
+                db.rollback()
+                logging.exception("Xiaomi sync failed for user %s", user_id)
+                message = (str(exc) or "Синхронизация не завершена")[:300]
+                with SessionLocal() as fresh:
+                    row = fresh.get(XiaomiConnection, user_id)
+                    if row:
+                        row.last_error = message
+                        fresh.commit()
+    finally:
+        XIAOMI_SYNCING.discard(user_id)
+
+
+def _sync_interval_hours() -> int:
+    try:
+        return max(1, min(168, int(os.getenv("SYNC_INTERVAL_HOURS", "24"))))
+    except ValueError:
+        return 24
+
+
+def _sync_due_xiaomi():
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=_sync_interval_hours())
+    with engine.connect() as conn:
+        if not conn.scalar(text("SELECT pg_try_advisory_lock(:key)").bindparams(key=XIAOMI_SYNC_LOCK)):
+            return
+        try:
+            with SessionLocal() as db:
+                user_ids = db.scalars(select(XiaomiConnection.user_id).where(
+                    XiaomiConnection.sync_enabled.is_(True),
+                    or_(XiaomiConnection.last_sync_at.is_(None), XiaomiConnection.last_sync_at < cutoff),
+                )).all()
+            for user_id in user_ids:
+                XIAOMI_SYNCING.add(user_id)
+                _run_xiaomi_sync(user_id)
+        finally:
+            conn.execute(text("SELECT pg_advisory_unlock(:key)").bindparams(key=XIAOMI_SYNC_LOCK))
+
+
+def _sync_all_gym():
+    with SessionLocal() as db:
+        user_ids = db.scalars(select(GymConnection.user_id)).all()
+    for user_id in user_ids:
+        with SessionLocal() as db:
+            connection = db.get(GymConnection, user_id)
+            if not connection:
+                continue
+            try:
+                _sync_gym_connection(db, connection)
+                db.commit()
+            except Exception:
+                db.rollback()
+                logging.exception("Open Gym sync failed for user %s", user_id)
+
+
+def _auto_sync_enabled():
+    return os.getenv("AUTO_SYNC", os.getenv("XIAOMI_AUTO_SYNC", "1")) != "0"
+
+
+def _sync_scheduler():
+    if not _auto_sync_enabled():
+        return
+    last_gym = 0.0
+    while True:
+        try:
+            _sync_due_xiaomi()
+            now = time.monotonic()
+            if now - last_gym >= _sync_interval_hours() * 3600:
+                _sync_all_gym()
+                last_gym = now
+        except Exception:
+            logging.exception("Sync scheduler cycle failed")
+        time.sleep(600)
+
+
+def _comparison_training(db: Session, user_id: int, start_ts: int, end_ts: int, merge_minutes: int, tz: ZoneInfo = TZ):
     rows = db.scalars(select(Workout).where(Workout.user_id == user_id, Workout.start_ts >= start_ts, Workout.start_ts < end_ts)).all()
     gym_rows = db.scalars(select(GymWorkout).where(GymWorkout.user_id == user_id, GymWorkout.start_ts >= start_ts, GymWorkout.start_ts < end_ts)).all()
     pairs = pair_workouts(rows, gym_rows, window_seconds(merge_minutes))
     count = len(gym_rows) + sum(1 for row in rows if row.id not in pairs)
-    days = {datetime.fromtimestamp(stamp, TZ).date().isoformat() for stamp in (row.start_ts for row in rows)}
-    days.update(datetime.fromtimestamp(gym.start_ts, TZ).date().isoformat() for gym in gym_rows)
+    days = {datetime.fromtimestamp(stamp, tz).date().isoformat() for stamp in (row.start_ts for row in rows)}
+    days.update(datetime.fromtimestamp(gym.start_ts, tz).date().isoformat() for gym in gym_rows)
     return count, days
 
 
@@ -921,14 +1328,19 @@ def compare(user: User = Depends(current_user), db: Session = Depends(get_db)):
     shared = db.scalars(select(User).where(User.share_comparison.is_(True)).order_by(User.username)).all()
     anchor = db.scalar(select(func.max(Metric.local_date)).where(Metric.user_id == user.id)) or date.today()
     start = anchor - timedelta(days=29)
-    start_ts = int(datetime.combine(start, datetime.min.time(), TZ).timestamp())
-    end_ts = int(datetime.combine(anchor + timedelta(days=1), datetime.min.time(), TZ).timestamp())
-    _, own_days = _comparison_training(db, user.id, start_ts, end_ts, user.merge_window_minutes)
+    tz = _user_tz(user)
+    start_ts = int(datetime.combine(start, datetime.min.time(), tz).timestamp())
+    end_ts = int(datetime.combine(anchor + timedelta(days=1), datetime.min.time(), tz).timestamp())
+    _, own_days = _comparison_training(db, user.id, start_ts, end_ts, user.merge_window_minutes, tz)
     result = []
     for person in shared:
-        metrics = db.execute(select(Metric.key, func.sum(Metric.value), func.avg(Metric.value)).where(Metric.user_id == person.id, Metric.local_date >= start, Metric.local_date <= anchor).group_by(Metric.key)).all()
-        stats = {key: round(float(total if key in {"steps", "calories"} else avg)) for key, total, avg in metrics if key in {"steps", "calories", "heart_rate", "sleep_minutes"}}
-        workout_count, workout_days = _comparison_training(db, person.id, start_ts, end_ts, person.merge_window_minutes)
+        metrics = db.execute(select(Metric.key, Metric.source, func.sum(Metric.value), func.avg(Metric.value)).where(Metric.user_id == person.id, Metric.local_date >= start, Metric.local_date <= anchor).group_by(Metric.key, Metric.source)).all()
+        picked = {}
+        for key, source, total, avg in metrics:
+            if key not in picked or source == "import":
+                picked[key] = (total, avg)
+        stats = {key: round(float(total if key in {"steps", "calories"} else avg)) for key, (total, avg) in picked.items() if key in {"steps", "calories", "heart_rate", "sleep_minutes"}}
+        workout_count, workout_days = _comparison_training(db, person.id, start_ts, end_ts, person.merge_window_minutes, _user_tz(person))
         result.append({"username": person.username, "is_me": person.id == user.id, "last_30_days": stats, "workouts": workout_count, "common_workout_days": len(workout_days & own_days)})
     return {"people": result, "needs_consent": False, "period_start": start.isoformat(), "period_end": anchor.isoformat()}
 
