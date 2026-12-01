@@ -6,6 +6,12 @@ const fmt=n=>Number(n||0).toLocaleString('ru-RU');
 const isoDate=ts=>{const parts=new Intl.DateTimeFormat('en',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(ts*1000));const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));return `${p.year}-${p.month}-${p.day}`};
 const dateFmt=ts=>new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',day:'2-digit',month:'short',year:'numeric'}).format(new Date(ts*1000));
 const timeFmt=ts=>new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',hour:'2-digit',minute:'2-digit'}).format(new Date(ts*1000));
+const timeSecFmt=ts=>new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(new Date(ts*1000));
+function capFirst(s){
+  const str=String(s||'').trim();
+  return str.replace(/\p{L}/u,ch=>ch.toUpperCase());
+}
+function shortDur(sec){const s=Math.max(0,Math.round(Number(sec)||0));if(s<60)return `${s} с`;const m=Math.floor(s/60),r=s%60;if(m<60)return r?`${m} м ${String(r).padStart(2,'0')} с`:`${m} мин`;const h=Math.floor(m/60),mm=m%60;return `${h} ч ${String(mm).padStart(2,'0')} м`;}
 const duration=s=>`${Math.floor((s||0)/3600)} ч ${String(Math.floor(((s||0)%3600)/60)).padStart(2,'0')} мин`;
 async function api(url,options={}){const r=await fetch(url,{credentials:'same-origin',...options});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.detail||data.error||`Ошибка ${r.status}`);return data}
 function toast(text){const el=$('#toast');el.textContent=text;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2800)}
@@ -13,7 +19,7 @@ function notice(text,error=false){const el=$('#notice');el.textContent=text;el.h
 function inviteFromUrl(){const match=location.pathname.match(/^\/join\/([A-Za-z0-9]+)\/?$/);return match?match[1].toUpperCase():(new URLSearchParams(location.search).get('invite')||'').toUpperCase()||null}
 async function validateInvite(code){try{const result=await api(`/api/invites/${encodeURIComponent(code)}`);if(!result.valid){$('#authForm').hidden=true;$('#authError').textContent='Ссылка-приглашение недействительна, уже использована или истекла';return false}return true}catch(error){$('#authForm').hidden=true;$('#authError').textContent=error.message;return false}}
 function openAuth(mode='login'){state.authMode=mode;const register=mode==='register';$('#auth').hidden=false;$('#app').hidden=true;$('#confirmField').hidden=!register;$('#authForm [name=confirm]').disabled=!register;$('#authForm [name=confirm]').required=register;$('#authSubmit').textContent=register?'Создать аккаунт':'Войти';$('#authForm [name=password]').setAttribute('autocomplete',register?'new-password':'current-password');$('#authSwitch').hidden=!register;$('#authForm').hidden=false;$('#authError').textContent=''}
-async function boot(){const invite=inviteFromUrl();if(invite){state.invite=invite;openAuth('register');await validateInvite(invite);return}state.invite=null;try{state.user=await api('/api/me');$('#auth').hidden=true;$('#app').hidden=false;$('#userName').textContent=state.user.username;$('#avatar').textContent=state.user.username.slice(0,1).toUpperCase();$('#adminPanel').hidden=!state.user.is_admin;$('#shareToggle').checked=state.user.share_comparison;$('#mergeWindow').value=state.user.merge_window_minutes??60;await loadDashboard();await loadWorkouts();await loadGymStatus();await loadImports();await syncRoute(false);}catch{openAuth('login')}}
+async function boot(){const invite=inviteFromUrl();if(invite){state.invite=invite;openAuth('register');await validateInvite(invite);return}state.invite=null;try{state.user=await api('/api/me')}catch{openAuth('login');return}$('#auth').hidden=true;$('#userName').textContent=state.user.username;$('#avatar').textContent=state.user.username.slice(0,1).toUpperCase();$('#adminPanel').hidden=!state.user.is_admin;$('#shareToggle').checked=state.user.share_comparison;$('#mergeWindow').value=state.user.merge_window_minutes??60;const syncPromise=syncRoute(false);$('#app').hidden=false;await Promise.allSettled([syncPromise,loadDashboard(),loadWorkouts(),loadGymStatus(),loadImports()])}
 async function loginForm(e){e.preventDefault();const form=new FormData(e.currentTarget),payload={username:form.get('username'),password:form.get('password')};if(state.authMode==='register'){const confirm=form.get('confirm');if(payload.password!==confirm){$('#authError').textContent='Пароли не совпадают';return}payload.confirm=confirm;payload.invite=state.invite}try{await api(state.authMode==='register'?'/api/register':'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(state.authMode==='register'){location.replace('/');return}await boot()}catch(err){$('#authError').textContent=err.message}}
 async function loadDashboard(){
   const[data,heat]=await Promise.all([api(`/api/dashboard?period=${state.period}`),state.period==='year'?Promise.resolve(null):api('/api/dashboard?period=year')]);
@@ -249,7 +255,7 @@ function sportLabel(w){
   return SPORT_EXACT[k1]||SPORT_EXACT[k2]||SPORT_LABELS[sportCat(w)]||'Тренировка';
 }
 function workoutTitle(w){return (w.source==='opengym'||w.kind==='opengym')?(w.name||'Силовая тренировка'):sportLabel(w)}
-function sourceTags(w){const tags=[];if(w.source==='opengym'||w.kind==='opengym')tags.push('<span class="gym-tag">Open Gym</span>');if(w.source==='import'||w.merged)tags.push('<span class="gym-tag miband">Mi Band</span>');return tags.join('')}
+function sourceTags(w){const tags=[];if(w.source==='opengym'||w.kind==='opengym')tags.push('<span class="gym-tag">Open Gym</span>');if(w.source==='import'||w.merged)tags.push(`<span class="gym-tag miband">Mi Fitness${w.mi_count>1?` ×${w.mi_count}`:''}</span>`);return tags.join('')}
 function sportColor(cat,pal){return{swimming:pal.c1,tennis:pal.c2,snowboarding:pal.c6,running:pal.c3,walking:pal.c4,rope:pal.c4,strength:pal.c5,cycling:pal.c4,other:pal.c5}[cat]||pal.c5}
 function monthKey(ts){return isoDate(ts).slice(0,7)}
 function catGroup(w){const c=sportCat(w);return['swimming','tennis','snowboarding'].includes(c)?c:'other'}
@@ -274,7 +280,7 @@ function renderSteps(rows){
   ctx.strokeStyle=pal.c3;ctx.lineWidth=2;ctx.beginPath();
   avg.forEach((v,i)=>{const x=pad.l+(data.length===1?plotW/2:(i/(data.length-1))*plotW),y=pad.t+plotH*(1-v/maxY);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});
   ctx.stroke();
-  attachHover(canvas,pad,data.length,i=>{const r=data[i];return`${fmtDate(r.date)}\nШаги: ${fmt(r.steps)} (цель 10 000)\nСр. 14 дн.: ${fmt(Math.round(avg[i]||0))}\nКалории: ${r.calories!=null?fmt(r.calories)+' ккал':'—'}`});
+  attachHover(canvas,pad,data.length,i=>{const r=data[i];return`${fmtDate(r.date)}\nШаги: ${fmt(r.steps)} (цель 10 000)\nСр. 14 дн.: ${fmt(Math.round(avg[i]||0))}\nАктивные калории: ${r.calories!=null?fmt(r.calories)+' ккал':'—'}`});
 }
 
 function renderHeatmap(){
@@ -504,7 +510,7 @@ function renderSwim(wos){
   swims.forEach((s,i)=>{if(!s.avg_hr)return;const x=pad.l+(swims.length===1?plotW/2:(i/(swims.length-1))*plotW),y=pad.t+plotH*(1-Math.max(0,Math.min(1,(s.avg_hr-hrMin)/(hrMax-hrMin))));hrPts.push([x,y])});
   ctx.strokeStyle=pal.c5;ctx.lineWidth=1.8;ctx.beginPath();hrPts.forEach(([x,y],i)=>{if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.stroke();
   if(hrPts.length===1){ctx.fillStyle=pal.c5;ctx.beginPath();ctx.arc(hrPts[0][0],hrPts[0][1],2.5,0,Math.PI*2);ctx.fill()}
-  attachHover(canvas,pad,swims.length,i=>{const s=swims[i];return`${fmtDate(isoDate(s.start_ts))}\nДистанция: ${fmt(s.distance_m)} м (${Math.round((s.duration_s||0)/60)} мин)\nКалории: ${s.calories!=null?fmt(s.calories)+' ккал':'—'}`+(s.avg_hr?`\nПульс ср/макс: ${Math.round(s.avg_hr)}/${s.max_hr?Math.round(s.max_hr):'—'}`:'')+(s.swolf?`\nSWOLF: ${Math.round(s.swolf)}`:'')+(swimStyle(s)?`\nСтиль: ${swimStyle(s)}`:'')});
+  attachHover(canvas,pad,swims.length,i=>{const s=swims[i];return`${fmtDate(isoDate(s.start_ts))}\nДистанция: ${fmt(s.distance_m)} м (${Math.round((s.duration_s||0)/60)} мин)\nАктивные калории: ${s.calories!=null?fmt(s.calories)+' ккал':'—'}`+(s.avg_hr?`\nПульс ср/макс: ${Math.round(s.avg_hr)}/${s.max_hr?Math.round(s.max_hr):'—'}`:'')+(s.swolf?`\nSWOLF: ${Math.round(s.swolf)}`:'')+(swimStyle(s)?`\nСтиль: ${swimStyle(s)}`:'')});
 }
 
 function renderZones(wos){
@@ -636,7 +642,7 @@ function renderCal(rows,wos){
     loads.forEach((v,i)=>{const x=pad.l+(data.length===1?plotW/2:(i/(data.length-1))*plotW),y=pad.t+plotH*(1-v/maxL);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});
     ctx.stroke();
   }
-  attachHover(canvas,pad,data.length,i=>{const r=data[i];return`${fmtDate(r.date)}\nКалории: ${fmt(r.calories||0)} ккал\nНагрузка: ${Math.round(loads[i])}\nТренировок: ${woCount.get(r.date)||0}`});
+  attachHover(canvas,pad,data.length,i=>{const r=data[i];return`${fmtDate(r.date)}\nАктивные калории: ${fmt(r.calories||0)} ккал\nНагрузка: ${Math.round(loads[i])}\nТренировок: ${woCount.get(r.date)||0}`});
 }
 
 function renderWeight(rows){
@@ -748,7 +754,7 @@ function sportIconCat(kind,w){
   return'other';
 }
 function sportIcon(kind,w){return SPORT_SVGS[sportIconCat(kind,w)]||SPORT_SVGS.other}
-function renderWorkouts(){const el=$('#workoutList');if(!state.workouts.length){el.innerHTML='<div class="empty">Нет тренировок за выбранный период. Импортируйте ZIP-архив или подключите Open Gym.</div>';return}el.innerHTML=state.workouts.map(w=>`<div class="workout-row" data-id="${w.id}"><span class="sport-icon cat-${sportIconCat(w.kind,w)}">${sportIcon(w.kind,w)}</span><div><div class="workout-name">${esc(workoutTitle(w))}</div><div class="workout-sub">${dateFmt(w.start_ts)} · ${timeFmt(w.start_ts)} · ${duration(w.duration_s)}${swimStyle(w)?` · ${esc(swimStyle(w))}`:''}<div class="source-tags">${sourceTags(w)}</div></div></div><div class="workout-stat"><span>Калории</span><b>${w.calories!=null?`${fmt(Math.round(w.calories))} ккал`:'—'}</b></div><div class="workout-stat"><span>Пульс ср.</span><b>${w.avg_hr?`${Math.round(w.avg_hr)} уд/мин`:'—'}</b></div><div class="workout-stat"><span>Дистанция</span><b>${w.distance_m?`${(w.distance_m/1000).toFixed(2)} км`:'—'}</b></div><button class="btn outline" type="button">Подробнее</button></div>`).join('');$$('.workout-row',el).forEach(row=>row.addEventListener('click',()=>openWorkout(row.dataset.id,true)))}
+function renderWorkouts(){const el=$('#workoutList');if(!state.workouts.length){el.innerHTML='<div class="empty">Нет тренировок за выбранный период. Импортируйте ZIP-архив или подключите Open Gym.</div>';return}el.innerHTML=state.workouts.map(w=>`<div class="workout-row" data-id="${w.id}"><span class="sport-icon cat-${sportIconCat(w.kind,w)}">${sportIcon(w.kind,w)}</span><div><div class="workout-name">${esc(workoutTitle(w))}</div><div class="workout-sub">${dateFmt(w.start_ts)} · ${timeFmt(w.start_ts)} · ${duration(w.duration_s)}${swimStyle(w)?` · ${esc(swimStyle(w))}`:''}<div class="source-tags">${sourceTags(w)}</div></div></div><div class="workout-stat"><span>Активные калории</span><b>${w.calories!=null?`${fmt(Math.round(w.calories))} ккал`:'—'}</b></div><div class="workout-stat"><span>Пульс ср.</span><b>${w.avg_hr?`${Math.round(w.avg_hr)} уд/мин`:'—'}</b></div><div class="workout-stat"><span>Дистанция</span><b>${w.distance_m?`${(w.distance_m/1000).toFixed(2)} км`:'—'}</b></div><button class="btn outline" type="button">Подробнее</button></div>`).join('');$$('.workout-row',el).forEach(row=>row.addEventListener('click',()=>openWorkout(row.dataset.id,true)))}
 function elapsedFmt(sec){
   const s=Math.max(0,Math.round(sec||0));
   const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),ss=s%60;
@@ -861,7 +867,7 @@ const RAW_META={
 };
 const METRIC_META={
   steps:{label:'Шаги',unit:'шаг',color:'#f74f9e',sum:true},
-  calories:{label:'Калории',unit:'ккал',color:'#fe9a00',sum:true},
+  calories:{label:'Активные калории',unit:'ккал',color:'#fe9a00',sum:true},
   intensity:{label:'Интенсивность',unit:'мин',color:'#9be700',sum:true},
   stress:{label:'Стресс',unit:'',color:'#b48cff',sum:false},
   spo2:{label:'SpO₂',unit:'%',color:'#00ceb3',sum:false}
@@ -870,11 +876,164 @@ function ringCard(label,sub,valText,pct,color){
   const r=23,c=2*Math.PI*r,dash=Math.max(0,Math.min(1,pct))*c;
   return `<div class="wo-gauge-card"><div class="wo-ring"><svg viewBox="0 0 58 58"><circle class="bg" cx="29" cy="29" r="${r}"/><circle cx="29" cy="29" r="${r}" stroke="${color}" stroke-dasharray="${dash.toFixed(1)} ${c.toFixed(1)}"/></svg><span class="wo-ring-val">${esc(valText)}</span></div><div class="wo-gauge-info"><span class="wo-gauge-label">${esc(label)}</span><span class="wo-gauge-sub">${esc(sub)}</span></div></div>`;
 }
+function setMetricText(s){
+  if(s.sec>0)return shortDur(s.sec);
+  if(s.min>0)return `${fmt(s.min)} мин${s.speed>0?` · ${s.speed} км/ч`:''}`;
+  const w=Number(s.w||0),r=Number(s.r||0);
+  if(w>0)return `${esc(s.w)} кг × ${esc(s.r??'—')}`;
+  if(r>0)return `${esc(s.r)} повт.`;
+  return 'Выполнено';
+}
+const ICON_PLATE='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 5.2v5.6M12.8 5.2v5.6M1.8 6.5v3M14.2 6.5v3M3.2 8h9.6"/></svg>';
+const ICON_REPS='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12.5 5.2A4.8 4.8 0 0 0 4 4.7M3.5 10.8A4.8 4.8 0 0 0 12 11.3"/><path d="M3.6 2.5v2.4H6M12.4 13.5v-2.4H10"/></svg>';
+const ICON_CLOCK='<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8.8" r="4.8"/><path d="M8 6.4v2.6l1.7 1M6.4 2.2h3.2"/></svg>';
+function setMetricBadges(s){
+  if(s.sec>0){
+    return `<span class="wo-metric-chip time">${ICON_CLOCK}<b>${shortDur(s.sec)}</b></span>`;
+  }
+  if(s.min>0){
+    const spd=s.speed>0?`<span class="wo-metric-chip reps"><b>${esc(s.speed)}</b><small>км/ч</small></span>`:'';
+    return `<span class="wo-metric-chip time">${ICON_CLOCK}<b>${fmt(s.min)}</b><small>мин</small></span>${spd}`;
+  }
+  const w=Number(s.w||0),r=Number(s.r||0);
+  if(w>0){
+    return `<span class="wo-metric-pair"><span class="wo-metric-chip weight" title="Вес снаряда">${ICON_PLATE}<b>${esc(s.w)}</b><small>кг</small></span><span class="wo-metric-x">×</span><span class="wo-metric-chip reps" title="Количество повторений"><b>${esc(s.r??'—')}</b><small>повт.</small></span></span>`;
+  }
+  if(r>0){
+    return `<span class="wo-metric-chip reps" title="Количество повторений">${ICON_REPS}<b>${esc(s.r)}</b><small>повт.</small></span>`;
+  }
+  return '<span class="wo-metric-chip done">Выполнено</span>';
+}
+function hrAtTs(hrPts,ts){
+  if(!hrPts.length||ts==null)return null;
+  if(ts<=hrPts[0].ts){
+    const diff=hrPts[0].ts-ts;
+    return{bpm:hrPts[0].value,exact:diff<=90,sparse:diff>150,prev:hrPts[0],next:hrPts[0],diff};
+  }
+  const last=hrPts[hrPts.length-1];
+  if(ts>=last.ts){
+    const diff=ts-last.ts;
+    return{bpm:last.value,exact:diff<=90,sparse:diff>150,prev:last,next:last,diff};
+  }
+  for(let i=1;i<hrPts.length;i++){
+    const a=hrPts[i-1],b=hrPts[i];
+    if(ts<=b.ts){
+      const span=Math.max(1,b.ts-a.ts);
+      const t=(ts-a.ts)/span;
+      const bpm=a.value+(b.value-a.value)*t;
+      const diff=Math.min(ts-a.ts,b.ts-ts);
+      return{bpm,exact:diff<=60,sparse:span>150,prev:a,next:b,diff};
+    }
+  }
+  return null;
+}
+function setHrFromMi(hrPts,startSec,endSec,atSec){
+  if(!hrPts.length||!atSec)return null;
+  const inWin=hrPts.filter(p=>p.ts>=startSec-15&&p.ts<=endSec+15);
+  if(inWin.length){
+    const avg=Math.round(inWin.reduce((a,p)=>a+p.value,0)/inWin.length);
+    const max=Math.round(Math.max(...inWin.map(p=>p.value)));
+    return{bpm:avg,max,exact:true,ts:inWin[0].ts,diff:0,count:inWin.length};
+  }
+  const interp=hrAtTs(hrPts,atSec);
+  if(!interp||interp.diff>900)return null;
+  const bpm=Math.round(interp.bpm);
+  return{bpm,max:bpm,exact:interp.exact,sparse:interp.sparse,ts:interp.diff===0?interp.prev.ts:atSec,prev:interp.prev,next:interp.next,diff:interp.diff,count:1};
+}
+function setStepsFromMi(stepPts,startSec,endSec,exName,rawSet){
+  if(!stepPts?.length||startSec==null||endSec==null)return null;
+  const dur=endSec-startSec;
+  if(dur<60)return null;
+  const isStepEx=Number(rawSet?.min)>0||Number(rawSet?.speed)>0||/ход|бег|walk|run|степ|эллипс|скакал|jump/i.test(exName||'');
+  if(!isStepEx)return null;
+  let total=0;
+  for(let i=0;i<stepPts.length;i++){
+    const p=stepPts[i];
+    const bucketSec=i+1<stepPts.length?Math.max(60,Math.min(300,stepPts[i+1].ts-p.ts)):60;
+    const ov=Math.min(endSec,p.ts+bucketSec)-Math.max(startSec,p.ts);
+    if(ov>0)total+=(p.value||0)*(ov/bucketSec);
+  }
+  const steps=Math.round(total);
+  if(steps<20)return null;
+  return{steps,cadence:Math.round(steps/(dur/60))};
+}
+function enrichGymSets(exStats,gym,hrPts,stepPts=[]){
+  const gymStartSec=gym?.start?Math.round(Number(gym.start)/1000):null;
+  const ordered=[];
+  exStats.forEach((ex,exIdx)=>{
+    ex.setRows=ex.sets.map((s,setIdx)=>{
+      const rawAt=Number(s.at||0);
+      const atSec=rawAt>0?Math.round(rawAt/1000):null;
+      let durSec=null,durSource=null;
+      if(Number(s.sec)>0){
+        durSec=Math.round(Number(s.sec));durSource='sec';
+      }else if(Number(s.min)>0){
+        durSec=Math.round(Number(s.min)*60);durSource='min';
+      }
+      const startSec=atSec!=null?(durSec!=null?atSec-durSec:atSec):null;
+      const endSec=atSec;
+      const item={raw:s,exIdx,setIdx,exName:ex.name,atSec,durSec,durSource,startSec,endSec,gapSec:null,gapIsRest:false,fromStartSec:null,hr:null,steps:null};
+      if(atSec!=null)ordered.push(item);
+      return item;
+    });
+  });
+  ordered.sort((a,b)=>a.atSec-b.atSec);
+  ordered.forEach((item,i)=>{
+    if(i===0){
+      if(gymStartSec&&item.startSec>gymStartSec)item.fromStartSec=item.startSec-gymStartSec;
+    }else{
+      const prev=ordered[i-1];
+      item.gapSec=Math.max(0,item.startSec-prev.endSec);
+      item.gapIsRest=item.durSec!=null;
+    }
+    item.hr=setHrFromMi(hrPts,item.startSec,item.endSec,item.atSec);
+    item.steps=setStepsFromMi(stepPts,item.startSec,item.endSec,item.exName,item.raw);
+  });
+  const exTimed=[];
+  exStats.forEach((ex,exIdx)=>{
+    const timed=(ex.setRows||[]).filter(r=>r.atSec!=null);
+    if(!timed.length)return;
+    const firstStart=Math.min(...timed.map(r=>r.startSec));
+    const lastEnd=Math.max(...timed.map(r=>r.endSec));
+    ex.firstStart=firstStart;
+    ex.lastEnd=lastEnd;
+    ex.execSec=Math.max(0,lastEnd-firstStart);
+    ex.timeRange=firstStart!==lastEnd?`${timeFmt(firstStart)}–${timeFmt(lastEnd)}`:timeFmt(lastEnd);
+    ex.setsDurSec=timed.reduce((a,r)=>a+(r.durSec||0),0);
+    ex.timedSetsCount=timed.filter(r=>r.durSec!=null).length;
+    ex.entryGapSec=timed[0].gapSec;
+    ex.fromStartSec=timed[0].fromStartSec;
+    const intra=timed.slice(1).filter(r=>r.gapSec!=null);
+    ex.intraGapCount=intra.length;
+    ex.intraGapSum=intra.reduce((a,r)=>a+r.gapSec,0);
+    ex.intraGapAllPure=intra.length>0&&intra.every(r=>r.gapIsRest);
+    ex.intraGapAvg=intra.length?Math.round(ex.intraGapSum/intra.length):null;
+    const stepRows=(ex.setRows||[]).filter(r=>r.steps);
+    if(stepRows.length){
+      const sTot=stepRows.reduce((a,r)=>a+r.steps.steps,0);
+      const sDur=stepRows.reduce((a,r)=>a+Math.max(1,(r.endSec||0)-(r.startSec||0)),0);
+      ex.stepsTotal=sTot;
+      ex.stepsCadence=sDur>0?Math.round(sTot/(sDur/60)):null;
+    }
+    exTimed.push(ex);
+  });
+  exTimed.sort((a,b)=>a.lastEnd-b.lastEnd||a.firstStart-b.firstStart);
+  let prevBoundary=gymStartSec;
+  exTimed.forEach((ex,idx)=>{
+    const startBound=(prevBoundary!=null&&prevBoundary<=ex.lastEnd)?prevBoundary:ex.firstStart;
+    ex.fullSec=Math.max(ex.execSec||0,ex.lastEnd-startBound);
+    prevBoundary=ex.lastEnd;
+  });
+  const gaps=ordered.map(x=>x.gapSec).filter(v=>v!=null&&v>0&&v<1800);
+  const avgGapSec=gaps.length?Math.round(gaps.reduce((a,b)=>a+b,0)/gaps.length):null;
+  const timedCount=ordered.filter(x=>x.durSec!=null).length;
+  return{ordered,avgGapSec,timedCount};
+}
 function renderWorkoutPage(w){
   const page=$('#workoutPage');if(!page)return;
   const raw=w.raw||{},gym=w.gym?.detail;
   const isGym=w.source==='opengym'||w.kind==='opengym'||!!w.gym;
-  const eyebrow=w.merged?'OPEN GYM · MI BAND':isGym?'OPEN GYM':'ТРЕНИРОВКА MI BAND';
+  const eyebrow=w.merged?'OPEN GYM · MI FITNESS':isGym?'OPEN GYM':'ТРЕНИРОВКА MI FITNESS';
   const endTs=w.end_ts||((w.start_ts||0)+(w.duration_s||0));
   const hrPts=workoutHrPoints(w);
   const zones=workoutZonesMinutes(w,hrPts);
@@ -888,17 +1047,22 @@ function renderWorkoutPage(w){
     const reps=sets.reduce((n,s)=>n+(Number(s.r)||0),0);
     const vol=sets.reduce((n,s)=>n+(Number(s.w)||0)*(Number(s.r)||0),0);
     gymSets+=sets.length;gymReps+=reps;gymVol+=vol;
-    return{name:e.exercise_name||e.name||e.id||'Упражнение',sets,reps,vol};
+    return{
+      name:capFirst(e.exercise_name||e.name||e.id||'Упражнение'),
+      nameEn:e.exercise_name_en?capFirst(e.exercise_name_en):'',
+      sets,reps,vol
+    };
   });
 
   const kpis=[
     {label:'Длительность',val:duration(w.duration_s),note:`${timeFmt(w.start_ts)} — ${timeFmt(endTs)}`,dot:'#00ceb3'},
-    {label:'Калории',val:w.calories!=null?`${fmt(Math.round(w.calories))} ккал`:'—',note:(raw.total_calories||raw.total_cal)?`Всего: ${fmt(Math.round(raw.total_calories||raw.total_cal))} ккал`:'Активный расход',dot:'#fe9a00'},
+    {label:'Активные калории',val:w.calories!=null?`${fmt(Math.round(w.calories))} ккал`:'—',note:(raw.total_calories||raw.total_cal)?`Общие: ${fmt(Math.round(raw.total_calories||raw.total_cal))} ккал`:'За тренировку',dot:'#fe9a00'},
     {label:'Средний пульс',val:w.avg_hr?`${Math.round(w.avg_hr)} уд/мин`:'—',note:(w.min_hr||w.max_hr)?`Мин ${w.min_hr?Math.round(w.min_hr):'—'} · Макс ${w.max_hr?Math.round(w.max_hr):'—'}`:'Нет замеров пульса',dot:'#fb414a'}
   ];
   if(w.distance_m>0){
-    const pace=fmtPace(raw.avg_pace,w)||((w.duration_s>0)?fmtPace(w.duration_s/(w.distance_m/(sportCat(w)==='swimming'?100:1000)),w):null);
-    const spd=fmtSpeed(raw.avg_speed,w)||(w.duration_s>0?`${((w.distance_m/w.duration_s)*3.6).toFixed(1)} км/ч`:null);
+    const distDur=w.distance_duration_s||w.duration_s;
+    const pace=fmtPace(raw.avg_pace,w)||((distDur>0)?fmtPace(distDur/(w.distance_m/(sportCat(w)==='swimming'?100:1000)),w):null);
+    const spd=fmtSpeed(raw.avg_speed,w)||(distDur>0?`${((w.distance_m/distDur)*3.6).toFixed(1)} км/ч`:null);
     kpis.push({label:'Дистанция',val:w.distance_m>=1000?`${(w.distance_m/1000).toFixed(2)} км`:`${Math.round(w.distance_m)} м`,note:pace?`Темп: ${pace}`:(spd?`Скорость: ${spd}`:''),dot:'#f74f9e'});
   }else if(exStats.length){
     kpis.push({label:'Тоннаж',val:`${fmt(Math.round(gymVol))} кг`,note:`${gymSets} подх. · ${gymReps} повт.`,dot:'#f74f9e'});
@@ -907,9 +1071,14 @@ function renderWorkoutPage(w){
     kpis.push({label:'Шаги за тренировку',val:fmt(stepsTotal),note:raw.avg_cadence?`Каденс: ${Math.round(raw.avg_cadence)} шаг/мин`:'За период занятия',dot:'#b48cff'});
   }
 
+  const miParts=(w.mi_workouts||[]).length>1
+    ?w.mi_workouts.map(m=>`${SPORT_EXACT[m.name]||SPORT_EXACT[m.kind]||m.name} (${duration(m.duration_s)}${m.calories!=null?`, ${Math.round(m.calories)} ккал`:''})`).join(' + ')
+    :'';
   const mergeNote=w.merged
-    ?`Open Gym — основная запись, данные Mi Band добавлены. Окно объединения: ±${w.merge_window_minutes??60} мин.`
-    :w.gym?'Тренировка из Open Gym.':(raw.avg_pace||w.swolf?'Данные импортированы из Mi Band / Mi Fitness.':'');
+    ?(miParts
+      ?`Open Gym — основная запись, объединено ${w.mi_workouts.length} зап. Mi Fitness: ${miParts}.`
+      :`Open Gym — основная запись, данные Mi Fitness добавлены. Окно объединения: ±${w.merge_window_minutes??60} мин.`)
+    :w.gym?'Тренировка из Open Gym.':(raw.avg_pace||w.swolf?'Данные импортированы из Mi Fitness.':'');
 
   const hrBadges=[
     w.min_hr!=null?`<span class="wo-pill-stat">Мин <b>${Math.round(w.min_hr)}</b></span>`:'',
@@ -963,12 +1132,88 @@ function renderWorkoutPage(w){
     }
   }
 
+  const gymTiming=w.gym?enrichGymSets(exStats,gym,hrPts,series.steps||[]):{ordered:[],avgGapSec:null,timedCount:0};
+  w._gymExStats=exStats;
+
   let gymHtml='';
   if(w.gym){
-    const maxVol=Math.max(1,...exStats.map(e=>e.vol));
-    const volBars=exStats.some(e=>e.vol>0)?`<div class="wo-vol-bars">${exStats.slice(0,10).map(e=>`<div class="wo-vol-row"><span class="wo-vol-name" title="${esc(e.name)}">${esc(e.name)}</span><div class="wo-vol-track"><i style="width:${Math.max(4,(e.vol/maxVol)*100).toFixed(1)}%"></i></div><span class="wo-vol-val">${e.vol?`${fmt(Math.round(e.vol))} кг`:`${e.sets.length} подх.`}</span></div>`).join('')}</div>`:'';
-    const exCards=exStats.length?`<div class="wo-ex-grid">${exStats.map(e=>`<div class="wo-ex-card"><div class="wo-ex-head"><div class="wo-ex-title">${esc(e.name)}</div>${e.vol?`<div class="wo-ex-vol">${fmt(Math.round(e.vol))} кг</div>`:''}</div><div class="wo-ex-meta">${e.sets.length} подх. · ${e.reps} повт.</div>${e.sets.length?`<div class="wo-sets">${e.sets.map((s,idx)=>`<span class="wo-set-chip"><span>#${idx+1}</span>${esc(s.w??'—')} кг × ${esc(s.r??'—')}</span>`).join('')}</div>`:''}</div>`).join('')}</div>`:'<p class="muted">Нет подробностей по упражнениям.</p>';
-    gymHtml=`<div class="panel"><div class="panel-head"><div><h3>Силовая программа · ${esc(w.gym.name||workoutTitle(w))}</h3><p class="muted">Упражнения, подходы и тоннаж Open Gym</p></div></div><div class="wo-gym-stats"><div class="wo-gym-stat"><small>Упражнений</small><b>${fmt(exStats.length)}</b></div><div class="wo-gym-stat"><small>Подходов</small><b>${fmt(gymSets)}</b></div><div class="wo-gym-stat"><small>Повторений</small><b>${fmt(gymReps)}</b></div><div class="wo-gym-stat"><small>Тоннаж</small><b>${fmt(Math.round(gymVol))} кг</b></div></div>${volBars}</div><div class="panel"><div class="panel-head"><div><h3>Упражнения и подходы</h3><p class="muted">Выполненные подходы за тренировку</p></div></div>${exCards}</div>`;
+    const volEx=exStats.filter(e=>e.vol>0);
+    const maxVol=Math.max(1,...volEx.map(e=>e.vol));
+    const volBars=volEx.length?`<div class="wo-vol-head">Тоннаж по упражнениям (% от максимального за тренировку)</div><div class="wo-vol-bars">${volEx.slice(0,10).map(e=>{const pct=Math.round((e.vol/maxVol)*100);return `<div class="wo-vol-row"><span class="wo-vol-name" title="${esc(e.name)}">${esc(e.name)}</span><div class="wo-vol-track"><i style="width:${Math.max(3,pct)}%"></i></div><span class="wo-vol-val">${fmt(Math.round(e.vol))} кг · ${pct}%</span></div>`;}).join('')}</div>`:'';
+    const timeEx=exStats.filter(e=>e.fullSec!=null&&e.fullSec>0);
+    const totalGymSec=timeEx.reduce((a,e)=>a+e.fullSec,0)||1;
+    const maxTime=Math.max(1,...timeEx.map(e=>e.fullSec));
+    const timeBars=timeEx.length?`<div class="wo-vol-head wo-time-head">Время по упражнениям (полное время с перерывом / время подходов)</div><div class="wo-vol-bars">${timeEx.slice(0,12).map(e=>{const wPct=Math.round((e.fullSec/maxTime)*100);const sharePct=Math.round((e.fullSec/totalGymSec)*100);const sub=e.execSec>0?` · подх. ${shortDur(e.execSec)}`:'';return `<div class="wo-vol-row"><span class="wo-vol-name" title="${esc(e.name)}">${esc(e.name)}</span><div class="wo-vol-track time"><i style="width:${Math.max(3,wPct)}%"></i></div><span class="wo-vol-val">${shortDur(e.fullSec)}${sub} · ${sharePct}%</span></div>`;}).join('')}</div>`:'';
+    const hrLo=hrPts.length?Math.min(...hrPts.map(p=>p.value)):60;
+    const hrHi=hrPts.length?Math.max(hrLo+10,...hrPts.map(p=>p.value)):160;
+    const renderSetRow=(row,idx)=>{
+      const s=row.raw;
+      const bits=[];
+      if(row.durSec!=null){
+        bits.push(`<span class="wo-set-tag dur" title="${row.durSource==='timer'?'Длительность по таймеру Open Gym':'Длительность подхода'}">Подход: ${shortDur(row.durSec)}</span>`);
+      }
+      if(row.gapSec!=null){
+        const isFirstInEx=idx===0;
+        const gLabel=row.gapIsRest
+          ?`${isFirstInEx?'Переход':'Перерыв'}: ${shortDur(row.gapSec)}`
+          :`${isFirstInEx?'Переход + подход':'Перерыв + подход'}: ${shortDur(row.gapSec)}`;
+        const gTip=row.gapIsRest
+          ?'Чистый перерыв от конца предыдущего подхода до старта этого'
+          :`Между завершением прошлого подхода и завершением этого прошло ${shortDur(row.gapSec)} (суммарно: перерыв и сам подход, так как время старта подхода не записано)`;
+        bits.push(`<span class="wo-set-tag gap" title="${gTip}">${gLabel}</span>`);
+      }else if(row.fromStartSec!=null){
+        bits.push(`<span class="wo-set-tag gap" title="Время от начала тренировки до завершения 1-го подхода">От старта: ${shortDur(row.fromStartSec)}</span>`);
+      }
+      if(row.hr){
+        const hrLabel=row.hr.exact?`♥ ${row.hr.bpm}`:`♥ ~${row.hr.bpm}`;
+        const hrTip=row.hr.exact
+          ?`Пульс Mi Fitness: ${row.hr.bpm} уд/мин (замер в ${timeSecFmt(row.hr.ts)})`
+          :`Оценка пульса Mi Fitness: ~${row.hr.bpm} уд/мин (интерполяция между ${timeFmt(row.hr.prev.ts)} [${Math.round(row.hr.prev.value)}] и ${timeFmt(row.hr.next.ts)} [${Math.round(row.hr.next.value)}])`;
+        const barPct=Math.max(12,Math.min(100,Math.round(((row.hr.bpm-hrLo)/(hrHi-hrLo))*100)));
+        bits.push(`<span class="wo-set-tag hr${row.hr.exact?'':' approx'}" title="${hrTip}">${hrLabel}<i class="wo-hr-mini"><b style="width:${barPct}%"></b></i></span>`);
+      }
+      if(s.restHr?.avg||s.restHr?.max){
+        const rVal=Math.round(s.restHr.max||s.restHr.avg);
+        bits.push(`<span class="wo-set-tag rest-hr" title="Пульс отдыха из Open Gym">отдых ♥ ${rVal}</span>`);
+      }
+      return `<div class="wo-set-row"><div class="wo-set-main"><span class="wo-set-num">#${idx+1}</span>${setMetricBadges(s)}</div>${bits.length?`<div class="wo-set-meta">${bits.join('')}</div>`:''}</div>`;
+    };
+    const exCards=exStats.length?`<div class="wo-ex-grid">${exStats.map((e,exIdx)=>{
+      const hasExChart=hrPts.length&&e.setRows?.some(r=>r.atSec);
+      const showEn=e.nameEn&&e.nameEn.toLowerCase()!==e.name.toLowerCase();
+      const timeTags=[];
+      if(e.fullSec!=null&&e.fullSec>0)timeTags.push(`<span class="wo-set-tag" title="Полное время на упражнение (от завершения прошлого упражнения или старта тренировки до конца последнего подхода)">Полное время: ${shortDur(e.fullSec)}</span>`);
+      if(e.execSec>0)timeTags.push(`<span class="wo-set-tag dur" title="Длительность самого упражнения (от первого до последнего подхода)">Упражнение: ${shortDur(e.execSec)}</span>`);
+      if(e.setsDurSec>0)timeTags.push(`<span class="wo-set-tag dur" title="Суммарное время под нагрузкой по таймеру">Подходы: ${shortDur(e.setsDurSec)}</span>`);
+      if(e.stepsTotal>0)timeTags.push(`<span class="wo-set-tag steps" title="Оценка шагов и среднего каденса за время упражнения по поминутным данным Mi Fitness">~${fmt(e.stepsTotal)} шаг.${e.stepsCadence?` · ${e.stepsCadence}/мин`:""}</span>`);
+      if(e.intraGapCount>0){
+        const gapTitle=e.intraGapAllPure?'Чистые перерывы между подходами этого упражнения':'Сумма и среднее интервалов между подходами (перерыв + сам подход, т.к. длительность подходов не замерена)';
+        const gapPrefix=e.intraGapAllPure?'Перерывы':'Паузы между подх.';
+        timeTags.push(`<span class="wo-set-tag gap" title="${gapTitle}">${gapPrefix}: ${shortDur(e.intraGapSum)} (ср. ${shortDur(e.intraGapAvg)})</span>`);
+      }
+      return `<div class="wo-ex-card"><div class="wo-ex-head"><div class="wo-ex-title">${esc(e.name)}${showEn?` <span class="wo-ex-en">(${esc(e.nameEn)})</span>`:''}</div>${e.vol?`<div class="wo-ex-vol">${fmt(Math.round(e.vol))} кг</div>`:''}</div><div class="wo-ex-meta">${e.sets.length} подх.${e.reps?` · ${e.reps} повт.`:''}${e.timeRange?` · ${e.timeRange}`:''}</div>${timeTags.length?`<div class="wo-ex-times">${timeTags.join('')}</div>`:''}${hasExChart?`<div class="wo-ex-chart-box"><canvas id="woExHr-${exIdx}"></canvas></div>`:''}${e.setRows?.length?`<div class="wo-set-list">${e.setRows.map(renderSetRow).join('')}</div>`:''}</div>`;
+    }).join('')}</div>`:'<p class="muted">Нет подробностей по упражнениям.</p>';
+    const timingNote=gymTiming.ordered.length
+      ?(gymTiming.timedCount===0
+        ?`Ср. интервал между отметками: ${gymTiming.avgGapSec!=null?shortDur(gymTiming.avgGapSec):'—'} · Для силовых подходов на повторения Open Gym фиксирует только момент отметки завершения — поэтому интервал между отметками включает и отдых, и сам подход.`
+        :(gymTiming.timedCount<gymTiming.ordered.length
+          ?`Ср. интервал: ${gymTiming.avgGapSec!=null?shortDur(gymTiming.avgGapSec):'—'} · для силовых подходов на повторения Open Gym фиксирует только момент завершения (длительность пишется только для упражнений на время / кардио).`
+          :`Ср. перерыв между подходами: ${gymTiming.avgGapSec!=null?shortDur(gymTiming.avgGapSec):'—'}`))
+      :'Время подходов, перерывы и график пульса Mi Fitness';
+    gymHtml=`<div class="panel"><div class="panel-head"><div><h3>Силовая программа · ${esc(w.gym.name||workoutTitle(w))}</h3><p class="muted">Упражнения, подходы и тоннаж Open Gym</p></div></div><div class="wo-gym-stats"><div class="wo-gym-stat"><small>Упражнений</small><b>${fmt(exStats.length)}</b></div><div class="wo-gym-stat"><small>Подходов</small><b>${fmt(gymSets)}</b></div><div class="wo-gym-stat"><small>Повторений</small><b>${fmt(gymReps)}</b></div><div class="wo-gym-stat"><small>Тоннаж</small><b>${fmt(Math.round(gymVol))} кг</b></div></div>${volBars}${timeBars}</div><div class="panel wo-ex-panel"><div class="panel-head"><div><h3>Упражнения и подходы</h3><p class="muted">${esc(timingNote)}</p></div><button type="button" class="wo-info-btn" id="woExInfoBtn" aria-expanded="false" aria-controls="woExInfoPop" aria-label="Справка по обозначениям" title="Что означают элементы"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 10.5v6"/><circle cx="12" cy="7.5" r=".7" fill="currentColor" stroke="none"/></svg></button></div><div class="wo-info-pop" id="woExInfoPop" hidden>
+      <div class="wo-info-pop-head"><span>Что означают элементы в карточках</span><button type="button" class="wo-info-close" id="woExInfoClose" aria-label="Закрыть">✕</button></div>
+      <div class="wo-info-grid">
+        <div class="wo-info-item"><span class="wo-set-tag">Полное время</span><span>От конца прошлого упражнения (или старта тренировки) до конца последнего подхода текущего, включая переходы и отдых.</span></div>
+        <div class="wo-info-item"><span class="wo-set-tag dur">Упражнение</span><span>Время от 1-го до последнего подхода внутри упражнения.</span></div>
+        <div class="wo-info-item"><span class="wo-set-tag dur">Подход / Подходы</span><span>Длительность под нагрузкой (пишется Open Gym для упражнений на время, например планки; для подходов на повторения Open Gym её не замеряет).</span></div>
+        <div class="wo-info-item"><span class="wo-set-tag gap">От старта</span><span>Время от начала тренировки до завершения 1-го подхода.</span></div>
+        <div class="wo-info-item"><span class="wo-set-tag gap">Переход + подход</span><span>Время от последнего подхода предыдущего упражнения до 1-го подхода этого (с учётом самого подхода, если его длительность не замерена).</span></div>
+        <div class="wo-info-item"><span class="wo-set-tag gap">Перерыв + подход</span><span>Интервал между отметками подходов внутри упражнения (включает и отдых, и сам подход, если его длительность не замерена).</span></div>
+        <div class="wo-info-item"><span class="wo-set-tag gap">Паузы / Перерывы</span><span>Суммарное и среднее время пауз между подходами упражнения.</span></div>
+        <div class="wo-info-item"><span class="wo-set-tag steps">~2 382 шаг.</span><span>Оценка шагов и среднего каденса за время кардио-подхода по поминутным данным Mi Fitness.</span></div>
+        <div class="wo-info-item"><span class="wo-info-tags"><span class="wo-set-tag hr">♥ 102</span><span class="wo-set-tag hr approx">♥ ~104</span></span><span>Пульс Mi Fitness в момент подхода: красный — точный замер, оранжевый со знаком ~ — оценка между редкими замерами; <span class="wo-set-tag rest-hr">отдых ♥ 69</span> — пульс отдыха из Open Gym.</span></div>
+      </div>
+    </div>${exCards}</div>`;
   }
 
   const rawRows=Object.entries(raw).map(([k,v])=>{
@@ -1032,13 +1277,19 @@ function renderWorkoutPage(w){
         ${hasAny?'<div class="chart-box short"><canvas id="woSwimChart"></canvas></div>':''}
       </div>`;
     })()}
+    ${gymHtml}
     ${availMetrics.length?`<div class="panel"><div class="panel-head"><div><h3>Показатели за период</h3><p class="muted">Детализация активности во время тренировки</p></div><div class="pills" id="woMetricPills">${availMetrics.map(k=>`<button type="button" data-wmetric="${k}" class="${k===state.workoutMetricKey?'active':''}">${esc(METRIC_META[k].label)}</button>`).join('')}</div></div><div class="chart-box"><canvas id="woMetricChart"></canvas></div></div>`:''}
     ${gauges.length?`<div class="panel"><div class="panel-head"><div><h3>Тренировочный эффект и форма</h3><p class="muted">Физиологические оценки занятия</p></div></div><div class="wo-gauges">${gauges.join('')}</div></div>`:''}
     ${splitsHtml}
-    ${gymHtml}
     ${rawRows?`<div class="panel"><div class="panel-head"><div><h3>Дополнительные показатели</h3><p class="muted">Данные, зафиксированные устройством</p></div></div><div class="wo-raw-grid">${rawRows}</div></div>`:''}
   </div>`;
 
+  const infoBtn=$('#woExInfoBtn'),infoPop=$('#woExInfoPop'),infoClose=$('#woExInfoClose');
+  if(infoBtn&&infoPop){
+    const setInfoOpen=open=>{infoPop.hidden=!open;infoBtn.setAttribute('aria-expanded',String(open));infoBtn.classList.toggle('active',open)};
+    infoBtn.addEventListener('click',e=>{e.stopPropagation();setInfoOpen(infoPop.hidden)});
+    if(infoClose)infoClose.addEventListener('click',()=>setInfoOpen(false));
+  }
   const pills=$('#woMetricPills');
   if(pills){
     pills.addEventListener('click',e=>{
@@ -1052,6 +1303,7 @@ function renderWorkoutPage(w){
 }
 function renderWorkoutCharts(w){
   renderWorkoutHrChart(w);
+  renderWorkoutExCharts(w);
   renderWorkoutMetricChart(w);
   renderWorkoutSwimChart(w);
 }
@@ -1201,6 +1453,130 @@ function renderWorkoutHrChart(w){
   attachHover(canvas,pad,pts.length,i=>{
     const p=pts[i],bpm=Math.round(p.value);
     return `${timeFmt(p.ts)} (+${elapsedFmt(p.offset)})\nПульс: ${bpm} уд/мин\nЗона: ${hrZoneLabel(bpm)}`;
+  });
+}
+function renderWorkoutExCharts(w){
+  const exStats=w._gymExStats||[];if(!exStats.length)return;
+  const hrPts=workoutHrPoints(w);if(!hrPts.length)return;
+  const vals=hrPts.map(p=>p.value);
+  const minY=Math.max(40,Math.floor(Math.min(...vals)/10)*10-5);
+  const maxY=Math.max(minY+20,Math.min(225,Math.ceil(Math.max(...vals)/10)*10+5));
+  exStats.forEach((ex,exIdx)=>{
+    const canvasId=`woExHr-${exIdx}`;
+    const canvasEl=$(`#${canvasId}`);if(!canvasEl)return;
+    const rows=(ex.setRows||[]).filter(r=>r.atSec);
+    if(!rows.length)return;
+    const d=setupCanvas(canvasId);if(!d)return;
+    const{canvas,ctx,w:W,h:H}=d,pal=palette(),pad={l:30,r:10,t:10,b:18};
+    const plotW=W-pad.l-pad.r,plotH=H-pad.t-pad.b;
+    const rawMin=Math.min(...rows.map(r=>r.startSec));
+    const rawMax=Math.max(...rows.map(r=>r.endSec));
+    const span=Math.max(60,rawMax-rawMin);
+    const edgePad=Math.max(30,Math.round(span*0.18));
+    const winStart=rawMin-edgePad,winEnd=rawMax+edgePad,winSpan=Math.max(1,winEnd-winStart);
+    const xByTs=ts=>pad.l+((ts-winStart)/winSpan)*plotW;
+    const yOf=v=>pad.t+plotH*(1-Math.max(0,Math.min(1,(v-minY)/(maxY-minY))));
+
+    // Horizontal grid (min, mid, max)
+    ctx.strokeStyle=pal.border;ctx.fillStyle=pal.muted;ctx.font='9.5px ui-monospace,monospace';ctx.textAlign='right';ctx.textBaseline='middle';
+    [0,0.5,1].forEach(frac=>{
+      const val=minY+(maxY-minY)*frac,y=pad.t+plotH*(1-frac);
+      ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.lineWidth=1;ctx.stroke();
+      if(frac!==0.5)ctx.fillText(String(Math.round(val)),pad.l-5,y);
+    });
+    // X start/end time labels
+    ctx.fillStyle=pal.muted;ctx.font='9.5px ui-monospace,monospace';ctx.textBaseline='top';
+    ctx.textAlign='left';ctx.fillText(timeFmt(winStart),pad.l,H-pad.b+4);
+    ctx.textAlign='right';ctx.fillText(timeFmt(winEnd),W-pad.r,H-pad.b+4);
+
+    // Timed set duration bands
+    rows.forEach(r=>{
+      if(r.durSec!=null&&r.endSec>r.startSec){
+        const x1=Math.max(pad.l,xByTs(r.startSec)),x2=Math.min(W-pad.r,xByTs(r.endSec));
+        ctx.fillStyle='rgba(0,206,179,0.12)';
+        ctx.fillRect(x1,pad.t,Math.max(2,x2-x1),plotH);
+      }
+    });
+
+    // Build HR samples across [winStart, winEnd]
+    const samples=[];
+    const steps=24;
+    for(let i=0;i<=steps;i++){
+      const ts=winStart+(winSpan*i)/steps;
+      const h=hrAtTs(hrPts,ts);
+      if(h)samples.push({ts,bpm:h.bpm,sparse:h.sparse,real:false});
+    }
+    hrPts.forEach(p=>{
+      if(p.ts>=winStart&&p.ts<=winEnd)samples.push({ts:p.ts,bpm:p.value,sparse:false,real:true});
+    });
+    samples.sort((a,b)=>a.ts-b.ts);
+    const allSparse=samples.every(s=>s.sparse);
+
+    if(samples.length>1){
+      const grad=ctx.createLinearGradient(0,pad.t,0,pad.t+plotH);
+      grad.addColorStop(0,'rgba(251,65,74,0.28)');
+      grad.addColorStop(1,'rgba(251,65,74,0.02)');
+      ctx.fillStyle=grad;ctx.beginPath();
+      samples.forEach((s,i)=>{const x=xByTs(s.ts),y=yOf(s.bpm);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
+      ctx.lineTo(xByTs(samples[samples.length-1].ts),pad.t+plotH);ctx.lineTo(xByTs(samples[0].ts),pad.t+plotH);ctx.closePath();ctx.fill();
+
+      ctx.save();
+      if(allSparse)ctx.setLineDash([4,3]);
+      ctx.strokeStyle=pal.c5;ctx.lineWidth=1.8;ctx.beginPath();
+      samples.forEach((s,i)=>{const x=xByTs(s.ts),y=yOf(s.bpm);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
+      ctx.stroke();ctx.restore();
+    }
+    // Real Mi Fitness samples inside window
+    samples.filter(s=>s.real).forEach(s=>{
+      ctx.fillStyle=pal.c5;ctx.beginPath();ctx.arc(xByTs(s.ts),yOf(s.bpm),3,0,Math.PI*2);ctx.fill();
+    });
+
+    // Set markers (#1, #2, ...)
+    const setPts=rows.map((r,idx)=>{
+      const h=hrAtTs(hrPts,r.atSec);
+      const bpm=r.hr?r.hr.bpm:(h?Math.round(h.bpm):null);
+      return{row:r,idx,x:xByTs(r.atSec),y:bpm!=null?yOf(bpm):pad.t+plotH/2,bpm};
+    });
+    setPts.forEach(sp=>{
+      ctx.save();
+      ctx.strokeStyle='rgba(0,206,179,0.5)';ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(sp.x,pad.t);ctx.lineTo(sp.x,pad.t+plotH);ctx.stroke();
+      ctx.fillStyle='#00ceb3';ctx.strokeStyle='#121212';ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.arc(sp.x,sp.y,3.5,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#d4d4d4';ctx.font='600 9.5px ui-monospace,monospace';ctx.textAlign='center';ctx.textBaseline='bottom';
+      ctx.fillText(`#${sp.idx+1}`,sp.x,Math.max(pad.t+9,sp.y-4));
+      ctx.restore();
+    });
+
+    bindChartPointer(canvas,(clientX,clientY)=>{
+      const rect=canvas.getBoundingClientRect(),rx=clientX-rect.left,ry=clientY-rect.top;
+      if(rx<pad.l||rx>rect.width-pad.r||ry<pad.t||ry>rect.height-pad.b){clearActiveChart(canvas);return false;}
+      const ts=winStart+((rx-pad.l)/plotW)*winSpan;
+      let nearest=null,bestDist=Infinity;
+      setPts.forEach(sp=>{const d=Math.abs(sp.x-rx);if(d<bestDist){bestDist=d;nearest=sp;}});
+      const snapToSet=nearest&&bestDist<=14;
+      const qTs=snapToSet?nearest.row.atSec:ts;
+      const h=hrAtTs(hrPts,qTs);
+      const bpm=snapToSet&&nearest.bpm!=null?nearest.bpm:(h?Math.round(h.bpm):null);
+      const gx=snapToSet?nearest.x:rx;
+      const gy=bpm!=null?yOf(bpm):ry;
+      showGuide(canvas,pad,gx,gy);
+      const lines=[];
+      if(snapToSet){
+        const r=nearest.row;
+        lines.push(`Подход #${nearest.idx+1} · ${setMetricText(r.raw)}`);
+        lines.push(`Время: ${timeSecFmt(r.atSec)}${r.durSec!=null?` · ⏱ ${shortDur(r.durSec)}`:''}`);
+        if(r.gapSec!=null)lines.push(`${r.gapIsRest?'Перерыв':'Интервал'}: ${shortDur(r.gapSec)}`);
+      }else{
+        lines.push(`Время: ${timeSecFmt(Math.round(qTs))}`);
+      }
+      if(bpm!=null){
+        const src=h?.exact?'замер Mi Fitness':`оценка (${timeFmt(h.prev.ts)}–${timeFmt(h.next.ts)})`;
+        lines.push(`Пульс: ${h?.exact?'':'~'}${bpm} уд/мин · ${src}`);
+      }
+      showTip(clientX,clientY,lines.join('\n'));
+      return true;
+    });
   });
 }
 function renderWorkoutMetricChart(w){

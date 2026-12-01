@@ -420,21 +420,31 @@ def _fail_import(job_id: int, message: str):
         db.commit()
 
 
+def _import_since_ts(db: Session, user_id: int) -> int | None:
+    last_workout_ts = db.scalar(select(func.max(Workout.start_ts)).where(Workout.user_id == user_id))
+    if last_workout_ts is not None:
+        return int(last_workout_ts)
+    last_metric_ts = db.scalar(select(func.max(Metric.sample_ts)).where(Metric.user_id == user_id))
+    return int(last_metric_ts) if last_metric_ts is not None else None
+
+
 def _run_import_job(job_id: int, path: str, password: str, user_id: int):
     db = SessionLocal()
-    metric_count = workout_count = 0
+    metric_count = workout_count = processed_workouts = 0
     metric_batch = []
     try:
+        since_ts = _import_since_ts(db, user_id)
+        stats = {"seen": 0}
         with open(path, "rb") as archive:
-            for kind, item in iter_health_zip(archive, password):
+            for kind, item in iter_health_zip(archive, password, since_ts=since_ts, stats=stats):
                 if kind == "metric":
                     metric_batch.append({
                         "user_id": user_id, "key": item["key"], "sample_ts": item["timestamp"],
                         "local_date": item["date"], "value": item["value"], "payload_hash": item["payload_hash"],
                     })
-                    metric_count += 1
                     if len(metric_batch) >= 3000:
-                        db.execute(insert(Metric).values(metric_batch).on_conflict_do_nothing(constraint="uq_metrics_user_key_sample_ts_payload_hash"))
+                        res = db.execute(insert(Metric).values(metric_batch).on_conflict_do_nothing(constraint="uq_metrics_user_key_sample_ts_payload_hash"))
+                        metric_count += max(0, res.rowcount or 0)
                         metric_batch.clear()
                         _update_import_progress(job_id, metric_count, workout_count)
                 else:
@@ -442,13 +452,15 @@ def _run_import_job(job_id: int, path: str, password: str, user_id: int):
                     source_hash = hashlib.sha256(f'{item["start_ts"]}:{item["kind"]}:{raw_for_hash}'.encode()).hexdigest()
                     values = {key: value for key, value in item.items() if key != "raw"}
                     values.update(user_id=user_id, source_hash=source_hash, raw=item["raw"])
-                    db.execute(insert(Workout).values(**values).on_conflict_do_nothing(constraint="uq_workouts_user_source_hash"))
-                    workout_count += 1
-                    if workout_count % 25 == 0:
+                    res = db.execute(insert(Workout).values(**values).on_conflict_do_nothing(constraint="uq_workouts_user_source_hash"))
+                    workout_count += max(0, res.rowcount or 0)
+                    processed_workouts += 1
+                    if processed_workouts % 25 == 0:
                         _update_import_progress(job_id, metric_count, workout_count)
         if metric_batch:
-            db.execute(insert(Metric).values(metric_batch).on_conflict_do_nothing(constraint="uq_metrics_user_key_sample_ts_payload_hash"))
-        if not metric_count and not workout_count:
+            res = db.execute(insert(Metric).values(metric_batch).on_conflict_do_nothing(constraint="uq_metrics_user_key_sample_ts_payload_hash"))
+            metric_count += max(0, res.rowcount or 0)
+        if not stats["seen"]:
             raise ValueError("В архиве не найдены данные здоровья")
         db.execute(text(
             "UPDATE imports SET status = 'done', metrics = :metrics, workouts = :workouts, error_message = NULL, finished_at = now() WHERE id = :job_id"
@@ -562,16 +574,16 @@ def dashboard(period: str = "all", user: User = Depends(current_user), db: Sessi
     return {"daily": list(daily.values()), "last_date": last, "timezone": "Europe/Moscow"}
 
 
-def _gym_match(db, user_id, workout, window):
-    return db.scalar(select(GymWorkout).where(
-        GymWorkout.user_id == user_id,
-        GymWorkout.start_ts.between(workout.start_ts - window, workout.start_ts + window),
-    ).order_by(func.abs(GymWorkout.start_ts - workout.start_ts)).limit(1))
-
-
 def _raw_number(raw, key):
     value = raw.get(key) if isinstance(raw, dict) else None
     return float(value) if isinstance(value, (int, float)) else None
+
+
+def _active_duration(workout):
+    raw_dur = _raw_number(workout.raw, "duration")
+    if raw_dur is not None and raw_dur > 0:
+        return int(round(raw_dur))
+    return workout.duration_s
 
 
 def _workout_zones(raw):
@@ -583,17 +595,90 @@ def _workout_zones(raw):
     return [round(float(raw.get(key) or 0) / 60, 1) for key in keys]
 
 
+def _merge_raw(workouts):
+    if len(workouts) == 1:
+        return dict(workouts[0].raw or {}) if isinstance(workouts[0].raw, dict) else {}
+    merged = {}
+    sum_keys = (
+        "calories", "distance", "steps", "train_load", "training_load",
+        "hrm_warm_up_duration", "hrm_fat_burning_duration", "hrm_aerobic_duration",
+        "hrm_anaerobic_duration", "hrm_extreme_duration",
+    )
+    max_keys = ("train_effect", "aerobic_effect", "anaerobic_effect", "anaerobic_train_effect", "vitality", "vo2_max", "max_hrm", "max_cadence")
+    keep_keys = ("avg_cadence", "avg_stride", "avg_pace", "max_pace", "min_pace", "recover_time", "recovery_time")
+    raws = [w.raw for w in workouts if isinstance(w.raw, dict)]
+    total_cals = [v for v in (_raw_number(r, "total_cal") or _raw_number(r, "total_calories") for r in raws) if v is not None]
+    if total_cals:
+        merged["total_cal"] = round(sum(total_cals))
+    for k in sum_keys:
+        vals = [v for v in (_raw_number(r, k) for r in raws) if v is not None]
+        if vals:
+            merged[k] = round(sum(vals), 2) if any(v != int(v) for v in vals) else int(sum(vals))
+    for k in max_keys:
+        vals = [v for v in (_raw_number(r, k) for r in raws) if v is not None and v > 0]
+        if vals:
+            merged[k] = max(vals)
+    min_hrs = [v for v in (_raw_number(r, "min_hrm") for r in raws) if v is not None and v > 0]
+    if min_hrs:
+        merged["min_hrm"] = min(min_hrs)
+    for k in keep_keys:
+        for r in raws:
+            v = _raw_number(r, k)
+            if v is not None and v > 0:
+                merged[k] = v
+                break
+    return merged
+
+
 def _gym_payload(gym):
-    return {"id": f"gym:{gym.id}", "name": gym.name, "kind": "opengym", "source": "opengym", "start_ts": gym.start_ts, "duration_s": max(0, gym.end_ts - gym.start_ts), "calories": None, "distance_m": None, "avg_hr": None, "min_hr": None, "max_hr": None, "swolf": None, "zones": None, "load": None, "vit": None, "gym": {"id": gym.id, "name": gym.name, "start_ts": gym.start_ts, "end_ts": gym.end_ts, "detail": gym.detail}, "merged": False}
+    return {"id": f"gym:{gym.id}", "name": gym.name, "kind": "opengym", "source": "opengym", "start_ts": gym.start_ts, "end_ts": gym.end_ts, "duration_s": max(0, gym.end_ts - gym.start_ts), "calories": None, "distance_m": None, "avg_hr": None, "min_hr": None, "max_hr": None, "swolf": None, "zones": None, "load": None, "vit": None, "gym": {"id": gym.id, "name": gym.name, "start_ts": gym.start_ts, "end_ts": gym.end_ts, "detail": gym.detail}, "merged": False, "mi_count": 0}
 
 
-def _workout_payload(workout, gym=None):
-    """Open Gym is the primary record; Mi Band fills in pulse, calories and distance."""
+def _workout_payload(workouts_or_one, gym=None):
+    """Open Gym is the primary record; one or more Mi Band records fill in pulse, calories and distance."""
+    if isinstance(workouts_or_one, (list, tuple)):
+        items = sorted(workouts_or_one, key=lambda w: (w.start_ts, w.id))
+    else:
+        items = [workouts_or_one]
+    primary = items[0]
     if gym:
-        start_ts = min(workout.start_ts, gym.start_ts)
-        end_ts = max(workout.end_ts, gym.end_ts)
-        return {"id": workout.id, "name": gym.name, "kind": workout.kind, "source": "opengym", "start_ts": start_ts, "duration_s": max(0, end_ts - start_ts), "calories": workout.calories, "distance_m": workout.distance_m, "avg_hr": workout.avg_hr, "min_hr": workout.min_hr, "max_hr": workout.max_hr, "swolf": workout.swolf if workout.swolf is not None else _raw_number(workout.raw, "avg_swolf"), "zones": _workout_zones(workout.raw), "load": _raw_number(workout.raw, "train_load"), "vit": _raw_number(workout.raw, "vitality"), "gym": {"id": gym.id, "name": gym.name, "start_ts": gym.start_ts, "end_ts": gym.end_ts, "detail": gym.detail}, "merged": True}
-    return {"id": workout.id, "name": workout.name, "kind": workout.kind, "source": "import", "start_ts": workout.start_ts, "duration_s": workout.duration_s, "calories": workout.calories, "distance_m": workout.distance_m, "avg_hr": workout.avg_hr, "min_hr": workout.min_hr, "max_hr": workout.max_hr, "swolf": workout.swolf if workout.swolf is not None else _raw_number(workout.raw, "avg_swolf"), "zones": _workout_zones(workout.raw), "load": _raw_number(workout.raw, "train_load"), "vit": _raw_number(workout.raw, "vitality"), "avg_pace": _raw_number(workout.raw, "avg_pace"), "stroke_count": _raw_number(workout.raw, "stroke_count"), "avg_stroke_freq": _raw_number(workout.raw, "avg_stroke_frequency"), "max_stroke_freq": _raw_number(workout.raw, "max_stroke_freq"), "main_posture": _raw_number(workout.raw, "main_posture"), "gym": None, "merged": False}
+        primary = min(items, key=lambda w: (abs(w.start_ts - gym.start_ts), w.start_ts, w.id))
+        start_ts = min(gym.start_ts, *(w.start_ts for w in items))
+        end_ts = max(gym.end_ts, *(w.end_ts for w in items))
+        cals = [w.calories for w in items if w.calories is not None]
+        dists = [w.distance_m for w in items if w.distance_m is not None]
+        hr_pairs = [(w.avg_hr, max(1, _active_duration(w) or 0)) for w in items if w.avg_hr is not None]
+        avg_hr = round(sum(hr * dur for hr, dur in hr_pairs) / sum(dur for _, dur in hr_pairs), 1) if hr_pairs else None
+        min_hrs = [w.min_hr for w in items if w.min_hr is not None]
+        max_hrs = [w.max_hr for w in items if w.max_hr is not None]
+        swolf = next((w.swolf if w.swolf is not None else _raw_number(w.raw, "avg_swolf") for w in items if (w.swolf is not None or _raw_number(w.raw, "avg_swolf") is not None)), None)
+        zone_lists = [_workout_zones(w.raw) for w in items]
+        zone_lists = [z for z in zone_lists if z is not None]
+        zones = [round(sum(z[i] for z in zone_lists), 1) for i in range(5)] if zone_lists else None
+        loads = [v for v in (_raw_number(w.raw, "train_load") for w in items) if v is not None]
+        vits = [v for v in (_raw_number(w.raw, "vitality") for w in items) if v is not None]
+        kind = primary.kind
+        if len(items) > 1:
+            if any(w.kind == "strength_training" for w in items):
+                kind = "strength_training"
+            elif any(w.kind == "physical_training" for w in items):
+                kind = "physical_training"
+        return {
+            "id": primary.id, "name": gym.name, "kind": kind, "source": "opengym",
+            "start_ts": start_ts, "end_ts": end_ts, "duration_s": max(0, end_ts - start_ts),
+            "calories": round(sum(cals), 1) if cals else None,
+            "distance_m": round(sum(dists), 1) if dists else None,
+            "distance_duration_s": sum(_active_duration(w) or 0 for w in items if w.distance_m),
+            "avg_hr": avg_hr,
+            "min_hr": min(min_hrs) if min_hrs else None,
+            "max_hr": max(max_hrs) if max_hrs else None,
+            "swolf": swolf, "zones": zones,
+            "load": round(sum(loads), 1) if loads else None,
+            "vit": max(vits) if vits else None,
+            "gym": {"id": gym.id, "name": gym.name, "start_ts": gym.start_ts, "end_ts": gym.end_ts, "detail": gym.detail},
+            "merged": True, "mi_count": len(items),
+        }
+    return {"id": primary.id, "name": primary.name, "kind": primary.kind, "source": "import", "start_ts": primary.start_ts, "end_ts": primary.end_ts, "duration_s": _active_duration(primary), "calories": primary.calories, "distance_m": primary.distance_m, "avg_hr": primary.avg_hr, "min_hr": primary.min_hr, "max_hr": primary.max_hr, "swolf": primary.swolf if primary.swolf is not None else _raw_number(primary.raw, "avg_swolf"), "zones": _workout_zones(primary.raw), "load": _raw_number(primary.raw, "train_load"), "vit": _raw_number(primary.raw, "vitality"), "avg_pace": _raw_number(primary.raw, "avg_pace"), "stroke_count": _raw_number(primary.raw, "stroke_count"), "avg_stroke_freq": _raw_number(primary.raw, "avg_stroke_frequency"), "max_stroke_freq": _raw_number(primary.raw, "max_stroke_freq"), "main_posture": _raw_number(primary.raw, "main_posture"), "gym": None, "merged": False, "mi_count": 1}
 
 
 @app.get("/api/workouts")
@@ -616,9 +701,19 @@ def workouts(period: str = "all", user: User = Depends(current_user), db: Sessio
         gym_query = gym_query.where(GymWorkout.start_ts >= start_ts)
     gym_rows = db.scalars(gym_query.order_by(GymWorkout.start_ts.desc()).limit(1000)).all()
     pairs = pair_workouts(rows, gym_rows, window_seconds(user.merge_window_minutes))
-    paired_gym_ids = {gym.id for gym in pairs.values()}
-    result = [_workout_payload(workout, pairs.get(workout.id)) for workout in rows]
-    result.extend(_gym_payload(gym) for gym in gym_rows if gym.id not in paired_gym_ids)
+    grouped = {}
+    gym_by_id = {}
+    result = []
+    for workout in rows:
+        gym = pairs.get(workout.id)
+        if gym:
+            gym_by_id[gym.id] = gym
+            grouped.setdefault(gym.id, []).append(workout)
+        else:
+            result.append(_workout_payload(workout))
+    for gid, items in grouped.items():
+        result.append(_workout_payload(items, gym_by_id[gid]))
+    result.extend(_gym_payload(gym) for gym in gym_rows if gym.id not in grouped)
     result.sort(key=lambda w: w["start_ts"], reverse=True)
     return {"workouts": result[:1000]}
 
@@ -648,9 +743,38 @@ def workout_detail(workout_id: int, user: User = Depends(current_user), db: Sess
     if not row:
         raise HTTPException(404, "Тренировка не найдена")
     window_minutes = user.merge_window_minutes
-    gym = _gym_match(db, user.id, row, window_seconds(window_minutes))
-    payload = _workout_payload(row, gym)
-    end_ts = max(row.end_ts, gym.end_ts) if gym else row.end_ts
+    span = 12 * 3600
+    nearby_workouts = db.scalars(select(Workout).where(
+        Workout.user_id == user.id,
+        Workout.start_ts.between(row.start_ts - span, row.start_ts + span),
+    )).all()
+    nearby_gyms = db.scalars(select(GymWorkout).where(
+        GymWorkout.user_id == user.id,
+        GymWorkout.start_ts.between(row.start_ts - span, row.start_ts + span),
+    )).all()
+    pairs = pair_workouts(nearby_workouts, nearby_gyms, window_seconds(window_minutes))
+    gym = pairs.get(row.id)
+    if gym:
+        merged_items = sorted(
+            [w for w in nearby_workouts if pairs.get(w.id) and pairs[w.id].id == gym.id],
+            key=lambda w: (w.start_ts, w.id),
+        )
+        payload = _workout_payload(merged_items, gym)
+        payload["raw"] = _merge_raw(merged_items)
+        payload["mi_workouts"] = [
+            {
+                "id": w.id, "name": w.name, "kind": w.kind,
+                "start_ts": w.start_ts, "end_ts": w.end_ts, "duration_s": _active_duration(w),
+                "calories": w.calories, "distance_m": w.distance_m,
+                "avg_hr": w.avg_hr, "min_hr": w.min_hr, "max_hr": w.max_hr,
+            }
+            for w in merged_items
+        ]
+    else:
+        payload = _workout_payload(row)
+        payload["raw"] = row.raw
+        payload["mi_workouts"] = []
+    end_ts = payload["end_ts"]
     series = _workout_series(db, user.id, payload["start_ts"], end_ts)
     if payload.get("avg_hr") is None:
         avg_hr, min_hr, max_hr = hr_summary(series)
@@ -658,8 +782,6 @@ def workout_detail(workout_id: int, user: User = Depends(current_user), db: Sess
             payload["avg_hr"] = avg_hr
             payload["min_hr"] = min_hr
             payload["max_hr"] = max_hr
-    payload["end_ts"] = end_ts
-    payload["raw"] = row.raw
     payload["series"] = series
     payload["merge_window_minutes"] = window_minutes
     return payload
@@ -786,8 +908,7 @@ def _comparison_training(db: Session, user_id: int, start_ts: int, end_ts: int, 
     rows = db.scalars(select(Workout).where(Workout.user_id == user_id, Workout.start_ts >= start_ts, Workout.start_ts < end_ts)).all()
     gym_rows = db.scalars(select(GymWorkout).where(GymWorkout.user_id == user_id, GymWorkout.start_ts >= start_ts, GymWorkout.start_ts < end_ts)).all()
     pairs = pair_workouts(rows, gym_rows, window_seconds(merge_minutes))
-    paired_gym_ids = {gym.id for gym in pairs.values()}
-    count = len(rows) + sum(1 for gym in gym_rows if gym.id not in paired_gym_ids)
+    count = len(gym_rows) + sum(1 for row in rows if row.id not in pairs)
     days = {datetime.fromtimestamp(stamp, TZ).date().isoformat() for stamp in (row.start_ts for row in rows)}
     days.update(datetime.fromtimestamp(gym.start_ts, TZ).date().isoformat() for gym in gym_rows)
     return count, days
