@@ -902,23 +902,58 @@ def gym_workout_detail(gym_id: int, user: User = Depends(current_user), db: Sess
     row = db.scalar(select(GymWorkout).where(GymWorkout.user_id == user.id, GymWorkout.id == gym_id))
     if not row:
         raise HTTPException(404, "Тренировка Open Gym не найдена")
-    series = _workout_series(db, user.id, row.start_ts, row.end_ts, _user_tz(user))
-    avg_hr, min_hr, max_hr = hr_summary(series)
-    return {
-        "id": f"gym:{row.id}",
-        "name": row.name,
-        "kind": "opengym",
-        "source": "opengym",
-        "merged": False,
-        "start_ts": row.start_ts,
-        "end_ts": row.end_ts,
-        "duration_s": max(0, row.end_ts - row.start_ts),
-        "avg_hr": avg_hr,
-        "min_hr": min_hr,
-        "max_hr": max_hr,
-        "series": series,
-        "gym": {"id": row.id, "name": row.name, "start_ts": row.start_ts, "end_ts": row.end_ts, "detail": row.detail},
-    }
+    window_minutes = user.merge_window_minutes
+    span = 12 * 3600
+    nearby_workouts = db.scalars(select(Workout).where(
+        Workout.user_id == user.id,
+        Workout.start_ts.between(row.start_ts - span, row.start_ts + span),
+    )).all()
+    nearby_gyms = db.scalars(select(GymWorkout).where(
+        GymWorkout.user_id == user.id,
+        GymWorkout.start_ts.between(row.start_ts - span, row.start_ts + span),
+    )).all()
+    pairs = pair_workouts(nearby_workouts, nearby_gyms, window_seconds(window_minutes))
+    merged_items = sorted(
+        [w for w in nearby_workouts if pairs.get(w.id) and pairs[w.id].id == row.id],
+        key=lambda w: (w.start_ts, w.id),
+    )
+    if merged_items:
+        payload = _workout_payload(merged_items, row)
+        payload["id"] = f"gym:{row.id}"
+        payload["raw"] = _merge_raw(merged_items)
+        payload["mi_workouts"] = [
+            {
+                "id": w.id, "name": w.name, "kind": w.kind,
+                "start_ts": w.start_ts, "end_ts": w.end_ts, "duration_s": _active_duration(w),
+                "calories": w.calories, "distance_m": w.distance_m,
+                "avg_hr": w.avg_hr, "min_hr": w.min_hr, "max_hr": w.max_hr,
+            }
+            for w in merged_items
+        ]
+    else:
+        payload = {
+            "id": f"gym:{row.id}",
+            "name": row.name,
+            "kind": "opengym",
+            "source": "opengym",
+            "merged": False,
+            "start_ts": row.start_ts,
+            "end_ts": row.end_ts,
+            "duration_s": max(0, row.end_ts - row.start_ts),
+            "avg_hr": None,
+            "min_hr": None,
+            "max_hr": None,
+            "gym": {"id": row.id, "name": row.name, "start_ts": row.start_ts, "end_ts": row.end_ts, "detail": row.detail},
+        }
+    series = _workout_series(db, user.id, payload["start_ts"], payload["end_ts"], _user_tz(user))
+    if payload.get("avg_hr") is None:
+        avg_hr, min_hr, max_hr = hr_summary(series)
+        payload["avg_hr"] = avg_hr
+        payload["min_hr"] = min_hr
+        payload["max_hr"] = max_hr
+    payload["series"] = series
+    payload["merge_window_minutes"] = window_minutes
+    return payload
 
 
 def _fernet_optional():
