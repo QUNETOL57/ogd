@@ -343,6 +343,11 @@ def _records(result) -> list:
     return list(getattr(result, "records", None) or []) if result is not None else []
 
 
+# Extended Xiaomi sport types that mifit has no name for yet. Add a code only
+# after checking the matching sport in the Mi Fitness app.
+SPORT_CODES = {9: "pool_swimming", 609: "tennis"}
+
+
 def workout_rows(result) -> list[dict]:
     """Map mifit workout records (plus their raw payloads) onto ``workouts`` rows."""
     if result is None:
@@ -357,7 +362,8 @@ def workout_rows(result) -> list[dict]:
         end = getattr(record, "end_epoch_s", None)
         if end is None:
             end = start + (int(duration) if duration else 0)
-        kind = (getattr(record, "sport", None) or f"sport_{getattr(record, 'source_sport_code', 0) or 0}")[:80]
+        code = getattr(record, "source_sport_code", None)
+        kind = (getattr(record, "sport", None) or SPORT_CODES.get(code) or f"sport_{code or 0}")[:80]
         rows.append({
             "start_ts": start,
             "end_ts": int(end),
@@ -381,5 +387,8 @@ def _number(value):
 
 def workout_key(row: dict) -> str:
     did = row.get("raw", {}).get("did") if isinstance(row.get("raw"), dict) else None
-    identity = f"{row['start_ts']}:{row['kind']}" if not did else f"did:{did}"
+    # The device id is shared by every workout from that device, so it cannot be
+    # the whole identity; without the start time each new workout overwrites the
+    # previous one on the (user_id, source_hash) unique key.
+    identity = f"did:{did}:{row['start_ts']}" if did else f"{row['start_ts']}:{row['kind']}"
     return hashlib.sha256(f"xiaomi:{identity}".encode()).hexdigest()

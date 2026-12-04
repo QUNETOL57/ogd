@@ -102,10 +102,37 @@ class WorkoutRowsTest(unittest.TestCase):
         self.assertEqual(row["raw"], raw)
         self.assertEqual(len(workout_key(row)), 64)
 
-    def test_stable_key_prefers_did(self):
+    def test_names_extended_sport_code(self):
+        result = SimpleNamespace(
+            records=[record(
+                start_epoch_s=1796016333, end_epoch_s=1796019306, duration_s=2972,
+                sport=None, source_sport_code=609, distance_m=None,
+                active_kcal=249, avg_hr_bpm=96, max_hr_bpm=124,
+            )],
+            raw=[{"did": "2100313149", "sport_type": 609}],
+        )
+        self.assertEqual(workout_rows(result)[0]["kind"], "tennis")
+
+    def test_names_pool_swimming_code(self):
+        result = SimpleNamespace(
+            records=[record(
+                start_epoch_s=1796360564, end_epoch_s=1796364063, duration_s=3499,
+                sport=None, source_sport_code=9, distance_m=None,
+                active_kcal=300, avg_hr_bpm=120, max_hr_bpm=150,
+            )],
+            raw=[{"did": "2100313149", "sport_type": 9}],
+        )
+        self.assertEqual(workout_rows(result)[0]["kind"], "pool_swimming")
+
+    def test_key_is_stable_for_the_same_workout(self):
+        first = {"start_ts": 100, "kind": "running", "raw": {"did": "abc"}}
+        second = {"start_ts": 100, "kind": "tennis", "raw": {"did": "abc"}}
+        self.assertEqual(workout_key(first), workout_key(second))
+
+    def test_different_workouts_on_one_device_get_different_keys(self):
         first = {"start_ts": 100, "kind": "running", "raw": {"did": "abc"}}
         second = {"start_ts": 200, "kind": "running", "raw": {"did": "abc"}}
-        self.assertEqual(workout_key(first), workout_key(second))
+        self.assertNotEqual(workout_key(first), workout_key(second))
 
 
 if __name__ == "__main__":

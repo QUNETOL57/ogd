@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#000000">
   <title>openGym dashboard</title>
-  <link rel="stylesheet" href="/styles.css?v=55">
-  <link rel="stylesheet" href="/extras.css?v=55">
+  <link rel="stylesheet" href="/styles.css?v=71">
+  <link rel="stylesheet" href="/extras.css?v=71">
 </head>
 <body>
   <main id="auth" class="auth-wrap" hidden>
@@ -159,8 +159,20 @@
       </section>
 
       <section class="view" id="view-workouts" hidden>
-        <div class="toolbar"><div><h2>История тренировок</h2><p class="muted">Детали тренировок и связанные занятия Open Gym</p></div><select id="workoutPeriod" class="select"><option value="all">Весь период</option><option value="year">Год</option><option value="month">Месяц</option><option value="week">Неделя</option><option value="day">День</option></select></div>
-        <div class="panel"><div id="workoutList" class="workout-list"></div></div>
+        <div class="toolbar"><div><h2>История тренировок</h2><p class="muted">Детали тренировок и связанные занятия Open Gym</p></div><div class="actions wo-toolbar-actions"><button class="filter-chip" id="woDayChip" type="button" hidden></button><button class="btn outline" id="woFiltersToggle" type="button" aria-expanded="false">Фильтры<span class="filter-count" id="woFiltersCount" hidden>0</span></button></div></div>
+        <div class="panel filter-panel" id="woFilterPanel" hidden>
+          <div class="filter-row">
+            <div class="filter-group"><span class="filter-label">Период</span><div class="multi-select" id="woPeriodSelect"><button class="multi-select-toggle" id="woPeriodToggle" type="button" aria-expanded="false" aria-haspopup="listbox"><span id="woPeriodSummary">Год</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="multi-select-menu" id="woPeriodMenu" hidden><div class="multi-select-options" id="woPeriodOptions"></div></div></div></div>
+            <div class="filter-group filter-grow"><span class="filter-label">Вид спорта</span><div class="multi-select" id="woSportSelect"><button class="multi-select-toggle" id="woSportToggle" type="button" aria-expanded="false" aria-haspopup="listbox"><span id="woSportSummary">Все виды спорта</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="multi-select-menu" id="woSportMenu" hidden><input id="woSportSearch" type="search" placeholder="Поиск вида спорта" autocomplete="off"><div class="multi-select-options" id="woSportOptions"></div></div></div></div>
+            <div class="filter-group"><span class="filter-label">Система</span><div class="system-tags" id="woSystemFilters"></div></div>
+            <button class="text-btn" id="woFiltersReset" type="button">Сбросить</button>
+          </div>
+        </div>
+        <div class="panel" id="woHeatPanel">
+          <div class="panel-head"><div><h3>Активность по дням</h3><p class="muted" id="woHeatSub">Нажмите на день, чтобы отфильтровать тренировки</p></div></div>
+          <div class="heatmap-wrap wo-heatmap-wrap"><canvas id="workoutHeatmapChart" style="height:126px"></canvas></div>
+        </div>
+        <div class="panel"><div class="panel-head"><div><h3>Тренировки</h3><p class="muted" id="woListSub">—</p></div></div><div id="workoutList" class="workout-list"></div></div>
       </section>
 
       <section class="view" id="view-workout" hidden>
@@ -234,6 +246,6 @@
   <dialog id="importDialog" class="dialog"><form id="importForm"><button class="dialog-close" type="button" data-close>×</button><div class="eyebrow">ИМПОРТ ДАННЫХ</div><h2>Архив данных</h2><p class="muted">Выберите ZIP и введите пароль архива. Файл не распаковывается в общую папку.</p><label>ZIP-файл<input name="file" type="file" accept=".zip,application/zip" required></label><label>Пароль архива<input name="password" type="password" autocomplete="off" required></label><div class="dialog-actions"><button class="btn outline" type="button" data-close>Отмена</button><button class="btn primary" type="submit">Импортировать</button></div><p class="error" id="importError"></p></form></dialog>
   <div id="tip" class="tip"></div>
   <div id="toast" class="toast" role="status"></div>
-  <script src="/app.js?v=55" defer></script>
+  <script src="/app.js?v=71" defer></script>
 </body>
 </html>
