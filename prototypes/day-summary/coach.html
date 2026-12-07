@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Сводка дня · прототип C «Тренер»</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  .verdict { display: grid; grid-template-columns: minmax(0, 1fr) 322px; gap: 30px; padding: 26px 28px; background: linear-gradient(130deg, rgba(247,79,158,.075), transparent 46%), var(--card); }
+  .verdict-main { min-width: 0; }
+  .verdict h2 { margin: 7px 0 8px; font-size: 27px; line-height: 1.2; letter-spacing: -.035em; max-width: 680px; }
+  .verdict-main > p { max-width: 660px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+  .verdict-points { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 15px; }
+  .vpoint { display: flex; align-items: baseline; gap: 6px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 9px; background: #0b0b0b; font-size: 11px; color: var(--muted); }
+  .vpoint b { color: var(--fg); font-size: 14px; font-weight: 680; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .vpoint.warn b { color: #ffb64d; }
+  .vpoint.good b { color: #58e2cf; }
+  .verdict-note { display: flex; gap: 8px; margin-top: 16px; padding: 10px 12px; border-radius: 9px; background: rgba(254,154,0,.06); border: 1px solid rgba(254,154,0,.16); color: #e8bf83; font-size: 11.5px; line-height: 1.5; }
+  .verdict-note b { color: #ffd8a1; font-weight: 650; }
+  .verdict-score { display: grid; align-content: center; gap: 13px; padding-left: 28px; border-left: 1px solid var(--line); }
+  .score-line { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+  .score-line span { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+  .score-line b { color: var(--fg); font-size: 55px; font-weight: 720; line-height: .86; letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+  .score-line b small { color: var(--muted); font-size: 13px; font-weight: 500; letter-spacing: 0; }
+  .dim { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; font-size: 10.5px; color: var(--muted); }
+  .dim b { color: var(--body); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .dim .mini-track { grid-column: 1 / -1; height: 5px; }
+  .score-verdict { display: flex; align-items: center; gap: 7px; padding-top: 11px; border-top: 1px solid var(--line); color: #58e2cf; font-size: 11px; font-weight: 650; }
+  .score-verdict i { width: 7px; height: 7px; border-radius: 50%; background: #58e2cf; box-shadow: 0 0 10px #58e2cf; }
+
+  .kpi-strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 0; overflow: hidden; }
+  .kpi-cell { display: grid; gap: 3px; padding: 15px 16px; border-right: 1px solid var(--line); min-width: 0; }
+  .kpi-cell:last-child { border-right: 0; }
+  .kpi-label { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 10px; font-weight: 600; white-space: nowrap; }
+  .kpi-label svg { width: 12px; height: 12px; opacity: .8; }
+  .kpi-value { color: var(--fg); font-size: 22px; font-weight: 690; line-height: 1.1; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+  .kpi-value small { color: var(--muted); font-size: 9.5px; font-weight: 500; letter-spacing: 0; margin-left: 2px; }
+  .kpi-sub { display: flex; align-items: center; justify-content: space-between; gap: 4px; color: var(--faint); font-size: 9px; white-space: nowrap; }
+  .kpi-cell .spark { width: 100%; max-width: 100px; height: 24px; margin-top: 2px; }
+
+  .c-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .c-grid .wide { grid-column: 1 / -1; }
+  .chart-legend { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 10px; color: var(--muted); }
+  .chart-legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .chart-legend i { width: 8px; height: 8px; border-radius: 2px; }
+  .chart-legend .line { width: 12px; height: 2px; border-radius: 9px; }
+  .chart-note { margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--line); color: var(--muted); font-size: 10.5px; line-height: 1.55; }
+  .chart-note b { color: var(--body); font-weight: 650; }
+
+  .table-wrap { overflow-x: auto; margin: 0 -4px; padding: 0 4px 2px; scrollbar-width: thin; scrollbar-color: #333 #0b0b0b; }
+  .prog-table { min-width: 740px; display: grid; }
+  .prog-row { display: grid; grid-template-columns: minmax(120px, 1.25fr) .75fr .8fr .8fr .7fr 96px 104px; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .prog-head { padding: 0 0 8px; border-top: 0; color: var(--faint); font-size: 9px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+  .prog-row .name { color: var(--body); font-size: 12px; font-weight: 550; }
+  .prog-row .cell { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .prog-row .cell b { color: var(--fg); font-weight: 650; }
+  .prog-row .delta { font-size: 10.5px; }
+  .prog-row .spark { width: 92px; height: 25px; }
+  .prog-row .status { justify-self: start; }
+  .prog-row .status .badge { font-size: 9px; padding: 2px 7px; }
+
+  .wo-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .wo-col { display: grid; gap: 13px; align-content: start; padding: 0 20px; min-width: 0; }
+  .wo-col:first-child { padding-left: 0; border-right: 1px solid var(--line); }
+  .wo-col:last-child { padding-right: 0; }
+  .wo-col-head { display: flex; align-items: center; gap: 10px; }
+  .wo-col-head h4 { color: var(--fg); font-size: 15px; font-weight: 650; letter-spacing: -.015em; }
+  .wo-col-head p { color: var(--muted); font-size: 10.5px; margin-top: 1px; }
+  .wo-col-head .wo-open { margin-left: auto; color: var(--pink); font-size: 10.5px; font-weight: 650; white-space: nowrap; }
+  .wo-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 12px; }
+  .wo-kpi { display: grid; gap: 1px; }
+  .wo-kpi span { color: var(--muted); font-size: 9px; }
+  .wo-kpi b { color: var(--fg); font-size: 14px; font-weight: 660; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .wo-kpi b small { color: var(--muted); font-size: 9px; font-weight: 500; letter-spacing: 0; }
+  .wo-zones { display: grid; gap: 5px; }
+  .wo-zones-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 9.5px; }
+  .wo-zones-top b { color: var(--body); font-weight: 600; }
+  .split-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .split-chip { display: inline-flex; align-items: baseline; gap: 4px; padding: 4px 7px; border-radius: 6px; background: #141414; color: var(--muted); font-size: 9px; }
+  .split-chip b { color: var(--body); font-size: 10px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .split-chip.hot b { color: #ff9a7a; }
+  .ex-table { display: grid; }
+  .ex-table div { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 9px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--line); font-size: 10.5px; }
+  .ex-table div:first-child { border-top: 0; }
+  .ex-table span { color: var(--body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ex-table small { color: var(--faint); font-size: 9.5px; white-space: nowrap; }
+  .ex-table b { color: var(--muted); font-size: 9.5px; font-weight: 600; white-space: nowrap; }
+  .wo-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 15px; padding-top: 13px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+  .wo-foot p { color: var(--muted); font-size: 10.5px; line-height: 1.5; }
+  .wo-foot b { color: var(--body); font-weight: 650; }
+  .next-workout { display: flex; align-items: center; gap: 7px; color: #9fe9de; font-size: 10.5px; }
+
+  @media (max-width: 1100px) {
+    .verdict { grid-template-columns: 1fr 270px; gap: 22px; }
+    .score-line b { font-size: 46px; }
+    .kpi-strip { grid-template-columns: repeat(3, 1fr); }
+    .kpi-cell:nth-child(3n) { border-right: 0; }
+    .kpi-cell:nth-child(-n+3) { border-bottom: 1px solid var(--line); }
+  }
+  @media (max-width: 880px) {
+    .verdict { grid-template-columns: 1fr; gap: 18px; }
+    .verdict-score { padding: 18px 0 0; border-left: 0; border-top: 1px solid var(--line); }
+    .c-grid { grid-template-columns: 1fr; }
+    .c-grid .wide { grid-column: auto; }
+    .wo-compare { grid-template-columns: 1fr; }
+    .wo-col { padding: 0; }
+    .wo-col:first-child { padding-bottom: 16px; border-right: 0; border-bottom: 1px solid var(--line); }
+  }
+  @media (max-width: 640px) {
+    .verdict { padding: 18px 16px; }
+    .verdict h2 { font-size: 21px; }
+    .verdict-points { gap: 6px; }
+    .vpoint { padding: 6px 8px; }
+    .vpoint b { font-size: 13px; }
+    .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+    .kpi-cell:nth-child(3n) { border-right: 1px solid var(--line); }
+    .kpi-cell:nth-child(2n) { border-right: 0; }
+    .kpi-cell:nth-child(-n+4) { border-bottom: 1px solid var(--line); }
+    .table-wrap { overflow: visible; }
+    .prog-table { min-width: 0; }
+    .prog-head { display: none; }
+    .prog-row { grid-template-columns: 1fr auto; gap: 4px 10px; padding: 11px 0; }
+    .prog-row .name { grid-column: 1; grid-row: 1; }
+    .prog-row .cell:nth-child(2) { grid-column: 2; grid-row: 1; text-align: right; }
+    .prog-row .cell:nth-child(2)::before { content: "сегодня "; color: var(--faint); font-size: 9px; }
+    .prog-row .cell:nth-child(3), .prog-row .cell:nth-child(4), .prog-row > span:nth-child(6) { display: none; }
+    .prog-row > .delta { grid-column: 1; grid-row: 2; }
+    .prog-row .status { grid-column: 2; grid-row: 2; justify-self: end; }
+    .c-grid { gap: 10px; }
+    .wo-kpis { grid-template-columns: repeat(2, 1fr); }
+    .wo-foot { align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+<div id="nav"></div>
+<main class="wrap">
+  <header class="page-head">
+    <div>
+      <span class="eyebrow">Сводка дня · прототип C</span>
+      <h1 id="dateTitle">Понедельник, 7 декабря</h1>
+      <p class="muted">Аналитический разбор: почему день получился таким, что изменилось за 14 дней и как это скажется на следующей тренировке.</p>
+    </div>
+    <div class="day-nav" aria-label="Выбор дня">
+      <button type="button" aria-label="Предыдущий день">‹</button>
+      <span class="date-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>7 дек 2026</span>
+      <button type="button" aria-label="Следующий день">›</button>
+    </div>
+  </header>
+
+  <section class="card verdict" id="verdict"></section>
+  <section class="card kpi-strip" id="kpis"></section>
+
+  <div class="c-grid">
+    <section class="card wide">
+      <div class="card-head">
+        <div>
+          <h3>Шаги: 14 дней</h3>
+          <p>Столбцы к цели, линия — среднее предыдущей недели</p>
+        </div>
+        <div class="chart-legend">
+          <span><i style="background:var(--steps)"></i>цель</span>
+          <span><i style="background:#3a3a3a"></i>ниже цели</span>
+          <span><i class="line" style="background:var(--pink)"></i>среднее пред. недели</span>
+        </div>
+      </div>
+      <div class="chart-host" id="stepsChart"></div>
+      <p class="chart-note" id="stepsNote"></p>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h3>Пульс за день</h3>
+          <p>Пики и восстановление</p>
+        </div>
+        <span class="badge" id="hrBadge">—</span>
+      </div>
+      <div class="chart-host" id="hrChart"></div>
+      <div class="wo-zones" style="margin-top:12px">
+        <div class="wo-zones-top"><span>Зоны за тренировки</span><b id="zoneTotal"></b></div>
+        <div class="zone-bar" id="hrZones"></div>
+        <div class="zone-legend" id="hrZoneLegend"></div>
+      </div>
+      <p class="chart-note" id="hrNote"></p>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h3>Сон: 14 ночей</h3>
+          <p>Фазы и цель 7 ч 30 м</p>
+        </div>
+        <div class="chart-legend">
+          <span><i style="background:var(--purple)"></i>глубокий</span>
+          <span><i style="background:var(--lime)"></i>REM</span>
+          <span><i style="background:var(--pink)"></i>лёгкий</span>
+        </div>
+      </div>
+      <div class="chart-host" id="sleepChart"></div>
+      <p class="chart-note" id="sleepNote"></p>
+    </section>
+
+    <section class="card wide">
+      <div class="card-head">
+        <div>
+          <h3>Прогрессия показателей</h3>
+          <p>Неделя против предыдущей и тренд за 7 дней</p>
+        </div>
+        <span class="badge good">5 из 6 в норме</span>
+      </div>
+      <div class="table-wrap">
+        <div class="prog-table" id="progTable"></div>
+      </div>
+    </section>
+
+    <section class="card wide">
+      <div class="card-head">
+        <div>
+          <h3>Тренировки за день</h3>
+          <p id="woCaption">—</p>
+        </div>
+        <span class="badge pink">Open Gym + Mi Fitness</span>
+      </div>
+      <div class="wo-compare" id="woCompare"></div>
+      <div class="wo-foot" id="woFoot"></div>
+    </section>
+  </div>
+</main>
+<footer class="proto-footer">Прототип C · данные демонстрационные, поля повторяют <b>/api/dashboard</b> и <b>/api/workouts</b>.</footer>
+
+<script src="mock.js"></script>
+<script>
+init();
+
+function init() {
+  document.getElementById('nav').innerHTML = protoNav('coach');
+  document.getElementById('dateTitle').textContent = `${weekdayLong(TODAY)[0].toUpperCase()}${weekdayLong(TODAY).slice(1)}, ${dateLong(TODAY)}`;
+  renderVerdict();
+  renderKpis();
+  renderProgression();
+  renderWorkouts();
+  renderCharts();
+  window.addEventListener('resize', debounce(renderCharts, 120));
+}
+function debounce(fn, wait) { let t; return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), wait); }; }
+
+function renderVerdict() {
+  document.getElementById('verdict').innerHTML = `
+    <div class="verdict-main">
+      <span class="eyebrow">Разбор дня · ${weekdayShort(TODAY)}, ${shortDate(TODAY)}</span>
+      <h2>Сильный день. Не хватило только шагов.</h2>
+      <p>Сон 7 ч 12 м — 96% цели, пульс покоя на 1 удар ниже недельного среднего. Активность 42 мин при цели 30, но шаги — 84% цели. Вечерняя силовая добавила нагрузку: следующая интенсивная тренировка лучше не раньше среды.</p>
+      <div class="verdict-points">
+        <span class="vpoint good"><b>96%</b>сон к цели</span>
+        <span class="vpoint good"><b>+12</b>мин активности к цели</span>
+        <span class="vpoint warn"><b>84%</b>шаги к цели</span>
+        <span class="vpoint"><b>142 TL</b>нагрузка бега</span>
+      </div>
+      <div class="verdict-note"><span>●</span><div><b>Рекомендация:</b> завтра — лёгкая активность 30–40 мин, пульс 120–135. Силовую на верх тела повторить в четверг.</div></div>
+    </div>
+    <div class="verdict-score">
+      <div class="score-line"><span>Индекс дня</span><b>${READY.score}<small>/100</small></b></div>
+      ${[['Сон', READY.sleepScore, C.sleep], ['Восстановление', READY.recovery, C.green], ['Баланс нагрузки', READY.loadScore, C.amber]].map(([l, v, c]) => `<div class="dim"><span>${l}</span><b>${v}%</b><span class="mini-track"><i style="width:${v}%;background:${c}"></i></span></div>`).join('')}
+      <div class="score-verdict"><i></i>В форме · можно тренироваться</div>
+    </div>`;
+}
+
+function renderKpis() {
+  const base = DAILY.slice(-8, -1);
+  const items = [
+    {label: 'Шаги', icon: 'steps', value: fmt(today.steps), sub: `${Math.round(today.steps / GOALS.steps * 100)}% цели`, delta: (today.steps - avgKey(base, 'steps')) / avgKey(base, 'steps') * 100, unit: '%', color: C.steps, key: 'steps'},
+    {label: 'Калории', icon: 'flame', value: `${fmt(today.calories)}<small> ккал</small>`, sub: `${Math.round(today.calories / GOALS.calories * 100)}% цели`, delta: (today.calories - avgKey(base, 'calories')) / avgKey(base, 'calories') * 100, unit: '%', color: C.calories, key: 'calories'},
+    {label: 'Активность', icon: 'intensity', value: `${today.intensity}<small> мин</small>`, sub: `цель ${GOALS.intensity_minutes} мин`, delta: today.intensity - GOALS.intensity_minutes, unit: ' мин', color: C.intensity, key: 'intensity'},
+    {label: 'Сон', icon: 'sleep', value: fmtMin(today.sleep_min).replace(' ч ', '<small> ч </small>').replace(' м', '<small> м</small>'), sub: `${Math.round(today.sleep_min / GOALS.sleep_minutes * 100)}% цели`, delta: today.sleep_min - avgKey(base, 'sleep_min'), unit: ' мин', color: C.sleep, key: 'sleep_min'},
+    {label: 'Пульс покоя', icon: 'heart', value: `${today.rhr}<small> уд/мин</small>`, sub: `7 дней ${Math.round(avgKey(base, 'rhr'))}`, delta: today.rhr - Math.round(avgKey(base, 'rhr')), unit: '', lower: true, color: C.rhr, key: 'rhr'},
+    {label: 'Вес', icon: 'calendar', value: `${today.weight.toFixed(1)}<small> кг</small>`, sub: '7 дней −0,5 кг', delta: today.weight - prevWeek.at(-1).weight, unit: ' кг', digits: 1, lower: true, color: '#777', key: 'weight'},
+  ];
+  document.getElementById('kpis').innerHTML = items.map(k => `<div class="kpi-cell">
+    <span class="kpi-label">${icon(k.icon)}${k.label}</span>
+    <span class="kpi-value">${k.value}</span>
+    <span class="kpi-sub"><span>${k.sub}</span>${deltaChip(k.delta, {digits: k.digits || 0, unit: k.unit, lower: k.lower})}</span>
+    ${sparkline(week.map(d => d[k.key]), {color: k.color, w: 96, h: 24, goal: k.key === 'steps' ? GOALS.steps : undefined})}
+  </div>`).join('');
+}
+
+function renderProgression() {
+  const weekAvg = key => avgKey(week, key), prevAvg = key => avgKey(prevWeek, key);
+  const rows = [
+    {name: 'Шаги, среднее', fmt: (v) => fmt(Math.round(v)), today: today.steps, a: weekAvg('steps'), b: prevAvg('steps'), delta: deltaPct(weekAvg('steps'), prevAvg('steps')), unit: '%', key: 'steps', color: C.steps, status: ['в цели', 'good'], digits: 0},
+    {name: 'Сон, среднее', fmt: fmtMin, today: today.sleep_min, a: weekAvg('sleep_min'), b: prevAvg('sleep_min'), delta: weekAvg('sleep_min') - prevAvg('sleep_min'), unit: ' мин', key: 'sleep_min', color: C.sleep, status: ['в цели', 'good'], digits: 0},
+    {name: 'Пульс покоя', fmt: (v) => `${Math.round(v)}`, today: today.rhr, a: weekAvg('rhr'), b: prevAvg('rhr'), delta: weekAvg('rhr') - prevAvg('rhr'), unit: '', key: 'rhr', color: C.rhr, lower: true, status: ['лучше', 'good'], digits: 1},
+    {name: 'Активность, среднее', fmt: (v) => `${Math.round(v)} мин`, today: today.intensity, a: weekAvg('intensity'), b: prevAvg('intensity'), delta: deltaPct(weekAvg('intensity'), prevAvg('intensity')), unit: '%', key: 'intensity', color: C.intensity, status: ['в цели', 'good'], digits: 0},
+    {name: 'Калории, среднее', fmt: (v) => fmt(Math.round(v)), today: today.calories, a: weekAvg('calories'), b: prevAvg('calories'), delta: deltaPct(weekAvg('calories'), prevAvg('calories')), unit: '%', key: 'calories', color: C.calories, status: ['растёт', 'good'], digits: 0},
+    {name: 'Нагрузка, день', fmt: (v) => `${fmt(Math.round(v))} TL`, today: WORKOUT_TOTAL.load, a: WEEK_STATS.load / 7, b: WEEK_STATS.loadPrev / 7, delta: deltaPct(WEEK_STATS.load, WEEK_STATS.loadPrev), unit: '%', key: null, color: C.accent, status: ['растёт', 'warn'], digits: 0},
+  ];
+  document.getElementById('progTable').innerHTML = `
+    <div class="prog-row prog-head"><span>Показатель</span><span>Сегодня</span><span>Среднее 7 дн.</span><span>Пред. 7 дн.</span><span>Δ недели</span><span>Тренд</span><span>Статус</span></div>
+    ${rows.map(r => `<div class="prog-row">
+      <span class="name">${r.name}</span>
+      <span class="cell"><b>${r.fmt(r.today)}</b></span>
+      <span class="cell">${r.fmt(r.a)}</span>
+      <span class="cell">${r.fmt(r.b)}</span>
+      ${deltaChip(r.delta, {digits: r.digits, unit: r.unit, lower: r.lower})}
+      <span>${r.key ? sparkline(week.map(d => d[r.key]), {color: r.color, w: 92, h: 25}) : sparkline([512, 556, 601, 587, 612], {color: r.color, w: 92, h: 25})}</span>
+      <span class="status">${badge(r.status[0], r.status[1])}</span>
+    </div>`).join('')}`;
+}
+
+function renderWorkouts() {
+  const run = WORKOUTS[0], gym = WORKOUTS[1];
+  document.getElementById('woCaption').textContent = `${WORKOUT_TOTAL.count} занятия · ${WORKOUT_TOTAL.minutes} мин · ${fmt(WORKOUT_TOTAL.calories)} ккал · ${WORKOUT_TOTAL.distance / 1000} км · нагрузка ${WORKOUT_TOTAL.load} TL`;
+  document.getElementById('woCompare').innerHTML = `
+    <div class="wo-col">
+      <div class="wo-col-head"><span class="wo-icon">${icon(run.kind)}</span><div><h4>${esc(run.name)}</h4><p>${run.start}–${run.end} · ${run.duration_min} мин · бег</p></div><a class="wo-open" href="#">Открыть →</a></div>
+      <div class="wo-kpis">
+        <div class="wo-kpi"><span>Дистанция</span><b>6,42<small> км</small></b></div>
+        <div class="wo-kpi"><span>Темп</span><b>${run.pace}<small> /км</small></b></div>
+        <div class="wo-kpi"><span>Средний пульс</span><b>${run.avg_hr}<small> уд/мин</small></b></div>
+        <div class="wo-kpi"><span>Максимум</span><b>${run.max_hr}<small> уд/мин</small></b></div>
+        <div class="wo-kpi"><span>Калории</span><b>${run.calories}<small> ккал</small></b></div>
+        <div class="wo-kpi"><span>Нагрузка</span><b>${run.load}<small> TL</small></b></div>
+      </div>
+      <div class="wo-zones"><div class="wo-zones-top"><span>Пульсовые зоны</span><b>${run.zones.reduce((a, b) => a + b, 0)} мин</b></div>${zoneBar(run.zones)}</div>
+      <div class="split-chips">${run.splits.map(s => `<span class="split-chip"><b>${s.km}</b> км · ${s.time} · ${s.hr}</span>`).join('')}</div>
+      <p class="chart-note" style="margin-top:0;padding-top:9px">Сплиты ровные: 5:51–6:02. Пульс держался в аэробной зоне, анаэробная — только на финише.</p>
+    </div>
+    <div class="wo-col">
+      <div class="wo-col-head"><span class="wo-icon">${icon(gym.kind)}</span><div><h4>${esc(gym.name)}</h4><p>${gym.start}–${gym.end} · ${gym.duration_min} мин · силовая</p></div><a class="wo-open" href="#">Открыть →</a></div>
+      <div class="wo-kpis">
+        <div class="wo-kpi"><span>Объём</span><b>${fmt(gym.volume_kg)}<small> кг</small></b></div>
+        <div class="wo-kpi"><span>Упражнений</span><b>${gym.exercises_count}</b></div>
+        <div class="wo-kpi"><span>Средний пульс</span><b>${gym.avg_hr}<small> уд/мин</small></b></div>
+        <div class="wo-kpi"><span>Максимум</span><b>${gym.max_hr}<small> уд/мин</small></b></div>
+        <div class="wo-kpi"><span>Калории</span><b>${gym.calories}<small> ккал</small></b></div>
+        <div class="wo-kpi"><span>Нагрузка</span><b>${gym.load}<small> TL</small></b></div>
+      </div>
+      <div class="wo-zones"><div class="wo-zones-top"><span>Пульсовые зоны</span><b>${gym.zones.reduce((a, b) => a + b, 0)} мин</b></div>${zoneBar(gym.zones)}</div>
+      <div class="ex-table">${gym.exercises.map(e => `<div><span>${esc(e.name)}</span><small>${e.sets}× ${e.reps}</small><b>${esc(e.weight)}</b></div>`).join('')}</div>
+      <p class="chart-note" style="margin-top:0;padding-top:9px">Объём <b>+8%</b> к прошлой неделе. ${gym.exercises.length} из ${gym.exercises_count} упражнений раскрыты.</p>
+    </div>`;
+  document.getElementById('woFoot').innerHTML = `<p><b>Коротко:</b> 2 тренировки, 86 мин, 748 ккал, 6,42 км бега и 5 240 кг объёма. Основная нагрузка — аэробная, восстановление ~21 ч.</p><span class="next-workout">● Следующая — лёгкое кардио, вт</span>`;
+}
+
+function renderCharts() {
+  const days = DAILY.map((d, i) => ({
+    label: (i === DAILY.length - 1 || (i % 2 === 0 && i !== DAILY.length - 2)) ? String(Number(d.date.slice(8))) : '', value: d.steps, prev: i >= 7 ? null : undefined, today: d.date === TODAY,
+    color: d.date === TODAY ? C.accent : d.steps >= GOALS.steps ? C.steps : '#3a3a3a',
+    tip: `<b>${shortDate(d.date)}</b>\nШаги: ${fmt(d.steps)}${d.steps >= GOALS.steps ? ' ✓' : ''}\nЦель: ${fmt(GOALS.steps)}`,
+  }));
+  barsChart(document.getElementById('stepsChart'), {
+    data: days, goal: GOALS.steps, goalLabel: '10к', avg: avgKey(prevWeek, 'steps'), height: 205,
+    yFmt: v => `${Math.round(v / 1000)}к`, labelEvery: true,
+  });
+  const curAvg = Math.round(avgKey(week, 'steps')), prevAvg = Math.round(avgKey(prevWeek, 'steps'));
+  document.getElementById('stepsNote').innerHTML = `Среднее за неделю — <b>${fmt(curAvg)}</b> шагов, ${signed(Math.round(deltaPct(curAvg, prevAvg)), 0, '%')} к предыдущей. Лучший день — <b>${weekdayLong(WEEK_STATS.bestDay.date)}</b>: ${fmt(WEEK_STATS.bestDay.steps)}.`;
+
+  const peak = HR.reduce((a, b) => b.y > a.y ? b : a);
+  lineChart(document.getElementById('hrChart'), {
+    data: HR, height: 196, color: C.hr, yMin: 40, yMax: 180, yStep: 20, avg: HR_STATS.avg,
+    markers: [
+      {x0: WORKOUTS[0].start_min, x1: WORKOUTS[0].end_min, label: 'бег', color: C.steps},
+      {x0: WORKOUTS[1].start_min, x1: WORKOUTS[1].end_min, label: 'зал', color: C.accent},
+    ],
+    xTicks: [0, 360, 720, 1080, 1440].map(m => ({x: m, label: m === 1440 ? '24' : timeOfMin(m).slice(0, 5)})),
+  });
+  document.getElementById('hrBadge').textContent = `ср. ${HR_STATS.avg} · макс. ${HR_STATS.max}`;
+  const zoneTotal = WORKOUT_TOTAL.zones.reduce((a, b) => a + b, 0);
+  document.getElementById('zoneTotal').textContent = `${zoneTotal} мин`;
+  document.getElementById('hrZones').innerHTML = WORKOUT_TOTAL.zones.map((m, i) => m ? `<i style="width:${m / zoneTotal * 100}%;background:${C.zones[i]}"></i>` : '').join('');
+  document.getElementById('hrZoneLegend').innerHTML = zoneLegend(WORKOUT_TOTAL.zones);
+  document.getElementById('hrNote').innerHTML = `Пик <b>${peak.y} уд/мин</b> в ${timeOfMin(peak.x)}. После бега пульс вернулся к 72 уд/мин за 12 мин — восстановление хорошее.`;
+
+  stackedBars(document.getElementById('sleepChart'), {
+    data: DAILY.map((d, i) => ({
+      label: (i === DAILY.length - 1 || (i % 2 === 0 && i !== DAILY.length - 2)) ? String(Number(d.date.slice(8))) : '', today: i === DAILY.length - 1,
+      parts: [d.sleep_deep, d.sleep_rem, d.sleep_light], total: d.sleep_min,
+      tip: `<b>${shortDate(d.date)}</b>\nВсего: ${fmtMin(d.sleep_min)}\nГлубокий: ${fmtMin(d.sleep_deep)}\nREM: ${fmtMin(d.sleep_rem)}\nЛёгкий: ${fmtMin(d.sleep_light)}`,
+    })),
+    colors: [C.deep, C.rem, C.light], goal: GOALS.sleep_minutes, goalLabel: '7:30', max: 560, height: 190,
+    yFmt: v => `${Math.round(v / 60)}ч`,
+  });
+  document.getElementById('sleepNote').innerHTML = `Средний сон <b>${fmtMin(WEEK_STATS.sleepAvg)}</b>, ${signed(WEEK_STATS.sleepAvg - WEEK_STATS.sleepAvgPrev, 0, ' мин')} к прошлой неделе. Баланс — <b>+${fmtMin(Math.abs(WEEK_STATS.sleepDebt))}</b>.`;
+}
+</script>
+</body>
+</html>
