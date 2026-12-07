@@ -56,6 +56,9 @@ class User(BaseModelDB):
     goal_calories = mapped_column(Integer, default=500, server_default="500", nullable=False)
     goal_sleep_minutes = mapped_column(Integer, default=480, server_default="480", nullable=False)
     goal_intensity_minutes = mapped_column(Integer, default=30, server_default="30", nullable=False)
+    goal_weekly_steps = mapped_column(Integer, default=70000, server_default="70000", nullable=False)
+    goal_weekly_intensity_minutes = mapped_column(Integer, default=210, server_default="210", nullable=False)
+    goal_weekly_workouts = mapped_column(Integer, default=4, server_default="4", nullable=False)
     created_at = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -252,6 +255,9 @@ class GoalsChoice(BaseModel):
     calories: int = Field(ge=0, le=20000)
     sleep_minutes: int = Field(ge=0, le=1440)
     intensity_minutes: int = Field(ge=0, le=1440)
+    weekly_steps: int | None = Field(default=None, ge=0, le=700000)
+    weekly_intensity_minutes: int | None = Field(default=None, ge=0, le=10080)
+    weekly_workouts: int | None = Field(default=None, ge=0, le=50)
 
 
 class GymInput(BaseModel):
@@ -276,6 +282,9 @@ def startup():
         conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS goal_calories INTEGER NOT NULL DEFAULT 500"))
         conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS goal_sleep_minutes INTEGER NOT NULL DEFAULT 480"))
         conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS goal_intensity_minutes INTEGER NOT NULL DEFAULT 30"))
+        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS goal_weekly_steps INTEGER NOT NULL DEFAULT 70000"))
+        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS goal_weekly_intensity_minutes INTEGER NOT NULL DEFAULT 210"))
+        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS goal_weekly_workouts INTEGER NOT NULL DEFAULT 4"))
         conn.execute(text("ALTER TABLE metrics ADD COLUMN IF NOT EXISTS source VARCHAR(16) NOT NULL DEFAULT 'import'"))
         conn.execute(text("ALTER TABLE workouts ADD COLUMN IF NOT EXISTS source VARCHAR(16) NOT NULL DEFAULT 'import'"))
         conn.execute(text("ALTER TABLE imports DROP CONSTRAINT IF EXISTS imports_user_id_digest_key"))
@@ -395,6 +404,9 @@ def _goals(user):
         "calories": user.goal_calories,
         "sleep_minutes": user.goal_sleep_minutes,
         "intensity_minutes": user.goal_intensity_minutes,
+        "weekly_steps": user.goal_weekly_steps,
+        "weekly_intensity_minutes": user.goal_weekly_intensity_minutes,
+        "weekly_workouts": user.goal_weekly_workouts,
     }
 
 
@@ -468,6 +480,12 @@ def set_goals(body: GoalsChoice, user: User = Depends(current_user), db: Session
     user.goal_calories = body.calories
     user.goal_sleep_minutes = body.sleep_minutes
     user.goal_intensity_minutes = body.intensity_minutes
+    if body.weekly_steps is not None:
+        user.goal_weekly_steps = body.weekly_steps
+    if body.weekly_intensity_minutes is not None:
+        user.goal_weekly_intensity_minutes = body.weekly_intensity_minutes
+    if body.weekly_workouts is not None:
+        user.goal_weekly_workouts = body.weekly_workouts
     db.commit()
     return {"goals": _goals(user)}
 

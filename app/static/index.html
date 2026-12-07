@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#000000">
   <title>openGym dashboard</title>
-  <link rel="stylesheet" href="/styles.css?v=71">
-  <link rel="stylesheet" href="/extras.css?v=71">
+  <link rel="stylesheet" href="/styles.css?v=74">
+  <link rel="stylesheet" href="/extras.css?v=74">
 </head>
 <body>
   <main id="auth" class="auth-wrap" hidden>
@@ -57,19 +57,89 @@
 
       <section class="view" id="view-dashboard">
         <div class="toolbar daily-toolbar"><div><h2>Сводка дня</h2><p class="muted" id="dailyCaption">—</p></div><div class="day-nav"><button class="btn outline" id="dayPrev" type="button" aria-label="Предыдущий день">‹</button><input id="dayPicker" type="date" aria-label="Выбрать дату"><button class="btn outline" id="dayNext" type="button" aria-label="Следующий день">›</button></div></div>
-        <div class="daily-snapshot" id="dailySnapshot"></div>
-        <div class="grid-2">
-          <div class="panel">
-            <div class="panel-head"><div><h3>Сон за день</h3><p class="muted" id="dashSleepCaption">—</p></div></div>
-            <div class="sleep-day" id="dashSleepDay"></div>
-          </div>
-          <div class="panel">
-            <div class="panel-head"><div><h3>Пульс за день</h3><p class="muted">Пульс в течение выбранного дня</p></div></div>
-            <div class="chart-box short"><canvas id="dashHrChart"></canvas></div>
-          </div>
+        <div class="bento-grid">
+          <article class="panel bento-readiness" id="bentoReadiness"></article>
+          <div class="panel bento-stat" id="bentoStatSteps"></div>
+          <div class="panel bento-stat" id="bentoStatCalories"></div>
+          <div class="panel bento-stat" id="bentoStatSleep"></div>
+          <div class="panel bento-stat" id="bentoStatRhr"></div>
+
+          <article class="panel bento-hr">
+            <div class="panel-head bento-card-head">
+              <div><h3>Пульс за день</h3><p class="muted">Средний, пик и время в зонах — с отметками тренировок</p></div>
+              <span class="bento-badge" id="bentoHrBadge">—</span>
+            </div>
+            <div class="bento-hr-stats" id="bentoHrStats"></div>
+            <div class="bento-chart-host" id="bentoHrChart"></div>
+            <div class="bento-hr-foot">
+              <div class="bento-hr-legend"><span><i style="background:rgba(139,230,63,.45)"></i>бег</span><span><i style="background:rgba(247,79,158,.45)"></i>силовая</span><span><i style="background:rgba(247,79,158,.65)"></i>среднее</span></div>
+              <p class="bento-hr-note" id="bentoHrNote"></p>
+            </div>
+            <div class="bento-zones">
+              <div class="bento-zones-label"><span>Время в пульсовых зонах за тренировки</span><b id="bentoZonesTotal"></b></div>
+              <div class="bento-zone-bar" id="bentoHrZones"></div>
+              <div class="bento-zone-legend" id="bentoHrZoneLegend"></div>
+            </div>
+          </article>
+
+          <article class="panel bento-sleep">
+            <div class="panel-head bento-card-head">
+              <div><h3>Сон</h3><p class="muted">Фазы, режим и стабильность за неделю</p></div>
+              <span class="bento-badge good" id="bentoSleepBadge">—</span>
+            </div>
+            <div class="bento-sleep-hero"><b id="bentoSleepValue"></b><div class="bento-sleep-delta" id="bentoSleepDelta"></div></div>
+            <div class="bento-sleep-stages"><div class="bento-zone-bar" id="bentoSleepStages"></div><div class="bento-stage-legend" id="bentoSleepLegend"></div></div>
+            <div class="bento-sleep-times">
+              <div class="bento-sleep-time"><span>Отбой</span><b id="bentoBedtime"></b></div>
+              <div class="bento-sleep-time"><span>Подъём</span><b id="bentoWakeTime"></b></div>
+              <div class="bento-sleep-time"><span>Баланс сна</span><b id="bentoSleepDebt"></b></div>
+              <div class="bento-sleep-time"><span>Стабильность</span><b id="bentoSleepConsistency"></b></div>
+            </div>
+            <div class="bento-sleep-week" id="bentoSleepWeek"></div>
+            <div class="bento-sleep-week-labels" id="bentoSleepWeekLabels"></div>
+          </article>
+
+          <article class="panel bento-coach" id="bentoCoach"></article>
+
+          <article class="panel bento-week">
+            <div class="panel-head bento-card-head">
+              <div><h3>Шаги: текущая неделя</h3><p class="muted">Дневные значения, цель и среднее предыдущей недели</p></div>
+              <div class="bento-chart-legend"><span><i style="background:var(--b-steps)"></i>цель</span><span><i style="background:#3a3a3a"></i>ниже цели</span><span><i class="ghost"></i>прошлая неделя</span></div>
+            </div>
+            <div class="bento-chart-host" id="bentoWeekChart"></div>
+            <div class="bento-week-insights" id="bentoWeekInsights"></div>
+          </article>
+
+          <article class="panel bento-goals">
+            <div class="panel-head bento-card-head">
+              <div><h3>Неделя к целям</h3><p class="muted">Суммарный прогресс и серия активных дней</p></div>
+              <span class="bento-badge good" id="bentoGoalBadge">—</span>
+            </div>
+            <div class="bento-goal-rows" id="bentoGoalRows"></div>
+            <div class="bento-streak">
+              <div class="bento-streak-head"><span>Дни с тренировкой</span><span id="bentoStreakText"></span></div>
+              <div class="bento-streak-days" id="bentoStreakDays"></div>
+            </div>
+            <div class="bento-goal-callout" id="bentoGoalCallout"></div>
+          </article>
+
+          <article class="panel bento-progression">
+            <div class="panel-head bento-card-head">
+              <div><h3>Прогрессия показателей</h3><p class="muted">Неделя против предыдущей и тренд за 7 дней</p></div>
+              <span class="bento-badge good" id="bentoProgBadge">—</span>
+            </div>
+            <div class="bento-prog-scroll"><div class="bento-prog-table" id="bentoProgTable"></div></div>
+          </article>
+
+          <article class="panel bento-workouts">
+            <div class="panel-head bento-card-head">
+              <div><h3>Тренировки за день</h3><p class="muted" id="bentoWoCaption">—</p></div>
+              <span class="bento-badge pink" id="bentoWoBadge">Open Gym + Mi Fitness</span>
+            </div>
+            <div class="bento-wo-grid" id="bentoWoGrid"></div>
+            <div class="bento-wo-summary" id="bentoWoSummary"></div>
+          </article>
         </div>
-        <div class="panel"><div class="panel-head"><div><h3>Динамика за неделю</h3><p class="muted" id="dailyTrendCaption">Последние 7 дней в сравнении с предыдущей неделей</p></div></div><div class="daily-trends" id="dailyTrends"></div></div>
-        <div class="panel"><div class="panel-head"><div><h3>Тренировки за день</h3><p class="muted">Занятия Mi Fitness и Open Gym</p></div></div><div id="dailyWorkouts" class="daily-workouts"></div></div>
       </section>
 
       <section class="view" id="view-statistics" hidden>
@@ -234,7 +304,7 @@
           <div class="settings-col">
             <div class="panel"><h3>Open Gym</h3><p class="muted">Подключите личный токен Open Gym с разрешением «Тренировки: просмотр». Токен хранится в зашифрованном виде.</p><p class="tiny muted" id="gymSchedule">Автообновление: раз в час · вся история по токену</p><div class="gym-state" id="gymState" hidden><div class="gym-connected"><span class="gym-dot"></span>Токен сохранён</div><p class="tiny muted">Сервер: <span id="gymServer"></span></p><p class="tiny muted">Токен: <span class="token-mask">ogt_••••••••</span></p><p class="tiny muted">Тренировок Open Gym: <span id="gymWorkouts">0</span></p></div><form id="gymForm"><label>Адрес сервера<input name="base_url" value="https://opengym.qbav.online" required></label><label>Токен Open Gym<input name="token" type="password" placeholder="ogt_…" autocomplete="off" required></label><div class="actions"><button class="btn primary" type="submit" id="gymConnect">Подключить</button></div></form><div class="actions" id="gymActions" hidden><button class="btn outline" type="button" id="gymSync">Синхронизировать</button><button class="btn outline" type="button" id="gymReplace">Заменить токен</button><button class="text-btn danger-text" type="button" id="gymDisconnect">Отключить</button></div><p class="tiny muted">Создайте токен в Open Gym → Настройки → API-токены, только чтение тренировок.</p></div>
             <div class="panel"><h3>Объединение тренировок</h3><p class="muted">Open Gym — основная запись тренировки. Данные Mi Fitness (пульс, калории, дистанция) дополняют её. Тренировки со стартом в пределах окна считаются одной.</p><form id="mergeForm"><label>Окно объединения, минут<input name="minutes" id="mergeWindow" type="number" min="5" max="240" step="5" value="60" required></label><div class="actions"><button class="btn primary" type="submit">Сохранить</button></div></form><p class="tiny muted">По умолчанию 60 минут. Диапазон: 5–240 минут.</p></div>
-            <div class="panel"><h3>Цели на день</h3><p class="muted">Прогресс к цели показывается в сводке дня. Значение 0 отключает цель.</p><form id="goalsForm"><div class="goals-fields"><label>Шаги<input name="steps" type="number" min="0" max="100000" step="500" required></label><label>Активные калории<input name="calories" type="number" min="0" max="20000" step="50" required></label><label>Сон, часов<input name="sleep_hours" type="number" min="0" max="24" step="0.5" required></label><label>Минуты активности<input name="intensity_minutes" type="number" min="0" max="1440" step="5" required></label></div><div class="actions"><button class="btn primary" type="submit">Сохранить</button></div></form></div>
+            <div class="panel"><h3>Цели</h3><p class="muted">Прогресс к целям показывается в сводке дня и в недельной прогрессии. Значение 0 отключает цель.</p><form id="goalsForm"><span class="eyebrow goals-week-label">НА ДЕНЬ</span><div class="goals-fields"><label>Шаги<input name="steps" type="number" min="0" max="100000" step="500" required></label><label>Активные калории<input name="calories" type="number" min="0" max="20000" step="50" required></label><label>Сон, часов<input name="sleep_hours" type="number" min="0" max="24" step="0.5" required></label><label>Минуты активности<input name="intensity_minutes" type="number" min="0" max="1440" step="5" required></label></div><span class="eyebrow goals-week-label">НА НЕДЕЛЮ</span><div class="goals-fields"><label>Шаги за неделю<input name="weekly_steps" type="number" min="0" max="700000" step="1000" required></label><label>Минуты активности за неделю<input name="weekly_intensity_minutes" type="number" min="0" max="10080" step="15" required></label><label>Тренировки за неделю<input name="weekly_workouts" type="number" min="0" max="50" step="1" required></label></div><p class="tiny muted">Сон на неделе считается как среднее за ночь и использует дневную цель.</p><div class="actions"><button class="btn primary" type="submit">Сохранить цели</button></div></form></div>
             <div class="panel" id="adminPanel" hidden><h3>Приглашения</h3><p class="muted">Ссылка действует 7 дней и работает один раз. Отправьте её новому участнику.</p><button class="btn outline" id="inviteCreate">Создать ссылку-приглашение</button><a id="newInvite" class="invite-code" target="_blank" rel="noopener" hidden></a><p id="inviteMeta" class="tiny muted" hidden></p></div>
           </div>
         </div>
@@ -246,6 +316,6 @@
   <dialog id="importDialog" class="dialog"><form id="importForm"><button class="dialog-close" type="button" data-close>×</button><div class="eyebrow">ИМПОРТ ДАННЫХ</div><h2>Архив данных</h2><p class="muted">Выберите ZIP и введите пароль архива. Файл не распаковывается в общую папку.</p><label>ZIP-файл<input name="file" type="file" accept=".zip,application/zip" required></label><label>Пароль архива<input name="password" type="password" autocomplete="off" required></label><div class="dialog-actions"><button class="btn outline" type="button" data-close>Отмена</button><button class="btn primary" type="submit">Импортировать</button></div><p class="error" id="importError"></p></form></dialog>
   <div id="tip" class="tip"></div>
   <div id="toast" class="toast" role="status"></div>
-  <script src="/app.js?v=71" defer></script>
+  <script src="/app.js?v=74" defer></script>
 </body>
 </html>
