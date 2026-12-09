@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Упражнения · прототип C «История»</title>
+<link rel="stylesheet" href="../day-summary/base.css">
+<link rel="stylesheet" href="workout.css">
+<style>
+  .compare-hero { display: grid; grid-template-columns: minmax(0, 1fr) 118px minmax(0, 1fr); padding: 0; overflow: hidden; }
+  .compare-side { display: grid; align-content: center; gap: 4px; padding: 22px 26px; min-width: 0; }
+  .compare-side.prev { color: var(--muted); }
+  .compare-side.current { background: linear-gradient(150deg, rgba(247,79,158,.08), transparent 60%), var(--card); }
+  .compare-side .when { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 10px; }
+  .compare-side .when i { width: 6px; height: 6px; border-radius: 50%; background: #555; }
+  .compare-side.current .when i { background: var(--pink); box-shadow: 0 0 10px var(--pink); }
+  .compare-side .total { color: var(--fg); font-size: 34px; font-weight: 720; line-height: 1; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+  .compare-side .total small { color: var(--muted); font-size: 12px; font-weight: 550; letter-spacing: 0; }
+  .compare-side .sub { color: var(--muted); font-size: 11px; }
+  .compare-arrow { display: grid; place-items: center; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+  .compare-arrow .delta { font-size: 13px; }
+  .compare-arrow small { display: block; margin-top: 3px; color: var(--faint); font-size: 9.5px; text-align: center; }
+
+  .detail-grid { display: grid; grid-template-columns: 306px minmax(0, 1fr); gap: 14px; align-items: start; }
+  .exercise-list-panel { padding: 12px; }
+  .exercise-list-panel .panel-title { padding: 4px 6px 10px; margin-bottom: 0; }
+  .exercise-list { display: grid; }
+  .exercise-list-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 9px; padding: 10px 8px; border-radius: 8px; border-top: 1px solid var(--line); }
+  .exercise-list-item:first-child { border-top: 0; }
+  .exercise-list-item b { font-size: 11.5px; }
+  .exercise-list-item .val { font-size: 11.5px; }
+  .exercise-list-item .meta { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--faint); font-size: 9.5px; }
+  .exercise-list-item .meta .delta { font-size: 9.5px; }
+  .exercise-list-item .spark { grid-column: 1 / -1; width: 100%; height: 21px; margin-top: 2px; }
+  .exercise-list-item:hover { background: #121212; }
+  .exercise-list-item.active { background: rgba(247,79,158,.08); border-color: transparent; }
+  .exercise-list-item.active b { color: var(--fg); }
+
+  .detail-panel { display: grid; gap: 14px; }
+  .detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .detail-head h2 { color: var(--fg); font-size: 21px; line-height: 1.2; letter-spacing: -.03em; }
+  .detail-head p { margin-top: 4px; color: var(--muted); font-size: 10.5px; }
+  .detail-head .badges { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
+  .detail-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+  .detail-stat { display: grid; gap: 3px; padding: 12px 13px; border: 1px solid var(--line); border-radius: 9px; background: #101010; min-width: 0; }
+  .detail-stat span { color: var(--muted); font-size: 9px; }
+  .detail-stat b { color: var(--fg); font-size: 18px; font-weight: 680; line-height: 1.1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .detail-stat b small { color: var(--muted); font-size: 9px; font-weight: 500; letter-spacing: 0; }
+  .detail-stat .delta { font-size: 9.5px; }
+
+  .history-bars { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; align-items: end; height: 198px; padding: 6px 0 0; }
+  .hist-bar { display: grid; grid-template-rows: auto 1fr auto auto; gap: 4px; height: 100%; min-width: 0; }
+  .hist-bar .bar-val { color: var(--faint); font-size: 9px; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .hist-bar .bar-track { display: flex; align-items: flex-end; justify-content: center; min-height: 0; border-radius: 6px; background: #121212; overflow: hidden; }
+  .hist-bar .bar-track i { display: block; width: 74%; min-height: 3px; border-radius: 4px 4px 0 0; background: #343434; transition: height .2s; }
+  .hist-bar.current .bar-track { background: rgba(247,79,158,.08); }
+  .hist-bar.current .bar-track i { background: var(--pink); }
+  .hist-bar .bar-date { color: var(--faint); font-size: 9px; text-align: center; }
+  .hist-bar.current .bar-date { color: var(--pink); font-weight: 700; }
+  .hist-bar .bar-date small { display: block; color: #444; font-size: 8px; }
+  .hist-bar .bar-val b { color: var(--body); font-weight: 650; }
+  .hist-bar.current .bar-val b { color: var(--pink); }
+
+  .detail-insight { display: flex; align-items: flex-start; gap: 9px; padding: 10px 12px; border-radius: 9px; background: rgba(0,206,179,.07); border: 1px solid rgba(0,206,179,.16); color: #9fe9de; font-size: 11px; line-height: 1.5; }
+  .detail-insight.bad { background: rgba(251,65,74,.07); border-color: rgba(251,65,74,.18); color: #ffb2b6; }
+  .detail-insight b { color: #d9fff9; font-weight: 650; }
+  .detail-insight.bad b { color: #ffd5d7; }
+
+  .history-table-wrap { overflow-x: auto; scrollbar-width: thin; scrollbar-color: #333 #0b0b0b; }
+  .history-table { display: grid; min-width: 620px; }
+  .history-row { display: grid; grid-template-columns: .65fr .9fr .9fr .9fr .8fr .7fr; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+  .history-head { padding: 0 0 7px; border-top: 0; color: var(--faint); font-size: 8.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .history-row.current { color: var(--body); background: rgba(247,79,158,.05); }
+  .history-row .date { color: var(--body); }
+  .history-row .vol { color: var(--fg); font-weight: 650; }
+  .history-row .delta { font-size: 9.5px; }
+  .history-mobile { display: none; }
+
+  @media (max-width: 1000px) {
+    .detail-grid { grid-template-columns: 260px minmax(0, 1fr); }
+    .detail-stats { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 820px) {
+    .compare-hero { grid-template-columns: 1fr; }
+    .compare-arrow { border-left: 0; border-right: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 8px; }
+    .compare-arrow small { display: inline; margin: 0 0 0 5px; }
+    .detail-grid { grid-template-columns: 1fr; }
+    .exercise-list-panel { padding: 8px; }
+    .exercise-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 6px; }
+    .exercise-list-item { border-top: 0; border-bottom: 1px solid var(--line); }
+    .exercise-list-item .spark { display: none; }
+  }
+  @media (max-width: 560px) {
+    .compare-side { padding: 16px; }
+    .compare-side .total { font-size: 27px; }
+    .detail-head { flex-direction: column; }
+    .detail-head .badges { justify-content: flex-start; }
+    .detail-head h2 { font-size: 18px; }
+    .detail-stats { grid-template-columns: repeat(2, 1fr); gap: 7px; }
+    .history-bars { height: 160px; gap: 6px; }
+    .exercise-list { grid-template-columns: 1fr; }
+    .history-table-wrap { overflow: visible; }
+    .history-table { min-width: 0; }
+    .history-head { display: none; }
+    .history-row { grid-template-columns: 1fr auto; gap: 4px 10px; padding: 9px 0; }
+    .history-row .date { grid-column: 1; grid-row: 1; }
+    .history-row .vol { grid-column: 2; grid-row: 1; text-align: right; }
+    .history-row > span:nth-child(3), .history-row > span:nth-child(4), .history-row > span:nth-child(5) { display: none; }
+    .history-row .delta { grid-column: 2; grid-row: 2; justify-self: end; }
+    .history-mobile { display: block; grid-column: 1; grid-row: 2; color: var(--faint); font-size: 9.5px; }
+  }
+</style>
+</head>
+<body>
+<div id="nav"></div>
+<main class="wrap">
+  <header class="page-head">
+    <div>
+      <span class="eyebrow">Силовая программа · прототип C</span>
+      <h1>История упражнения</h1>
+      <p class="muted">Выберите упражнение слева: объём, лучший подход и 1ПМ за последние 5 тренировок, с акцентом на сравнение с прошлым разом.</p>
+    </div>
+    <div class="session-compare"><span>Full Body B:</span><b>9 дек</b><span>vs</span><b>2 дек</b></div>
+  </header>
+
+  <section class="panel compare-hero">
+    <div class="compare-side prev">
+      <span class="when"><i></i>2 декабря · прошлая</span>
+      <span class="total" id="prevTotal"></span>
+      <span class="sub" id="prevSub"></span>
+    </div>
+    <div class="compare-arrow" id="compareArrow"></div>
+    <div class="compare-side current">
+      <span class="when"><i></i>9 декабря · сейчас</span>
+      <span class="total" id="curTotal"></span>
+      <span class="sub" id="curSub"></span>
+    </div>
+  </section>
+
+  <div class="detail-grid">
+    <section class="panel exercise-list-panel">
+      <div class="panel-title"><div><h3>Упражнения</h3><p>6 упражнений · 5 занятий</p></div></div>
+      <div class="exercise-list" id="exerciseList"></div>
+    </section>
+    <section class="panel detail-panel" id="detail"></section>
+  </div>
+
+  <section class="panel">
+    <div class="panel-title"><div><h3>Баланс по группам</h3><p>Объём текущей тренировки против прошлой</p></div><span class="aside">верхняя полоса — прошлый раз · нижняя — сейчас</span></div>
+    <div class="group-list" id="groupList"></div>
+  </section>
+</main>
+<footer class="proto-footer">Прототип C · данные демонстрационные, структура повторяет поля Open Gym.</footer>
+
+<script src="mock.js"></script>
+<script>
+document.getElementById('nav').innerHTML = protoNav('history');
+document.getElementById('groupList').innerHTML = GROUPS.map(groupRow).join('');
+document.getElementById('prevTotal').innerHTML = `${fmt(PREVIOUS.volume)}<small> кг</small>`;
+document.getElementById('prevSub').textContent = `${PREVIOUS.sets} подходов · ${PREVIOUS.reps} повторов · ${PREVIOUS.duration} мин`;
+document.getElementById('curTotal').innerHTML = `${fmt(TOTAL.current)}<small> кг</small>`;
+document.getElementById('curSub').innerHTML = `${TOTAL.sets} подходов · ${TOTAL.reps} повторов · ${TOTAL.duration} мин · <b style="color:var(--body)">${signed(TOTAL.delta, 0, ' кг')}</b>`;
+document.getElementById('compareArrow').innerHTML = `${deltaChip(TOTAL.pct, {unit: '%', digits: 1})}<small>тоннаж</small>`;
+let selected = EXERCISES[0].id;
+renderList();
+renderDetail();
+document.getElementById('exerciseList').addEventListener('click', e => {
+  const btn = e.target.closest('[data-id]');
+  if (!btn) return;
+  selected = btn.dataset.id;
+  renderList();
+  renderDetail();
+});
+
+function renderList() {
+  document.getElementById('exerciseList').innerHTML = EXERCISES.map(e => `<button type="button" class="exercise-list-item ${e.id === selected ? 'active' : ''}" data-id="${e.id}">
+    <b>${esc(e.name)}</b><span class="val">${fmt(e.current.volume)} кг</span>
+    <span class="meta"><span>${e.group} · ${e.current.sets} подх. · ${e.current.reps} повт.</span>${deltaChip(e.volumePct, {unit: '%', digits: 1})}</span>
+    ${sparkline(e.trend, {color: e.color, w: 260, h: 21})}
+  </button>`).join('');
+}
+
+function renderDetail() {
+  const e = EXERCISES.find(x => x.id === selected) || EXERCISES[0];
+  const st = statusFor(e);
+  const prev = e.previous, cur = e.current;
+  const rows = e.history.map((h, i) => {
+    const prevH = i > 0 ? e.history[i - 1] : null;
+    const diff = prevH ? h.volume - prevH.volume : null;
+    return `<div class="history-row ${i === e.history.length - 1 ? 'current' : ''}">
+      <span class="date">${dateShort(SESSIONS[i].date)}</span>
+      <span class="vol">${fmt(h.volume)} кг</span>
+      <span>${h.sets} × ${h.reps}</span>
+      <span>${fmt(h.topW, h.topW % 1 ? 1 : 0)} × ${h.topR}</span>
+      <span>${fmt(h.e1rm, 1)} кг</span>
+      ${diff == null ? '<span class="delta flat">—</span>' : deltaChip(diff, {unit: ' кг', digits: 0})}
+      <span class="history-mobile">${h.sets} × ${h.reps} повт. · лучший ${fmt(h.topW, h.topW % 1 ? 1 : 0)} × ${h.topR} · 1ПМ ${fmt(h.e1rm, 1)} кг</span>
+    </div>`;
+  }).join('');
+  const deltaText = e.volumePct >= 0 ? `+${fmt(e.volumePct, 1)}%` : `−${fmt(Math.abs(e.volumePct), 1)}%`;
+  const insightTone = st[1] === 'bad' ? 'bad' : '';
+  const insight = e.volumePr
+    ? `<b>Новый рекорд по объёму: ${fmt(cur.volume)} кг.</b> Прошлый максимум — ${fmt(Math.max(...e.history.slice(0, -1).map(h => h.volume)))} кг. Лучший подход ${fmt(cur.topW, cur.topW % 1 ? 1 : 0)} × ${cur.topR}, оценка 1ПМ ${fmt(cur.e1rm, 1)} кг.`
+    : e.volumePct < 0
+      ? `<b>Объём ниже прошлого на ${fmt(Math.abs(e.volumeDelta))} кг (${deltaText}).</b> Лучший результат серии — ${fmt(e.bestVolume)} кг. Лучший подход сегодня ${fmt(cur.topW, cur.topW % 1 ? 1 : 0)} × ${cur.topR}.`
+      : `<b>Объём почти без изменений: ${deltaText} к прошлому разу.</b> Лучший подход ${fmt(cur.topW, cur.topW % 1 ? 1 : 0)} × ${cur.topR}, оценка 1ПМ ${fmt(cur.e1rm, 1)} кг.`;
+  document.getElementById('detail').innerHTML = `
+    <div class="detail-head">
+      <div><h2>${esc(e.name)}</h2><p>${esc(e.en)} · ${e.group} · ${e.pattern}</p></div>
+      <div class="badges">${badge(st[0], st[1])}${e.volumePr ? badge('PR', 'good') : ''}</div>
+    </div>
+    <div class="detail-stats">
+      <div class="detail-stat"><span>Объём сейчас</span><b>${fmt(cur.volume)}<small> кг</small></b>${deltaChip(e.volumePct, {unit: '%', digits: 1})}</div>
+      <div class="detail-stat"><span>Прошлый раз</span><b>${fmt(prev.volume)}<small> кг</small></b><span>${dateShort(PREVIOUS.date)}</span></div>
+      <div class="detail-stat"><span>Лучший подход</span><b>${fmt(cur.topW, cur.topW % 1 ? 1 : 0)}<small> × ${cur.topR}</small></b><span>${cur.sets} подх. · ${cur.reps} повт.</span></div>
+      <div class="detail-stat"><span>Оценка 1ПМ</span><b>${fmt(cur.e1rm, 1)}<small> кг</small></b>${deltaChip(e.e1rmDelta, {unit: ' кг', digits: 1})}</div>
+    </div>
+    <div class="chart-host" id="detailTrend"></div>
+    <div class="detail-insight ${insightTone}"><span>●</span><div>${insight}</div></div>
+    <div class="history-table-wrap">
+      <div class="history-table">
+        <div class="history-row history-head"><span>Дата</span><span>Объём</span><span>Подходы × повторы</span><span>Лучший подход</span><span>1ПМ</span><span>Δ</span></div>
+        ${rows}
+      </div>
+    </div>
+    <div class="session-compare" style="justify-content:space-between"><span>Лучший объём серии: <b>${fmt(e.bestVolume)} кг</b></span><span>Лучший 1ПМ: <b>${fmt(e.bestE1rm, 1)} кг</b></span></div>`;
+  drawDetailTrend(e);
+}
+function drawDetailTrend(e) {
+  lineChart('detailTrend', e.history.map(h => h.volume), e.history.map((_, i) => dateShort(SESSIONS[i].date)), {color: e.color, height: 190, gradId: 'detailGrad', zoom: true});
+}
+window.addEventListener('resize', () => {
+  clearTimeout(window.__detailResize);
+  window.__detailResize = setTimeout(() => { const e = EXERCISES.find(x => x.id === selected) || EXERCISES[0]; drawDetailTrend(e); }, 120);
+});
+</script>
+</body>
+</html>
