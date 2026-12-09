@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Упражнения · прототип A «Таблица»</title>
+<link rel="stylesheet" href="../day-summary/base.css">
+<link rel="stylesheet" href="workout.css">
+<style>
+  .trend-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, .8fr); gap: 14px; }
+  .insight-list { display: grid; }
+  .insight-row { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+  .insight-row:first-child { border-top: 0; }
+  .insight-label { color: var(--muted); font-size: 10px; }
+  .insight-main { display: grid; gap: 2px; min-width: 0; }
+  .insight-main b { color: var(--body); font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .insight-main small { color: var(--faint); font-size: 10px; }
+  .insight-row .delta { justify-self: end; font-size: 10px; }
+  .group-legend { display: flex; gap: 14px; color: var(--faint); font-size: 10px; flex-wrap: wrap; margin-top: 14px; padding-top: 11px; border-top: 1px solid var(--line); }
+  .group-legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .group-legend i { width: 8px; height: 6px; border-radius: 9px; }
+  .footer-note { color: var(--faint); font-size: 10px; margin-top: 9px; }
+  @media (max-width: 960px) {
+    .trend-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div id="nav"></div>
+<main class="wrap">
+  <header class="page-head">
+    <div>
+      <span class="eyebrow">Силовая программа · прототип A</span>
+      <h1>Full Body B · 9 декабря</h1>
+      <p class="muted">Одна таблица: объём, лучший подход, 1ПМ и тренд по каждому упражнению — в сравнении с прошлой тренировкой и последними 5 занятиями.</p>
+    </div>
+    <div class="session-compare"><span>Сравнение:</span><b>9 дек</b><span>vs</span><b>2 дек</b></div>
+  </header>
+
+  <section class="summary-grid" id="summary"></section>
+
+  <div class="trend-grid">
+    <section class="panel chart-card">
+      <div class="panel-title">
+        <div><h3>Тоннаж по занятиям</h3><p>Full Body B · последние 5 тренировок</p></div>
+        <span class="badge good">+19% за 5 занятий</span>
+      </div>
+      <div class="chart-host" id="totalTrend"></div>
+      <div class="footer-note">4 463 кг сейчас против 3 750 кг на первой тренировке серии.</div>
+    </section>
+    <section class="panel">
+      <div class="panel-title"><div><h3>Главное</h3><p>Что изменилось по сравнению с 2 декабрём</p></div></div>
+      <div class="insight-list" id="insights"></div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <div class="panel-title">
+      <div><h3>Упражнения в сравнении</h3><p>Объём, подходы, лучший подход и оценка 1ПМ</p></div>
+      <span class="badge pink">6 упражнений</span>
+    </div>
+    <div class="exercise-table-wrap">
+      <div class="exercise-table" id="exerciseTable"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-title">
+      <div><h3>Баланс по группам</h3><p>Куда ушёл объём этой тренировки</p></div>
+      <span class="aside">верхняя полоса — прошлый раз · нижняя — сейчас</span>
+    </div>
+    <div class="group-list" id="groupList"></div>
+    <div class="group-legend"><span><i style="background:#333"></i>прошлая тренировка</span><span><i style="background:var(--pink)"></i>текущая тренировка</span></div>
+  </section>
+</main>
+<footer class="proto-footer">Прототип A · данные демонстрационные, структура повторяет поля Open Gym.</footer>
+
+<script src="mock.js"></script>
+<script>
+document.getElementById('nav').innerHTML = protoNav('table');
+render();
+window.addEventListener('resize', debounce(() => drawTrend(), 120));
+function debounce(fn, wait) { let t; return () => { clearTimeout(t); t = setTimeout(fn, wait); }; }
+
+function render() {
+  const m = [
+    ['Тоннаж', `${fmt(TOTAL.current)}<small> кг</small>`, `${deltaChip(TOTAL.pct, {unit: '%', digits: 1})} к прошлому`, `${signed(TOTAL.delta, 0, ' кг')} к 2 дек`],
+    ['Подходы', `${fmt(TOTAL.sets)}`, `${deltaChip(TOTAL.setsDelta, {unit: ''})} к прошлому`, `${fmt(EXERCISES.length)} упражнений`],
+    ['Повторы', `${fmt(TOTAL.reps)}`, `${deltaChip(TOTAL.repsDelta, {unit: ''})} к прошлому`, `${fmt(TOTAL.e1rmPrCount)} рекорда по 1ПМ`],
+    ['Время', `${TOTAL.duration}<small> мин</small>`, `${deltaChip(TOTAL.durationDelta, {unit: ' мин'})} к прошлому`, `${fmt(TOTAL.prCount)} PR по объёму`],
+  ];
+  document.getElementById('summary').innerHTML = m.map(([label, value, note, sub]) => `<article class="card metric-card"><span class="metric-label">${label}</span><span class="metric-value">${value}</span><span class="metric-note">${note}</span><span class="metric-note">${sub}</span></article>`).join('');
+
+  document.getElementById('insights').innerHTML = [
+    ['Лучший рост', TOTAL.bestGrowth.name, `${signed(TOTAL.bestGrowth.volumeDelta, 0, ' кг')} · ${pctSigned(TOTAL.bestGrowth.volumePct)}`, 'good'],
+    ['Просадка', TOTAL.biggestDrop.name, `${signed(TOTAL.biggestDrop.volumeDelta, 0, ' кг')} · ${pctSigned(TOTAL.biggestDrop.volumePct)}`, 'bad'],
+    ['За 5 занятий', 'Общий тоннаж', `+${fmt(TOTAL.firstPct, 1)}% · ${signed(TOTAL.current - TOTAL.first, 0, ' кг')}`, 'good'],
+    ['Рекорды', `${TOTAL.prCount} упражнения по объёму`, `${TOTAL.e1rmPrCount} по оценке 1ПМ`, 'good'],
+  ].map(([label, title, value, tone]) => `<div class="insight-row"><span class="insight-label">${label}</span><span class="insight-main"><b>${esc(title)}</b><small>${esc(value)}</small></span><span class="delta ${tone}">${tone === 'bad' ? '↓' : '↑'}</span></div>`).join('');
+
+  document.getElementById('exerciseTable').innerHTML = `
+    <div class="exercise-row exercise-head"><span>Упражнение</span><span>Сейчас</span><span>2 дек</span><span>Δ</span><span>Подходы / повторы</span><span>Лучший подход</span><span>1ПМ</span><span>Тренд</span><span>Статус</span></div>
+    ${EXERCISES.map(e => {
+      const st = tableStatus(e);
+      return `<div class="exercise-row">
+        <span class="exercise-name"><b><i class="group-dot" style="background:${e.color}"></i>${esc(e.name)}</b><span>${esc(e.en)} · ${e.group}</span></span>
+        <span class="exercise-cell"><b>${fmt(e.current.volume)}</b> <small>кг</small></span>
+        <span class="exercise-cell">${fmt(e.previous.volume)} <small>кг</small></span>
+        ${deltaChip(e.volumePct, {unit: '%', digits: 1})}
+        <span class="exercise-cell"><b>${e.current.sets}</b> × ${e.current.reps}<small> повт.</small></span>
+        <span class="exercise-cell"><b>${fmt(e.current.topW, e.current.topW % 1 ? 1 : 0)}</b> × ${e.current.topR}<small> кг</small></span>
+        <span class="exercise-cell"><b>${fmt(e.current.e1rm, 1)}</b><small> кг</small><br><small>${e.e1rmDelta ? signed(e.e1rmDelta, 1, ' кг') : 'без изменений'}</small></span>
+        <span>${sparkline(e.trend, {color: e.color, w: 92, h: 26})}</span>
+        <span class="status">${badge(st[0], st[1])}</span>
+        <span class="exercise-mobile-meta">${e.current.sets} × ${e.current.reps} повт. · лучший ${fmt(e.current.topW, e.current.topW % 1 ? 1 : 0)} × ${e.current.topR} · 1ПМ ${fmt(e.current.e1rm, 1)} кг</span>
+      </div>`;
+    }).join('')}`;
+
+  document.getElementById('groupList').innerHTML = GROUPS.map(groupRow).join('');
+  drawTrend();
+}
+function drawTrend() {
+  lineChart('totalTrend', SESSIONS.map(s => s.volume), SESSIONS.map(s => dateShort(s.date)), {color: C.pink, height: 200, gradId: 'totalGrad', zoom: true});
+}
+</script>
+</body>
+</html>

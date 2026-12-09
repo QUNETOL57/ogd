@@ -1307,6 +1307,7 @@ async function loadWorkouts(){
   renderWorkoutHistory();
   if(state.view==='dashboard')renderDailyDashboard();
   if(state.view==='statistics')renderAnalytics();
+  if(state.view==='workout'&&state.activeWorkout)renderWorkoutPage(state.activeWorkout);
 }
 
 const SPORT_SVGS={
@@ -1776,6 +1777,138 @@ function enrichGymSets(exStats,gym,hrPts,stepPts=[]){
   const timedCount=ordered.filter(x=>x.durSec!=null).length;
   return{ordered,avgGapSec,timedCount};
 }
+const GYM_GROUP_ORDER=['Ноги','Жим','Тяга','Руки','Плечи','Другое'];
+const GYM_GROUP_COLORS={'Ноги':'#f74f9e','Жим':'#fe9a00','Тяга':'#39c8ec','Руки':'#9be700','Плечи':'#b48cff','Другое':'#8d8d8d'};
+function gymExerciseGroup(name){
+  const n=String(name||'').toLowerCase();
+  if(/присед|румын|выпад|ног|икр|ягод|бедр|становая/.test(n))return'Ноги';
+  if(/махи|плеч|дельт|разведени/.test(n))return'Плечи';
+  if(/бицепс|трицепс|сгибан|разгибан/.test(n))return'Руки';
+  if(/жим|груд|отжим/.test(n))return'Жим';
+  if(/тяга|спин|подтяг/.test(n))return'Тяга';
+  return'Другое';
+}
+function gymExerciseStats(w){
+  const entries=w?.gym?.detail?.entries;
+  if(!Array.isArray(entries))return[];
+  const map=new Map();
+  entries.forEach(e=>{
+    const name=capFirst(e.exercise_name||e.name||e.id||'Упражнение');
+    const key=String(e.id||e.exercise_name||e.name||name).trim().toLowerCase();
+    if(!key)return;
+    const sets=(e.sets||[]).filter(s=>s&&s.done!==false);
+    const reps=sets.reduce((n,s)=>n+(Number(s.r)||0),0);
+    const vol=sets.reduce((n,s)=>n+(Number(s.w)||0)*(Number(s.r)||0),0);
+    const top=sets.reduce((best,s)=>{const tw=Number(s.w)||0,tr=Number(s.r)||0,score=tw*tr;return !best||score>best.score?{tw,tr,score}:best},null);
+    const topW=top?.tw||0,topR=top?.tr||0;
+    const e1rm=topW>0&&topR>0?Math.round(topW*(1+topR/30)*10)/10:null;
+    if(!map.has(key))map.set(key,{key,name,group:gymExerciseGroup(name),sets:0,reps:0,vol:0,topW:0,topR:0,e1rm:null});
+    const row=map.get(key);
+    row.sets+=sets.length;row.reps+=reps;row.vol+=vol;
+    if(topW>row.topW||(topW===row.topW&&topR>row.topR)){row.topW=topW;row.topR=topR;row.e1rm=e1rm}
+  });
+  return [...map.values()];
+}
+function gymComparisonData(w){
+  const all=(state.allWorkouts??state.workouts??[]).filter(x=>x&&x.gym&&String(x.id)!==String(w.id));
+  const program=w.gym?.name||w.name||workoutTitle(w);
+  const same=all.filter(x=>(x.gym?.name||x.name)===program).sort((a,b)=>b.start_ts-a.start_ts);
+  const pool=(same.length?same:all).sort((a,b)=>b.start_ts-a.start_ts);
+  const previousSessions=pool.slice(0,4).reverse().map(x=>({date:isoDate(x.start_ts),stats:gymExerciseStats(x)})).filter(s=>s.stats.length);
+  const currentStats=gymExerciseStats(w);
+  const sessions=[...previousSessions,{date:isoDate(w.start_ts),stats:currentStats,current:true}];
+  const current=currentStats.map(e=>{
+    const history=sessions.map(s=>{
+      const hit=s.stats.find(x=>x.key===e.key);
+      return hit?{date:s.date,volume:hit.vol,sets:hit.sets,reps:hit.reps,topW:hit.topW,topR:hit.topR,e1rm:hit.e1rm}:null;
+    }).filter(Boolean);
+    const previous=history.length>1?history[history.length-2]:null;
+    const volumeDelta=previous?e.vol-previous.volume:null;
+    const volumePct=previous&&previous.volume?volumeDelta/previous.volume*100:null;
+    const e1rmDelta=previous&&e.e1rm!=null&&previous.e1rm!=null?Math.round((e.e1rm-previous.e1rm)*10)/10:null;
+    const prior=history.slice(0,-1);
+    const volumePr=prior.length?e.vol>Math.max(...prior.map(h=>h.volume)):false;
+    const priorE1rm=prior.map(h=>h.e1rm).filter(v=>v!=null);
+    const e1rmPr=priorE1rm.length&&e.e1rm!=null?e.e1rm>Math.max(...priorE1rm):false;
+    return{...e,history,previous,volumeDelta,volumePct,e1rmDelta,volumePr,e1rmPr,trend:history.map(h=>h.volume),bestVolume:Math.max(...history.map(h=>h.volume),e.vol),bestE1rm:Math.max(...history.map(h=>h.e1rm||0),e.e1rm||0)};
+  });
+  const totals=sessions.map((s,i)=>({date:s.date,volume:s.stats.reduce((n,x)=>n+x.vol,0),sets:s.stats.reduce((n,x)=>n+x.sets,0),reps:s.stats.reduce((n,x)=>n+x.reps,0),current:i===sessions.length-1}));
+  const curTotal=totals[totals.length-1]?.volume||0;
+  const prevTotal=totals.length>1?totals[totals.length-2].volume:null;
+  const totalDelta=prevTotal!=null?curTotal-prevTotal:null;
+  const totalPct=prevTotal?totalDelta/prevTotal*100:null;
+  const historyPct=totals.length>1&&totals[0].volume?(curTotal-totals[0].volume)/totals[0].volume*100:null;
+  const groups=GYM_GROUP_ORDER.map(name=>{
+    const list=current.filter(e=>e.group===name);
+    const cur=list.reduce((n,e)=>n+e.vol,0);
+    const prev=list.reduce((n,e)=>n+(e.previous?.volume||0),0);
+    return{name,color:GYM_GROUP_COLORS[name],current:cur,previous:prev,delta:cur-prev,pct:prev?(cur-prev)/prev*100:null,count:list.length};
+  }).filter(g=>g.count);
+  const growth=current.filter(e=>e.volumePct!=null).sort((a,b)=>b.volumePct-a.volumePct);
+  const drops=current.filter(e=>e.volumePct!=null).sort((a,b)=>a.volumePct-b.volumePct);
+  return{program,current,totals,curTotal,prevTotal,totalDelta,totalPct,historyPct,groups,bestGrowth:growth[0]||null,biggestDrop:drops[0]||null,prCount:current.filter(e=>e.volumePr).length,e1rmPrCount:current.filter(e=>e.e1rmPr).length,previousDate:totals.length>1?totals[totals.length-2].date:null};
+}
+function gymSigned(n,digits=0,unit=''){return `${n>0?'+':n<0?'−':''}${bentoNum(Math.abs(n),digits)}${unit}`}
+function gymPlural(n,one,few,many){const abs=Math.abs(Number(n)||0),tail=abs%100,last=tail%10;return tail>=11&&tail<=14?many:last===1?one:last>=2&&last<=4?few:many}
+function gymComparisonDelta(value,o={}){
+  if(value==null||!Number.isFinite(Number(value)))return'<span class="gym-cmp-delta flat">—</span>';
+  const n=Number(value),lower=!!o.lower,tone=n===0?'flat':(lower?n<0:n>0)?'good':'bad';
+  return `<span class="gym-cmp-delta ${tone}">${n>0?'↑':n<0?'↓':'→'} ${bentoNum(Math.abs(n),o.digits??0)}${o.unit||''}</span>`;
+}
+function gymComparisonStatus(e){
+  if(e.previous==null)return['первый раз',''];
+  if(e.volumePr&&e.e1rmPr)return['PR по объёму и 1ПМ','good'];
+  if(e.volumePr)return['PR по объёму','good'];
+  if(e.e1rmPr)return['PR по 1ПМ','good'];
+  if(e.volumePct<=-5)return['ниже прошлого','bad'];
+  if(e.volumePct<0)return['лёгкий спад','warn'];
+  if(e.volumePct>=5)return['рост','good'];
+  return['ровно',''];
+}
+function gymComparisonBars(e){
+  const max=Math.max(e.vol,e.previous?.volume||0,1);
+  const prev=e.previous?.volume||0;
+  return `<span class="gym-cmp-bars"><span class="gym-cmp-bar-row"><i class="prev" style="width:${Math.max(prev?3:0,prev/max*100)}%"></i><small>прошлый</small></span><span class="gym-cmp-bar-row"><i class="cur" style="width:${Math.max(3,e.vol/max*100)}%;background:${e.groupColor||'var(--blue)'}"></i><small>сейчас</small></span></span>`;
+}
+function gymComparisonHtml(w){
+  const h=gymComparisonData(w);
+  if(!h.current.length)return'<div class="empty">Нет данных по упражнениям Open Gym</div>';
+  const cur=h.totals[h.totals.length-1],prev=h.totals.length>1?h.totals[h.totals.length-2]:null;
+  const heroChart=bentoSparkline(h.totals.map(t=>t.volume),{color:'var(--blue)',w:360,h:52});
+  const cards=h.current.map(e=>{
+    const st=gymComparisonStatus(e),prevVal=e.previous?fmt(e.previous.volume):null;
+    e.groupColor=GYM_GROUP_COLORS[e.group];
+    const top=e.topW>0?`${bentoNum(e.topW,e.topW%1?1:0)} × ${e.topR}`:'—';
+    const e1rm=e.e1rm!=null?`${bentoNum(e.e1rm,1)} кг`:'—';
+    const trendNote=`${e.history.length} ${gymPlural(e.history.length,'занятие','занятия','занятий')}${e.volumePct!=null?` · ${e.volumePct>0?'+':''}${bentoNum(e.volumePct,0)}%`:''}`;
+    return `<article class="gym-cmp-card">
+      <div class="gym-cmp-card-head"><div class="gym-cmp-card-title"><span class="gym-cmp-group"><i style="background:${e.groupColor}"></i>${e.group}</span><h4>${esc(e.name)}</h4></div><span class="gym-cmp-badge ${st[1]}">${esc(st[0])}</span></div>
+      <div class="gym-cmp-card-body"><div class="gym-cmp-card-volume"><b>${fmt(e.vol)}<small> кг</small></b>${gymComparisonDelta(e.volumePct,{unit:'%',digits:1})}<span class="gym-cmp-prev">${e.previous?`прошлый раз ${prevVal} кг · ${fmtDate(e.previous.date)}`:'нет прошлой записи'}</span></div>${gymComparisonBars(e)}</div>
+      <div class="gym-cmp-card-metrics"><div><span>Подходы</span><b>${e.sets}</b></div><div><span>Повторы</span><b>${e.reps}</b></div><div><span>Лучший подход</span><b>${top}</b></div><div><span>Оценка 1ПМ</span><b>${e1rm}</b></div></div>
+      <div class="gym-cmp-card-trend">${bentoSparkline(e.trend,{color:e.groupColor,w:118,h:28})}<span>${trendNote}</span></div>
+      <div class="gym-cmp-card-footer"><span>${e.volumePr&&e.e1rmPr?'★ PR по объёму и 1ПМ':e.volumePr?'★ PR по объёму':e.e1rmPr?'★ PR по 1ПМ':'без рекорда'}</span><span>лучший ${fmt(e.bestVolume)} кг</span></div>
+    </article>`;
+  }).join('');
+  const groupRows=h.groups.map(g=>{
+    const max=Math.max(...h.groups.map(x=>Math.max(x.current,x.previous)),1);
+    return `<div class="gym-cmp-group-row"><span class="name"><i style="background:${g.color}"></i>${g.name}</span><div class="tracks"><i class="prev" style="width:${Math.max(g.previous?3:0,g.previous/max*100)}%"></i><i class="cur" style="width:${Math.max(g.current?3:0,g.current/max*100)}%;background:${g.color}"></i></div><span class="val">${fmt(g.current)} <small>/ ${fmt(g.previous)} кг</small></span>${g.pct!=null?gymComparisonDelta(g.pct,{unit:'%',digits:1}):''}</div>`;
+  }).join('');
+  const insightRows=[
+    h.bestGrowth&&h.bestGrowth.volumePct>0?`<div class="gym-cmp-insight"><span>Лучший рост</span><b>${esc(h.bestGrowth.name)}</b><small>${gymSigned(h.bestGrowth.volumeDelta,0,' кг')} · ${h.bestGrowth.volumePct>0?'+':''}${bentoNum(h.bestGrowth.volumePct,1)}%</small></div>`:'',
+    h.biggestDrop&&h.biggestDrop.volumePct<0?`<div class="gym-cmp-insight"><span>Просадка</span><b>${esc(h.biggestDrop.name)}</b><small>${gymSigned(h.biggestDrop.volumeDelta,0,' кг')} · ${bentoNum(h.biggestDrop.volumePct,1)}%</small></div>`:'',
+    `<div class="gym-cmp-insight"><span>За ${h.totals.length} ${gymPlural(h.totals.length,'занятие','занятия','занятий')}</span><b>${h.historyPct!=null?`${h.historyPct>0?'+':''}${bentoNum(h.historyPct,1)}%`:'первое занятие'}</b><small>${h.totals.length>1?gymSigned(h.curTotal-h.totals[0].volume,0,' кг'):'история появится позже'}</small></div>`,
+    `<div class="gym-cmp-insight"><span>Рекорды</span><b>${h.prCount} ${gymPlural(h.prCount,'упражнение','упражнения','упражнений')} по объёму</b><small>${h.e1rmPrCount} по оценке 1ПМ</small></div>`,
+  ].filter(Boolean).join('');
+  return `<div class="gym-cmp-hero">
+    <div class="gym-cmp-hero-main"><span class="eyebrow">Тоннаж за тренировку</span><div class="gym-cmp-total">${fmt(h.curTotal)}<small> кг</small></div><div class="gym-cmp-hero-delta">${prev?`${gymComparisonDelta(h.totalPct,{unit:'%',digits:1})} · ${gymSigned(h.totalDelta,0,' кг')} к ${fmtDate(prev.date)}`:'первое занятие программы'}</div><div class="gym-cmp-hero-sub">${cur.sets} подходов · ${cur.reps} повторов · ${Math.round((w.duration_s||0)/60)} мин · ${h.prCount} ${gymPlural(h.prCount,'упражнение','упражнения','упражнений')} с PR</div></div>
+    <div class="gym-cmp-hero-chart">${heroChart}<div class="gym-cmp-hero-dates">${h.totals.map(t=>`<span class="${t.current?'current':''}">${fmtDate(t.date)}</span>`).join('')}</div></div>
+  </div>
+  <div class="gym-cmp-grid">${cards}</div>
+  <div class="gym-cmp-bottom">
+    <div class="gym-cmp-section"><div class="gym-cmp-section-head"><b>Баланс по группам</b><span>прошлый / сейчас, кг</span></div><div class="gym-cmp-groups">${groupRows}</div><div class="gym-cmp-legend"><span><i style="background:#363636"></i>прошлая тренировка</span><span><i style="background:var(--blue)"></i>текущая</span></div></div>
+    <div class="gym-cmp-section"><div class="gym-cmp-section-head"><b>Итоги</b><span>к прошлым занятиям</span></div><div class="gym-cmp-insights">${insightRows}</div></div>
+  </div>`;
+}
 function renderWorkoutPage(w){
   const page=$('#workoutPage');if(!page)return;
   const raw=w.raw||{},gym=w.gym?.detail;
@@ -1947,7 +2080,7 @@ function renderWorkoutPage(w){
           ?`Ср. интервал: ${gymTiming.avgGapSec!=null?shortDur(gymTiming.avgGapSec):'—'} · для силовых подходов на повторения Open Gym фиксирует только момент завершения (длительность пишется только для упражнений на время / кардио).`
           :`Ср. перерыв между подходами: ${gymTiming.avgGapSec!=null?shortDur(gymTiming.avgGapSec):'—'}`))
       :'Время подходов, перерывы и график пульса Mi Fitness';
-    gymHtml=`<div class="panel"><div class="panel-head"><div><h3>Силовая программа · ${esc(w.gym.name||workoutTitle(w))}</h3><p class="muted">Упражнения, подходы и тоннаж Open Gym</p></div></div><div class="wo-gym-stats"><div class="wo-gym-stat"><small>Упражнений</small><b>${fmt(exStats.length)}</b></div><div class="wo-gym-stat"><small>Подходов</small><b>${fmt(gymSets)}</b></div><div class="wo-gym-stat"><small>Повторений</small><b>${fmt(gymReps)}</b></div><div class="wo-gym-stat"><small>Тоннаж</small><b>${fmt(Math.round(gymVol))} кг</b></div></div>${volBars}${timeBars}</div><div class="panel wo-ex-panel"><div class="panel-head"><div><h3>Упражнения и подходы</h3><p class="muted">${esc(timingNote)}</p></div><button type="button" class="wo-info-btn" id="woExInfoBtn" aria-expanded="false" aria-controls="woExInfoPop" aria-label="Справка по обозначениям" title="Что означают элементы"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 10.5v6"/><circle cx="12" cy="7.5" r=".7" fill="currentColor" stroke="none"/></svg></button></div><div class="wo-info-pop" id="woExInfoPop" hidden>
+    gymHtml=`<div class="panel gym-cmp-panel"><div class="panel-head"><div><h3>Силовая программа · ${esc(w.gym.name||workoutTitle(w))}</h3><p class="muted">Статистика упражнений в сравнении с прошлыми тренировками</p></div><span class="unit">Open Gym</span></div>${gymComparisonHtml(w)}</div><div class="panel wo-ex-panel"><div class="panel-head"><div><h3>Упражнения и подходы</h3><p class="muted">${esc(timingNote)}</p></div><button type="button" class="wo-info-btn" id="woExInfoBtn" aria-expanded="false" aria-controls="woExInfoPop" aria-label="Справка по обозначениям" title="Что означают элементы"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 10.5v6"/><circle cx="12" cy="7.5" r=".7" fill="currentColor" stroke="none"/></svg></button></div><div class="wo-info-pop" id="woExInfoPop" hidden>
       <div class="wo-info-pop-head"><span>Что означают элементы в карточках</span><button type="button" class="wo-info-close" id="woExInfoClose" aria-label="Закрыть">✕</button></div>
       <div class="wo-info-grid">
         <div class="wo-info-item"><span class="wo-set-tag">Полное время</span><span>От конца прошлого упражнения (или старта тренировки) до конца последнего подхода текущего, включая переходы и отдых.</span></div>
