@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Упражнения · прототип B «Карточки»</title>
+<link rel="stylesheet" href="../day-summary/base.css">
+<link rel="stylesheet" href="workout.css">
+<style>
+  .hero-compare { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 22px; align-items: stretch; }
+  .hero-main { display: grid; align-content: center; gap: 6px; min-width: 0; }
+  .hero-main .big { color: var(--fg); font-size: 46px; font-weight: 720; line-height: .96; letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+  .hero-main .big small { color: var(--muted); font-size: 14px; font-weight: 550; letter-spacing: 0; margin-left: 3px; }
+  .hero-main .hero-sub { color: var(--muted); font-size: 12px; line-height: 1.5; }
+  .hero-main .hero-sub b { color: var(--body); font-weight: 650; }
+  .hero-chart { min-width: 0; display: grid; align-content: center; }
+  .hero-chart .chart-host { margin-top: 0; }
+  .hero-legend { display: flex; gap: 14px; color: var(--faint); font-size: 10px; margin-top: 5px; flex-wrap: wrap; }
+  .hero-legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .hero-legend i { width: 8px; height: 6px; border-radius: 9px; }
+
+  .cards-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .ex-card { display: grid; gap: 12px; padding: 17px 18px; border: 1px solid var(--line); border-radius: 12px; background: linear-gradient(180deg, rgba(255,255,255,.012), transparent 44%), var(--card); min-width: 0; }
+  .ex-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .ex-card-title { min-width: 0; display: grid; gap: 3px; }
+  .ex-card-title h3 { color: var(--fg); font-size: 15px; font-weight: 650; letter-spacing: -.02em; line-height: 1.3; }
+  .ex-card-title p { color: var(--faint); font-size: 10px; }
+  .ex-group { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 9.5px; font-weight: 650; }
+  .ex-group i { width: 6px; height: 6px; border-radius: 50%; }
+  .ex-card-body { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 14px; align-items: end; }
+  .ex-volume { display: grid; gap: 3px; }
+  .ex-volume b { color: var(--fg); font-size: 30px; font-weight: 700; letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .ex-volume b small { color: var(--muted); font-size: 10.5px; font-weight: 550; letter-spacing: 0; }
+  .ex-volume .delta { font-size: 10.5px; }
+  .ex-volume .prev { color: var(--faint); font-size: 10px; }
+  .ex-compare { display: grid; gap: 4px; }
+  .ex-compare .mini-compare { max-width: none; }
+  .ex-compare .mini-compare-row { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 5px; align-items: center; height: 12px; background: transparent; overflow: visible; }
+  .ex-compare .mini-compare-row small { display: block; color: var(--faint); font-size: 8.5px; text-align: right; }
+  .ex-compare .mini-compare-row i { height: 7px; border-radius: 9px; min-width: 3px; }
+  .ex-compare-label { color: var(--faint); font-size: 8.5px; text-align: right; }
+  .ex-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 10px; padding-top: 2px; }
+  .ex-metric { display: grid; gap: 1px; min-width: 0; }
+  .ex-metric span { color: var(--muted); font-size: 9px; }
+  .ex-metric b { color: var(--body); font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ex-metric b small { color: var(--faint); font-size: 9px; font-weight: 500; }
+  .ex-trend { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 4px; border-top: 1px solid var(--line); }
+  .ex-trend .spark { width: 118px; height: 28px; }
+  .ex-trend-note { color: var(--faint); font-size: 9.5px; text-align: right; }
+  .ex-trend-note b { color: var(--body); font-weight: 600; }
+  .ex-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--faint); font-size: 9.5px; flex-wrap: wrap; }
+  .ex-footer b { color: var(--muted); font-weight: 600; }
+  .pr-flag { display: inline-flex; align-items: center; gap: 4px; }
+
+  .bottom-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, .7fr); gap: 14px; }
+  .legend-mini { display: flex; gap: 14px; color: var(--faint); font-size: 10px; flex-wrap: wrap; margin-top: 14px; padding-top: 11px; border-top: 1px solid var(--line); }
+  .legend-mini span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend-mini i { width: 8px; height: 6px; border-radius: 9px; }
+  .summary-list { display: grid; }
+  .summary-row { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; padding: 9px 0; border-top: 1px solid var(--line); align-items: baseline; }
+  .summary-row:first-child { border-top: 0; }
+  .summary-row span { color: var(--muted); font-size: 10.5px; }
+  .summary-row b { color: var(--body); font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .summary-row small { grid-column: 1 / -1; color: var(--faint); font-size: 9.5px; }
+
+  @media (max-width: 980px) {
+    .hero-compare { grid-template-columns: 1fr; gap: 12px; }
+    .hero-main .big { font-size: 38px; }
+    .bottom-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 760px) {
+    .cards-grid { grid-template-columns: 1fr; gap: 10px; }
+    .ex-card { padding: 15px; }
+    .ex-card-body { grid-template-columns: minmax(0, 1fr) 105px; gap: 9px; }
+    .ex-volume b { font-size: 26px; }
+    .ex-metrics { grid-template-columns: repeat(2, 1fr); gap: 7px 12px; }
+    .hero-main .big { font-size: 34px; }
+  }
+</style>
+</head>
+<body>
+<div id="nav"></div>
+<main class="wrap">
+  <header class="page-head">
+    <div>
+      <span class="eyebrow">Силовая программа · прототип B</span>
+      <h1>Full Body B · 9 декабря</h1>
+      <p class="muted">Карточки упражнений: текущий объём, прошлый результат, лучший подход, 1ПМ и мини-тренд за 5 занятий.</p>
+    </div>
+    <div class="session-compare"><span>Сравнение:</span><b>9 дек</b><span>vs</span><b>2 дек</b></div>
+  </header>
+
+  <section class="panel hero-compare">
+    <div class="hero-main">
+      <span class="eyebrow">Тоннаж за тренировку</span>
+      <span class="big"></span>
+      <span class="hero-sub" id="heroSub1"></span>
+      <span class="hero-sub" id="heroSub2"></span>
+      <div class="hero-legend"><span><i style="background:#333"></i>2 дек</span><span><i style="background:var(--pink)"></i>9 дек</span><span>за 5 занятий +19%</span></div>
+    </div>
+    <div class="hero-chart"><div class="chart-host" id="totalTrend"></div></div>
+  </section>
+
+  <section class="cards-grid" id="cards"></section>
+
+  <div class="bottom-grid">
+    <section class="panel">
+      <div class="panel-title"><div><h3>Баланс по группам</h3><p>Объём текущей тренировки против прошлой</p></div><span class="aside">кг, прошлый / сейчас</span></div>
+      <div class="group-list" id="groupList"></div>
+      <div class="legend-mini"><span><i style="background:#333"></i>прошлая тренировка</span><span><i style="background:var(--pink)"></i>текущая тренировка</span></div>
+    </section>
+    <section class="panel">
+      <div class="panel-title"><div><h3>Итоги</h3><p>Самое заметное за тренировку</p></div></div>
+      <div class="summary-list" id="summaryList"></div>
+    </section>
+  </div>
+</main>
+<footer class="proto-footer">Прототип B · данные демонстрационные, структура повторяет поля Open Gym.</footer>
+
+<script src="mock.js"></script>
+<script>
+document.getElementById('nav').innerHTML = protoNav('cards');
+document.querySelector('.hero-main .big').innerHTML = `${fmt(TOTAL.current)}<small> кг</small>`;
+document.getElementById('heroSub1').innerHTML = `${deltaChip(TOTAL.pct, {unit: '%', digits: 1})} · ${signed(TOTAL.delta, 0, ' кг')} к 2 дек. <b>${TOTAL.prCount} из 6</b> упражнений улучшили объём.`;
+document.getElementById('heroSub2').textContent = `${TOTAL.sets} подходов · ${TOTAL.reps} повторов · ${TOTAL.duration} мин · ${fmt(TOTAL.e1rmPrCount)} новых 1ПМ`;
+render();
+window.addEventListener('resize', debounce(drawTrend, 120));
+function debounce(fn, wait) { let t; return () => { clearTimeout(t); t = setTimeout(fn, wait); }; }
+
+function render() {
+  document.getElementById('cards').innerHTML = EXERCISES.map(e => {
+    const st = statusFor(e);
+    return `<article class="ex-card">
+      <div class="ex-card-head">
+        <div class="ex-card-title"><span class="ex-group"><i style="background:${e.color}"></i>${e.group} · ${e.pattern}</span><h3>${esc(e.name)}</h3><p>${esc(e.en)}</p></div>
+        ${badge(st[0], st[1])}
+      </div>
+      <div class="ex-card-body">
+        <div class="ex-volume"><b>${fmt(e.current.volume)}<small> кг</small></b>${deltaChip(e.volumePct, {unit: '%', digits: 1})}<span class="prev">прошлый раз ${fmt(e.previous.volume)} кг · ${dateShort(e.previousDate || PREVIOUS.date)}</span></div>
+        <div class="ex-compare">
+          <div class="ex-compare-label">объём, кг</div>
+          ${miniCompare(e.current.volume, e.previous.volume, e.color)}
+        </div>
+      </div>
+      <div class="ex-metrics">
+        <div class="ex-metric"><span>Подходы</span><b>${e.current.sets}</b></div>
+        <div class="ex-metric"><span>Повторы</span><b>${e.current.reps}</b></div>
+        <div class="ex-metric"><span>Лучший подход</span><b>${fmt(e.current.topW, e.current.topW % 1 ? 1 : 0)}<small> × ${e.current.topR}</small></b></div>
+        <div class="ex-metric"><span>Оценка 1ПМ</span><b>${fmt(e.current.e1rm, 1)}<small> кг</small></b></div>
+      </div>
+      <div class="ex-trend">${sparkline(e.trend, {color: e.color, w: 118, h: 28})}<span class="ex-trend-note">5 занятий · <b>${e.volumePct > 0 ? '+' : ''}${fmt(e.volumePct, 0)}%</b> к прошлому</span></div>
+      <div class="ex-footer"><span class="pr-flag">${e.volumePr ? '★ PR по объёму' : e.e1rmPr ? '★ PR по 1ПМ' : 'без рекорда'}</span><span>1ПМ ${e.e1rmDelta ? signed(e.e1rmDelta, 1, ' кг') : 'без изменений'} · лучший ${fmt(e.bestVolume)} кг</span></div>
+    </article>`;
+  }).join('');
+
+  document.getElementById('groupList').innerHTML = GROUPS.map(groupRow).join('');
+  document.getElementById('summaryList').innerHTML = [
+    ['Лучший рост', `${TOTAL.bestGrowth.name}`, `${signed(TOTAL.bestGrowth.volumeDelta, 0, ' кг')} · ${pctSigned(TOTAL.bestGrowth.volumePct)}`, 'good'],
+    ['Просадка', `${TOTAL.biggestDrop.name}`, `${signed(TOTAL.biggestDrop.volumeDelta, 0, ' кг')} · ${pctSigned(TOTAL.biggestDrop.volumePct)}`, 'bad'],
+    ['За 5 занятий', 'Тоннаж вырос', `${signed(TOTAL.current - TOTAL.first, 0, ' кг')} · +${fmt(TOTAL.firstPct, 1)}%`, 'good'],
+    ['Рекорды', 'По объёму', `${TOTAL.prCount} упражнения`, 'good'],
+  ].map(([label, title, value, tone]) => `<div class="summary-row"><span>${label}</span><b>${esc(title)}</b><small>${esc(value)}</small></div>`).join('');
+  drawTrend();
+}
+function drawTrend() {
+  lineChart('totalTrend', SESSIONS.map(s => s.volume), SESSIONS.map(s => dateShort(s.date)), {color: C.pink, height: 168, gradId: 'heroGrad', zoom: true});
+}
+</script>
+</body>
+</html>
