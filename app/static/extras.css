@@ -919,3 +919,40 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 #view-dashboard .bento-wo-icon.cat-strength{color:#f74f9e;background:#f74f9e24}
 #view-dashboard .bento-wo-icon.cat-cycling{color:#38bdf8;background:#38bdf822}
 #view-dashboard .bento-wo-icon.cat-other{color:#d4d4d4;background:#ffffff14}
+
+/* ---------- Плавание: средние по отрезкам ---------- */
+.wo-swim-avg{--swim:#00ceb3;display:grid;gap:14px}
+.wo-swim-avg .panel-head{margin-bottom:0}
+.wo-swim-avg-hero{display:grid;grid-template-columns:minmax(170px,220px) minmax(0,1fr);gap:18px;align-items:stretch}
+.wo-swim-avg-big{display:grid;align-content:center;gap:4px;padding:16px 18px;border:1px solid rgba(0,206,179,.2);border-radius:12px;background:linear-gradient(145deg,rgba(0,206,179,.1),transparent 62%),#0b0b0b}
+.wo-swim-avg-big>span{color:#58e2cf;font-size:9px;font-weight:700;letter-spacing:.1em}
+.wo-swim-avg-big b{color:#eafffc;font-size:42px;line-height:1;font-weight:720;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.wo-swim-avg-big small{color:var(--muted);font-size:10px}
+.wo-swim-avg-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.wo-swim-avg-metrics>div{display:grid;gap:3px;align-content:center;padding:12px 13px;border:1px solid var(--border);border-radius:10px;background:#101010;min-width:0}
+.wo-swim-avg-metrics span{color:var(--muted);font-size:9.5px}
+.wo-swim-avg-metrics b{color:var(--foreground);font-size:17px;font-weight:680;line-height:1.1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wo-swim-avg-row{display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--border);color:var(--muted);font-size:10.5px}
+.wo-swim-avg-row b{color:var(--body);font-weight:650;font-variant-numeric:tabular-nums}
+.wo-swim-avg-compare{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:9px;background:#111;border:1px solid var(--border)}
+.wo-swim-avg-prev{color:var(--muted);font-size:10px}
+.wo-swim-chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wo-swim-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:999px;background:#191919;color:var(--muted);font-size:9.5px;white-space:nowrap}
+.wo-swim-delta{font-size:9.5px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--muted)}
+.wo-swim-delta.good{color:#58e2cf}
+.wo-swim-delta.bad{color:#ff7a81}
+.wo-swim-delta.flat{color:#5c5c5c}
+.wo-swim-avg-note{margin:0;color:#5c5c5c;font-size:9.5px;line-height:1.45}
+@media(max-width:900px){
+  .wo-swim-avg-hero{grid-template-columns:1fr}
+  .wo-swim-avg-big b{font-size:36px}
+  .wo-swim-avg-metrics{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:520px){
+  .wo-swim-avg{--swim:#00ceb3}
+  .wo-swim-avg-big b{font-size:32px}
+  .wo-swim-avg-metrics>div{padding:10px 11px}
+  .wo-swim-avg-metrics b{font-size:15px}
+  .wo-swim-avg-row{gap:6px 14px}
+  .wo-swim-avg-compare{align-items:flex-start;flex-direction:column}
+}
