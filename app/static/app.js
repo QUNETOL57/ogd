@@ -605,7 +605,7 @@ function bentoWorkoutCard(w,primary){
   const exRows=gym.ex.slice().sort((a,b)=>b.vol-a.vol).slice(0,3);
   const zoneTotal=zones?zones.reduce((a,b)=>a+Number(b),0):0;
   return `<div class="bento-wo-block ${primary?'primary':''}">
-    <div class="bento-wo-head"><span class="bento-wo-icon">${sportIcon(null,w)}</span><div class="bento-wo-head-text"><h4>${esc(workoutTitle(w))}</h4><p>${timeFmt(w.start_ts)}–${timeFmt(end)} · ${Math.round((w.duration_s||0)/60)} мин · ${esc(sportLabel(w))}</p></div><button type="button" class="bento-wo-open" data-id="${esc(w.id)}">Открыть →</button></div>
+    <div class="bento-wo-head"><span class="bento-wo-icon cat-${sportIconCat(w.kind,w)}">${sportIcon(null,w)}</span><div class="bento-wo-head-text"><h4>${esc(workoutTitle(w))}</h4><p>${timeFmt(w.start_ts)}–${timeFmt(end)} · ${Math.round((w.duration_s||0)/60)} мин · ${esc(sportLabel(w))}</p></div><button type="button" class="bento-wo-open" data-id="${esc(w.id)}">Открыть →</button></div>
     <div class="bento-wo-metrics">${shown.map(([label,value,unit])=>`<div class="bento-wo-metric"><span>${label}</span><b>${value}${unit?`<small>${unit}</small>`:''}</b></div>`).join('')}</div>
     ${zones&&zoneTotal>0?`<div class="bento-wo-zones"><div class="bento-wo-zones-label"><span>Пульсовые зоны</span><b>${Math.round(zoneTotal)} мин</b></div><div class="bento-zone-bar">${bentoZoneBar(zones)}</div><div class="bento-zone-legend">${bentoZoneLegend(zones)}</div></div>`:''}
     ${exRows.length?`<div class="bento-wo-ex">${exRows.map(e=>`<div><span>${esc(e.name)}</span><small>${e.sets} подх. · ${e.reps} повт.</small><b>${e.maxWeight>0?`${e.maxWeight} кг`:''}</b></div>`).join('')}</div>`:''}
@@ -631,17 +631,22 @@ async function ensureBentoDayHr(date){
 }
 function renderBentoHr(series,date){
   const all=state.allWorkouts??state.workouts;
-  const workouts=all.filter(w=>isoDate(w.start_ts)===date);
+  const workouts=all.filter(w=>isoDate(w.start_ts)===date).sort((a,b)=>a.start_ts-b.start_ts);
   const data=(series||[]).filter(p=>p&&p.value>0).map(p=>({x:bentoMinuteOfDay(p.ts),y:Number(p.value),tip:`${timeFmt(p.ts)} · ${Math.round(p.value)} уд/мин`,value:p.value}));
-  if(!data.length){bentoEmpty('bentoHrChart','Нет пульса за этот день');['bentoHrBadge','bentoHrNote','bentoZonesTotal','bentoHrZones','bentoHrZoneLegend'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=''});return}
+  if(!data.length){bentoEmpty('bentoHrChart','Нет пульса за этот день');['bentoHrBadge','bentoHrNote','bentoZonesTotal','bentoHrZones','bentoHrZoneLegend','bentoHrSports'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=''});return}
   const vals=data.map(d=>d.y),min=Math.round(Math.min(...vals)),max=Math.round(Math.max(...vals)),avg=Math.round(vals.reduce((a,b)=>a+b,0)/vals.length);
   const peak=data.reduce((a,b)=>b.y>a.y?b:a);
   const markers=workouts.map(w=>{
     const start=bentoMinuteOfDay(w.start_ts),end=w.end_ts?bentoMinuteOfDay(w.end_ts):start+Math.max(5,(w.duration_s||0)/60);
-    const cat=sportCat(w),label=cat==='running'?'бег':cat==='strength'?'силовая':cat==='swimming'?'плавание':cat==='cycling'?'вело':'тренировка';
-    const color=cat==='running'?'var(--b-steps)':cat==='strength'?'var(--blue)':'var(--amber)';
-    return{x0:start,x1:Math.max(start+2,end),label,color};
+    const cat=sportIconCat(w.kind,w),color=sportChartColor(cat);
+    return{x0:start,x1:Math.max(start+2,end),color};
   });
+  const sports=$('#bentoHrSports');
+  if(sports){const seen=new Set();sports.innerHTML=workouts.map(w=>{
+    const cat=sportIconCat(w.kind,w);if(seen.has(cat))return'';seen.add(cat);
+    const color=sportChartColor(cat),label=SPORT_LABELS[sportCat(w)]||sportLabel(w);
+    return `<span class="bento-hr-sport-item" title="${esc(workoutTitle(w))}"><span class="bento-hr-sport" style="color:${color};background:${color}22">${sportIcon(w.kind,w)}</span><span class="bento-hr-sport-label">${esc(label)}</span></span>`;
+  }).join('')}
   bentoLineChart('bentoHrChart',data,{height:226,color:'var(--b-hr)',yMin:40,yMax:180,yStep:20,avg,markers,xTicks:[0,360,720,1080,1440].map(m=>({x:m,label:m===1440?'24':fmtClock(m/60)})),empty:'Нет пульса за этот день'});
   const badge=$('#bentoHrBadge');if(badge)badge.textContent=`${avg} уд/мин в среднем`;
   const stats=$('#bentoHrStats');if(stats)stats.innerHTML=[['Минимум',min],['Средний',avg],['Максимум',max]].map(([l,v])=>`<div class="bento-hr-stat"><span>${l}</span><b>${v}<small> уд/мин</small></b></div>`).join('');
@@ -840,6 +845,7 @@ function sportLabel(w){
 function workoutTitle(w){return (w.source==='opengym'||w.kind==='opengym')?(w.name||'Силовая тренировка'):sportLabel(w)}
 function sourceTags(w){const tags=[];if(w.source==='opengym'||w.kind==='opengym')tags.push('<span class="gym-tag">Open Gym</span>');if(w.source==='import'||w.merged)tags.push(`<span class="gym-tag miband">Mi Fitness${w.mi_count>1?` ×${w.mi_count}`:''}</span>`);return tags.join('')}
 function sportColor(cat,pal){return{swimming:pal.c1,tennis:pal.c2,snowboarding:pal.c6,running:pal.c3,walking:pal.c4,rope:pal.c4,strength:pal.c5,cycling:pal.c4,other:pal.c5}[cat]||pal.c5}
+function sportChartColor(cat){return{swimming:'#00ceb3',tennis:'#9be700',snowboarding:'#60a5fa',running:'#fe9a00',walking:'#b48cff',rope:'#fb7185',strength:'#f74f9e',cycling:'#38bdf8',other:'#d4d4d4'}[cat]||'#d4d4d4'}
 function monthKey(ts){return isoDate(ts).slice(0,7)}
 function catGroup(w){const c=sportCat(w);return['swimming','tennis','snowboarding'].includes(c)?c:'other'}
 
@@ -1909,6 +1915,69 @@ function gymComparisonHtml(w){
     <div class="gym-cmp-section"><div class="gym-cmp-section-head"><b>Итоги</b><span>к прошлым занятиям</span></div><div class="gym-cmp-insights">${insightRows}</div></div>
   </div>`;
 }
+function swimPreviousWorkout(w){
+  const all=state.allWorkouts??state.workouts??[];
+  return all.filter(x=>x&&sportCat(x)==='swimming'&&String(x.id)!==String(w.id)&&Number(x.start_ts)<Number(w.start_ts)&&(Number(x.distance_m)>0||Number(x.duration_s)>0)).sort((a,b)=>b.start_ts-a.start_ts)[0]||null;
+}
+function swimAverageMetrics(w){
+  const raw=w?.raw||{};
+  const distance=Number(w?.distance_m||raw.distance||0);
+  const duration=Number(w?.duration_s||0);
+  const turns=Number(raw.turn_count||w?.turn_count||0);
+  const strokes=Number(raw.stroke_count||w?.stroke_count||0);
+  const swolf=Number(w?.swolf||raw.avg_swolf||0);
+  const pace=swimPaceSec(w);
+  const pool=distance>0&&turns>0?distance/turns:null;
+  const segment=duration>0&&turns>0?duration/turns:(pace&&pool?pace*pool/100:null);
+  return{distance,duration,turns,strokes,swolf,pace,pool,segment,strokeLength:strokes>0?distance/strokes:null,strokesPerLength:strokes>0&&turns>0?strokes/turns:null,freq:Number(raw.avg_stroke_frequency||0),maxFreq:Number(raw.max_stroke_freq||0)};
+}
+function swimDelta(value,o={}){
+  if(value==null||!Number.isFinite(Number(value)))return'';
+  const n=Number(value),lower=!!o.lower,neutral=!!o.neutral,tone=neutral||n===0?'flat':(lower?n<0:n>0)?'good':'bad';
+  const text=o.clock?elapsedFmt(Math.abs(n)):`${bentoNum(Math.abs(n),o.digits??0)}${o.unit||''}`;
+  return `<span class="wo-swim-delta ${tone}">${n>0?'↑':n<0?'↓':'→'} ${text}</span>`;
+}
+function swimAveragesHtml(w){
+  if(sportCat(w)!=='swimming')return'';
+  const m=swimAverageMetrics(w),prev=swimPreviousWorkout(w),p=prev?swimAverageMetrics(prev):null;
+  if(!m.distance&&!m.duration)return'';
+  if(!m.turns){
+    return `<div class="panel wo-swim-avg"><div class="panel-head"><div><h3>Средние по отрезкам</h3><p class="muted">В источнике нет числа отрезков для этого заплыва</p></div></div><div class="wo-swim-avg-metrics"><div><span>Дистанция</span><b>${m.distance?fmt(m.distance)+' м':'—'}</b></div><div><span>Средний темп</span><b>${m.pace?fmtSwimPaceSec(m.pace):'—'}</b></div><div><span>Гребков</span><b>${m.strokes?fmt(m.strokes):'—'}</b></div><div><span>SWOLF</span><b>${m.swolf?Math.round(m.swolf):'—'}</b></div></div></div>`;
+  }
+  const prevPool=prev?m.pool:null;
+  const prevTurns=p&&prevPool?p.distance/prevPool:null;
+  const prevSegment=p?p.pace&&m.pool?p.pace*m.pool/100:null:null;
+  const prevStrokePerLength=p&&p.strokes&&prevTurns?p.strokes/prevTurns:null;
+  const chips=prev?[
+    `<span class="wo-swim-chip">${swimDelta(m.segment-prevSegment,{clock:true,lower:true})} отрезок</span>`,
+    `<span class="wo-swim-chip">${swimDelta(m.swolf-p.swolf,{lower:true})} SWOLF</span>`,
+    `<span class="wo-swim-chip">${swimDelta(m.pace-p.pace,{clock:true,lower:true})} темп</span>`,
+    `<span class="wo-swim-chip">${swimDelta(m.strokesPerLength-prevStrokePerLength,{digits:1,lower:true})} гребков/25м</span>`,
+  ].join(''):'';
+  return `<div class="panel wo-swim-avg">
+    <div class="panel-head">
+      <div><h3>Средние по ${m.pool?Math.round(m.pool):'?'} м</h3><p class="muted">${m.turns} ${gymPlural(m.turns,'отрезок','отрезка','отрезков')} · расчёт по дистанции и числу отрезков; отдельных сплитов в источнике нет</p></div>
+      <div class="wo-hr-badges">${swimStyle(w)?`<span class="wo-pill-stat">Стиль <b>${esc(swimStyle(w))}</b></span>`:''}<span class="wo-pill-stat">${m.turns} ${gymPlural(m.turns,'отрезок','отрезка','отрезков')}</span>${m.swolf?`<span class="wo-pill-stat">SWOLF <b>${Math.round(m.swolf)}</b></span>`:''}</div>
+    </div>
+    <div class="wo-swim-avg-hero">
+      <div class="wo-swim-avg-big"><span>СРЕДНЕЕ НА ${m.pool?Math.round(m.pool):'?'} М</span><b>${m.segment?elapsedFmt(m.segment):'—'}</b><small>${m.pool?`${bentoNum(m.pool,0)} м · ${m.turns} ${gymPlural(m.turns,'отрезок','отрезка','отрезков')}`:'—'}</small></div>
+      <div class="wo-swim-avg-metrics">
+        <div><span>Гребков / отрезок</span><b>${m.strokesPerLength?bentoNum(m.strokesPerLength,1):'—'}</b></div>
+        <div><span>Длина гребка</span><b>${m.strokeLength?`${bentoNum(m.strokeLength,2)} м`:'—'}</b></div>
+        <div><span>SWOLF</span><b>${m.swolf?Math.round(m.swolf):'—'}</b></div>
+        <div><span>Темп / 100 м</span><b>${m.pace?fmtSwimPaceSec(m.pace):'—'}</b></div>
+      </div>
+    </div>
+    <div class="wo-swim-avg-row">
+      <span>${m.distance?`<b>${fmt(m.distance)}</b> м дистанция`:''}</span>
+      <span>${m.duration?`<b>${elapsedFmt(m.duration)}</b> время`:''}</span>
+      <span>${m.strokes?`<b>${fmt(m.strokes)}</b> гребков`:''}</span>
+      <span>${m.freq?`<b>${m.freq} / ${m.maxFreq||'—'}</b> гр/мин`:''}</span>
+    </div>
+    ${prev?`<div class="wo-swim-avg-compare"><span class="wo-swim-avg-prev">${fmtDate(isoDate(prev.start_ts))}: ${fmt(prev.distance_m||0)} м · ${p.pace?fmtSwimPaceSec(p.pace):'—'} · SWOLF ${p.swolf?Math.round(p.swolf):'—'}</span><div class="wo-swim-chips">${chips}</div></div>`:'<div class="wo-swim-avg-compare"><span class="wo-swim-avg-prev">Предыдущий заплыв не найден</span></div>'}
+    <p class="wo-swim-avg-note">Это средние значения за заплыв, а не тайминги каждого отрезка. В источнике нет lap-разбивки.</p>
+  </div>`;
+}
 function renderWorkoutPage(w){
   const page=$('#workoutPage');if(!page)return;
   const raw=w.raw||{},gym=w.gym?.detail;
@@ -2127,36 +2196,7 @@ function renderWorkoutPage(w){
       <div class="panel"><div class="panel-head"><div><h3>Пульс за тренировку</h3><p class="muted">Динамика ЧСС по минутам занятия</p></div><div class="wo-hr-badges">${hrBadges}</div></div>${hrBody}</div>
       <div class="panel"><div class="panel-head"><div><h3>Пульсовые зоны</h3><p class="muted">Распределение времени по интенсивности</p></div></div>${zonesHtml}</div>
     </div>
-    ${(() => {
-      if(sportCat(w)!=='swimming')return'';
-      const avgPaceSec=raw.avg_pace>0?raw.avg_pace:(w.distance_m>0&&w.duration_s>0?w.duration_s/(w.distance_m/100):null);
-      const avgPace=avgPaceSec?fmtPace(avgPaceSec,w):'—';
-      const bestPace=raw.max_pace>0?fmtPace(raw.max_pace,w):null;
-      const sc=raw.stroke_count>0?Math.round(raw.stroke_count):null;
-      const turns=raw.turn_count>0?Math.round(raw.turn_count):null;
-      const perPool=(sc&&turns)?(sc/turns).toFixed(1):null;
-      const freqText=(raw.avg_stroke_frequency>0||raw.max_stroke_freq>0)?`${raw.avg_stroke_frequency??'—'} / ${raw.max_stroke_freq??'—'} гр/мин`:'—';
-      const swolf=w.swolf||raw.avg_swolf;
-      const hasAny=Boolean(avgPaceSec||sc||raw.avg_stroke_frequency||raw.max_stroke_freq||swolf);
-      return `<div class="panel">
-        <div class="panel-head">
-          <div><h3>Плавание: темп, гребки и SWOLF</h3><p class="muted">Показатели текущей тренировки</p></div>
-          <div class="wo-hr-badges">
-            ${swimStyle(w)?`<span class="wo-pill-stat">Стиль <b>${esc(swimStyle(w))}</b></span>`:''}
-            ${turns!=null?`<span class="wo-pill-stat">Бассейнов <b>${fmt(turns)}</b></span>`:''}
-            ${perPool?`<span class="wo-pill-stat">Гребков/басс. <b>${perPool}</b></span>`:''}
-            ${swolf>0?`<span class="wo-pill-stat">SWOLF <b>${Math.round(swolf)}</b></span>`:''}
-          </div>
-        </div>
-        <div class="wo-gym-stats">
-          <div class="wo-gym-stat"><small>Средний темп</small><b>${esc(avgPace)}</b></div>
-          <div class="wo-gym-stat"><small>${bestPace?'Лучший темп':'Гребков / бассейн'}</small><b>${esc(bestPace||(perPool?`${perPool}`:'—'))}</b></div>
-          <div class="wo-gym-stat"><small>Всего гребков</small><b>${sc!=null?fmt(sc):'—'}</b></div>
-          <div class="wo-gym-stat"><small>Частота (ср / макс)</small><b>${esc(freqText)}</b></div>
-        </div>
-        ${hasAny?'<div class="chart-box short"><canvas id="woSwimChart"></canvas></div>':''}
-      </div>`;
-    })()}
+    ${swimAveragesHtml(w)}
     ${gymHtml}
     ${availMetrics.length?`<div class="panel"><div class="panel-head"><div><h3>Показатели за период</h3><p class="muted">Детализация активности во время тренировки</p></div><div class="pills" id="woMetricPills">${availMetrics.map(k=>`<button type="button" data-wmetric="${k}" class="${k===state.workoutMetricKey?'active':''}">${esc(METRIC_META[k].label)}</button>`).join('')}</div></div><div class="chart-box"><canvas id="woMetricChart"></canvas></div></div>`:''}
     ${gauges.length?`<div class="panel"><div class="panel-head"><div><h3>Тренировочный эффект и форма</h3><p class="muted">Физиологические оценки занятия</p></div></div><div class="wo-gauges">${gauges.join('')}</div></div>`:''}
