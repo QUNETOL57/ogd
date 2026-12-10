@@ -903,3 +903,17 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   .gym-cmp-group-row .gym-cmp-delta{display:none}
   .gym-cmp-card-trend span{font-size:9px}
 }
+
+/* Иконки тренировок на графике пульса — без текстовых подписей */
+#view-dashboard .bento-hr-sports{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#view-dashboard .bento-hr-sport{display:grid;place-items:center;width:20px;height:20px;border-radius:6px;flex:none}
+#view-dashboard .bento-hr-sport svg{width:13px;height:13px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#view-dashboard .bento-wo-icon.cat-swimming{color:#00ceb3;background:#00ceb320}
+#view-dashboard .bento-wo-icon.cat-tennis{color:#9be700;background:#9be70020}
+#view-dashboard .bento-wo-icon.cat-snowboarding{color:#60a5fa;background:#60a5fa22}
+#view-dashboard .bento-wo-icon.cat-running{color:#fe9a00;background:#fe9a0022}
+#view-dashboard .bento-wo-icon.cat-walking{color:#b48cff;background:#b48cff22}
+#view-dashboard .bento-wo-icon.cat-rope{color:#fb7185;background:#fb718522}
+#view-dashboard .bento-wo-icon.cat-strength{color:#f74f9e;background:#f74f9e24}
+#view-dashboard .bento-wo-icon.cat-cycling{color:#38bdf8;background:#38bdf822}
+#view-dashboard .bento-wo-icon.cat-other{color:#d4d4d4;background:#ffffff14}

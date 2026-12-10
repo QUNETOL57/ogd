@@ -605,7 +605,7 @@ function bentoWorkoutCard(w,primary){
   const exRows=gym.ex.slice().sort((a,b)=>b.vol-a.vol).slice(0,3);
   const zoneTotal=zones?zones.reduce((a,b)=>a+Number(b),0):0;
   return `<div class="bento-wo-block ${primary?'primary':''}">
-    <div class="bento-wo-head"><span class="bento-wo-icon">${sportIcon(null,w)}</span><div class="bento-wo-head-text"><h4>${esc(workoutTitle(w))}</h4><p>${timeFmt(w.start_ts)}–${timeFmt(end)} · ${Math.round((w.duration_s||0)/60)} мин · ${esc(sportLabel(w))}</p></div><button type="button" class="bento-wo-open" data-id="${esc(w.id)}">Открыть →</button></div>
+    <div class="bento-wo-head"><span class="bento-wo-icon cat-${sportIconCat(w.kind,w)}">${sportIcon(null,w)}</span><div class="bento-wo-head-text"><h4>${esc(workoutTitle(w))}</h4><p>${timeFmt(w.start_ts)}–${timeFmt(end)} · ${Math.round((w.duration_s||0)/60)} мин · ${esc(sportLabel(w))}</p></div><button type="button" class="bento-wo-open" data-id="${esc(w.id)}">Открыть →</button></div>
     <div class="bento-wo-metrics">${shown.map(([label,value,unit])=>`<div class="bento-wo-metric"><span>${label}</span><b>${value}${unit?`<small>${unit}</small>`:''}</b></div>`).join('')}</div>
     ${zones&&zoneTotal>0?`<div class="bento-wo-zones"><div class="bento-wo-zones-label"><span>Пульсовые зоны</span><b>${Math.round(zoneTotal)} мин</b></div><div class="bento-zone-bar">${bentoZoneBar(zones)}</div><div class="bento-zone-legend">${bentoZoneLegend(zones)}</div></div>`:''}
     ${exRows.length?`<div class="bento-wo-ex">${exRows.map(e=>`<div><span>${esc(e.name)}</span><small>${e.sets} подх. · ${e.reps} повт.</small><b>${e.maxWeight>0?`${e.maxWeight} кг`:''}</b></div>`).join('')}</div>`:''}
@@ -631,17 +631,18 @@ async function ensureBentoDayHr(date){
 }
 function renderBentoHr(series,date){
   const all=state.allWorkouts??state.workouts;
-  const workouts=all.filter(w=>isoDate(w.start_ts)===date);
+  const workouts=all.filter(w=>isoDate(w.start_ts)===date).sort((a,b)=>a.start_ts-b.start_ts);
   const data=(series||[]).filter(p=>p&&p.value>0).map(p=>({x:bentoMinuteOfDay(p.ts),y:Number(p.value),tip:`${timeFmt(p.ts)} · ${Math.round(p.value)} уд/мин`,value:p.value}));
-  if(!data.length){bentoEmpty('bentoHrChart','Нет пульса за этот день');['bentoHrBadge','bentoHrNote','bentoZonesTotal','bentoHrZones','bentoHrZoneLegend'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=''});return}
+  if(!data.length){bentoEmpty('bentoHrChart','Нет пульса за этот день');['bentoHrBadge','bentoHrNote','bentoZonesTotal','bentoHrZones','bentoHrZoneLegend','bentoHrSports'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=''});return}
   const vals=data.map(d=>d.y),min=Math.round(Math.min(...vals)),max=Math.round(Math.max(...vals)),avg=Math.round(vals.reduce((a,b)=>a+b,0)/vals.length);
   const peak=data.reduce((a,b)=>b.y>a.y?b:a);
   const markers=workouts.map(w=>{
     const start=bentoMinuteOfDay(w.start_ts),end=w.end_ts?bentoMinuteOfDay(w.end_ts):start+Math.max(5,(w.duration_s||0)/60);
-    const cat=sportCat(w),label=cat==='running'?'бег':cat==='strength'?'силовая':cat==='swimming'?'плавание':cat==='cycling'?'вело':'тренировка';
-    const color=cat==='running'?'var(--b-steps)':cat==='strength'?'var(--blue)':'var(--amber)';
-    return{x0:start,x1:Math.max(start+2,end),label,color};
+    const cat=sportIconCat(w.kind,w),color=sportChartColor(cat);
+    return{x0:start,x1:Math.max(start+2,end),color};
   });
+  const sports=$('#bentoHrSports');
+  if(sports)sports.innerHTML=workouts.map(w=>{const cat=sportIconCat(w.kind,w),color=sportChartColor(cat);return `<span class="bento-hr-sport" style="color:${color};background:${color}22" title="${esc(workoutTitle(w))}">${sportIcon(w.kind,w)}</span>`}).join('');
   bentoLineChart('bentoHrChart',data,{height:226,color:'var(--b-hr)',yMin:40,yMax:180,yStep:20,avg,markers,xTicks:[0,360,720,1080,1440].map(m=>({x:m,label:m===1440?'24':fmtClock(m/60)})),empty:'Нет пульса за этот день'});
   const badge=$('#bentoHrBadge');if(badge)badge.textContent=`${avg} уд/мин в среднем`;
   const stats=$('#bentoHrStats');if(stats)stats.innerHTML=[['Минимум',min],['Средний',avg],['Максимум',max]].map(([l,v])=>`<div class="bento-hr-stat"><span>${l}</span><b>${v}<small> уд/мин</small></b></div>`).join('');
@@ -840,6 +841,7 @@ function sportLabel(w){
 function workoutTitle(w){return (w.source==='opengym'||w.kind==='opengym')?(w.name||'Силовая тренировка'):sportLabel(w)}
 function sourceTags(w){const tags=[];if(w.source==='opengym'||w.kind==='opengym')tags.push('<span class="gym-tag">Open Gym</span>');if(w.source==='import'||w.merged)tags.push(`<span class="gym-tag miband">Mi Fitness${w.mi_count>1?` ×${w.mi_count}`:''}</span>`);return tags.join('')}
 function sportColor(cat,pal){return{swimming:pal.c1,tennis:pal.c2,snowboarding:pal.c6,running:pal.c3,walking:pal.c4,rope:pal.c4,strength:pal.c5,cycling:pal.c4,other:pal.c5}[cat]||pal.c5}
+function sportChartColor(cat){return{swimming:'#00ceb3',tennis:'#9be700',snowboarding:'#60a5fa',running:'#fe9a00',walking:'#b48cff',rope:'#fb7185',strength:'#f74f9e',cycling:'#38bdf8',other:'#d4d4d4'}[cat]||'#d4d4d4'}
 function monthKey(ts){return isoDate(ts).slice(0,7)}
 function catGroup(w){const c=sportCat(w);return['swimming','tennis','snowboarding'].includes(c)?c:'other'}
 
