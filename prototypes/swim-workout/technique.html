@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Плавание · прототип B «Техника»</title>
+<link rel="stylesheet" href="../day-summary/base.css">
+<link rel="stylesheet" href="swim.css">
+<style>
+  .tech-hero { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(300px, .8fr); gap: 26px; align-items: center; }
+  .tech-score { display: grid; gap: 5px; }
+  .tech-score h1 { font-size: 30px; line-height: 1.05; margin: 2px 0 3px; }
+  .tech-score .swolf-big { color: var(--fg); font-size: 62px; font-weight: 720; line-height: .88; letter-spacing: -.07em; font-variant-numeric: tabular-nums; }
+  .tech-score .swolf-big small { color: var(--muted); font-size: 13px; font-weight: 500; letter-spacing: 0; margin-left: 4px; }
+  .tech-score p { color: var(--muted); font-size: 11.5px; line-height: 1.55; max-width: 560px; }
+  .tech-score .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tech-scale { display: grid; gap: 8px; padding: 17px; border: 1px solid var(--line); border-radius: 12px; background: linear-gradient(145deg, rgba(0,206,179,.09), transparent 60%), #0b0b0b; }
+  .tech-scale-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .tech-scale-head span { color: var(--muted); font-size: 10px; }
+  .tech-scale-head b { color: var(--fg); font-size: 28px; line-height: .9; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+  .tech-scale-head b small { color: var(--muted); font-size: 9px; font-weight: 500; letter-spacing: 0; }
+  .tech-scale .swim-scale-track { height: 9px; }
+  .tech-scale .swim-scale-marker { top: -4px; height: 17px; }
+  .tech-scale .swim-scale-marker.current { top: -6px; height: 21px; }
+  .tech-scale-note { color: var(--faint); font-size: 9.5px; line-height: 1.45; }
+
+  .profile-list { display: grid; gap: 14px; }
+  .profile-row { display: grid; grid-template-columns: minmax(116px, .8fr) minmax(70px, 1fr) auto; gap: 10px; align-items: center; }
+  .profile-label { color: var(--body); font-size: 11.5px; }
+  .profile-label small { display: block; color: var(--faint); font-size: 9px; }
+  .profile-track { position: relative; height: 9px; border-radius: 99px; background: #1b1b1b; }
+  .profile-track i.fill { display: block; height: 100%; border-radius: inherit; background: var(--swim); opacity: .35; }
+  .profile-track .marker { position: absolute; top: -3px; width: 2px; height: 15px; border-radius: 2px; background: #888; }
+  .profile-track .marker.current { top: -4px; width: 3px; height: 17px; background: var(--swim); box-shadow: 0 0 8px rgba(0,206,179,.55); }
+  .profile-values { display: grid; justify-items: end; gap: 2px; min-width: 70px; }
+  .profile-values b { color: var(--fg); font-size: 16px; font-weight: 680; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .profile-values small { color: var(--faint); font-size: 9px; }
+  .profile-values .delta { font-size: 9.5px; }
+
+  .detail-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+  .detail-item { display: grid; gap: 3px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 9px; background: #101010; }
+  .detail-item span { color: var(--muted); font-size: 9px; }
+  .detail-item b { color: var(--body); font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .detail-item small { color: var(--faint); font-size: 9px; }
+  .rec-list { display: grid; gap: 9px; }
+  .rec { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 9px; align-items: start; padding: 9px 0; border-top: 1px solid var(--line); }
+  .rec:first-child { border-top: 0; padding-top: 0; }
+  .rec span:first-child { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; background: rgba(0,206,179,.1); color: var(--swim); font-size: 11px; font-weight: 700; }
+  .rec b { color: var(--body); font-size: 11px; font-weight: 600; }
+  .rec small { display: block; color: var(--faint); font-size: 9.5px; line-height: 1.45; margin-top: 2px; }
+  @media (max-width: 980px) {
+    .tech-hero { grid-template-columns: 1fr; gap: 14px; }
+    .detail-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 620px) {
+    .tech-score .swolf-big { font-size: 52px; }
+    .profile-row { grid-template-columns: 1fr auto; gap: 5px 10px; }
+    .profile-track { grid-column: 1 / -1; grid-row: 2; }
+    .profile-values { grid-column: 2; grid-row: 1; }
+  }
+</style>
+</head>
+<body>
+<div id="nav"></div>
+<main class="wrap">
+  <header class="page-head">
+    <div>
+      <span class="eyebrow swim-eyebrow">Плавание · прототип B</span>
+      <h1>Техника и эффективность</h1>
+      <p class="muted">SWOLF, темп, гребки и распределение пульса — что говорит заплыв о технике и куда двигаться дальше.</p>
+    </div>
+    <div class="swim-chip">10 декабря · 825 м</div>
+  </header>
+
+  <section class="card tech-hero">
+    <div class="tech-score">
+      <span class="eyebrow swim-eyebrow">SWOLF · ЭФФЕКТИВНОСТЬ ГРЕБКА</span>
+      <h1>Эффективность гребка</h1>
+      <div class="swim-big">113<small> пунктов</small></div>
+      <p>SWOLF = время отрезка + количество гребков. Ниже — эффективнее. Сейчас на 19 пунктов хуже, чем 4 декабря: заплыв короче, темп медленнее, гребков на отрезок больше.</p>
+      <div class="chips"><span class="swim-chip" id="swolfChip"></span><span class="swim-chip" id="paceChip"></span><span class="swim-chip" id="hrChip"></span></div>
+    </div>
+    <div class="tech-scale">
+      <div class="tech-scale-head"><span>SWOLF</span><b id="swolfScaleValue"></b></div>
+      <div class="swim-scale">
+        <div class="swim-scale-track" id="swolfScaleTrack"></div>
+        <div class="swim-scale-labels"><span>эффективнее</span><span>медленнее</span></div>
+      </div>
+      <div class="tech-scale-note" id="swolfScaleNote"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="panel-title"><div><h3>Технический профиль</h3><p>Текущий заплыв против 4 декабря</p></div><span class="aside">чем ближе к левому краю, тем лучше</span></div>
+    <div class="profile-list" id="profile"></div>
+  </section>
+
+  <div class="grid-2">
+    <section class="card chart-card">
+      <div class="panel-title"><div><h3>SWOLF по заплывам</h3><p>Пять последних занятий</p></div><span class="badge good">лучший 94 · 4 дек</span></div>
+      <div class="chart-host" id="swolfTrend"></div>
+    </section>
+    <section class="card chart-card">
+      <div class="panel-title"><div><h3>Темп / 100 м</h3><p>Пять последних занятий</p></div><span class="badge warn">лучший 5:50</span></div>
+      <div class="chart-host" id="paceTrend"></div>
+    </section>
+  </div>
+
+  <div class="grid-2">
+    <section class="card chart-card">
+      <div class="panel-title"><div><h3>Пульс за заплыв</h3><p>Средний 116 · максимум 162</p></div></div>
+      <div class="chart-host" id="hrChart"></div>
+    </section>
+    <section class="card zone-panel">
+      <div class="panel-title"><div><h3>Где прошло время</h3><p>Пульсовые зоны текущего заплыва</p></div></div>
+      <div id="zones"></div>
+    </section>
+  </div>
+
+  <div class="grid-2">
+    <section class="card">
+      <div class="panel-title"><div><h3>Что улучшить</h3><p>Практические выводы из заплыва</p></div></div>
+      <div class="rec-list">
+        <div class="rec"><span>1</span><div><b>Вернуть темп 5:50–6:10 /100 м</b><small>Сейчас 6:56. Начни с 4–6 отрезков по 25 м с ровным темпом, без гонки за пульсом.</small></div></div>
+        <div class="rec"><span>2</span><div><b>Снижать SWOLF, а не просто плыть быстрее</b><small>9,7 гребка на 25 м против 8,8 в прошлый раз. Следи за длиной гребка и скольжением после толчка.</small></div></div>
+        <div class="rec"><span>3</span><div><b>Добавить аэробной работы</b><small>6,7 мин в аэробной зоне против 9,8. Заплыв получился спокойным: 29 мин разминки и мало аэробного времени.</small></div></div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="panel-title"><div><h3>Детали</h3><p>Что записало устройство</p></div></div>
+      <div class="detail-grid" id="details"></div>
+    </section>
+  </div>
+</main>
+<footer class="proto-footer">Прототип B · данные демонстрационные, структура повторяет поля Mi Fitness.</footer>
+
+<script src="mock.js"></script>
+<script>
+document.getElementById('nav').innerHTML = protoNav('technique');
+document.getElementById('swolfChip').innerHTML = `${deltaChip(TOTAL.swolfDelta,{lower:true})} SWOLF`;
+document.getElementById('paceChip').innerHTML = `${deltaChip(TOTAL.paceDelta,{pace:true,lower:true})} темп`;
+document.getElementById('hrChip').innerHTML = `${deltaChip(TOTAL.avgHrDelta,{neutral:true})} пульс`;
+document.getElementById('swolfScaleValue').innerHTML = `${CURRENT.swolf}<small> пт.</small>`;
+const swMin = 80, swMax = 140, pos = v => clamp((v - swMin) / (swMax - swMin) * 100, 0, 100);
+document.getElementById('swolfScaleTrack').innerHTML = `<i class="fill" style="width:${pos(CURRENT.swolf)}%"></i><span class="swim-scale-marker" style="left:${pos(PREVIOUS.swolf)}%" title="4 дек: ${PREVIOUS.swolf}"></span><span class="swim-scale-marker current" style="left:${pos(CURRENT.swolf)}%" title="10 дек: ${CURRENT.swolf}"></span>`;
+document.getElementById('swolfScaleNote').textContent = `10 дек: ${CURRENT.swolf} · 4 дек: ${PREVIOUS.swolf} · лучший: ${TOTAL.bestSwolf} (${dateShort(TOTAL.bestDate)})`;
+
+const profile = [
+  ['SWOLF', 'время + гребки', CURRENT.swolf, PREVIOUS.swolf, 80, 140, v => v, TOTAL.swolfDelta, {lower: true}],
+  ['Темп / 100 м', 'меньше — быстрее', CURRENT.pace, PREVIOUS.pace, 300, 510, fmtPace, TOTAL.paceDelta, {pace: true, lower: true}],
+  ['Гребков / 25 м', 'меньше — эффективнее', CURRENT.strokesPerLength, PREVIOUS.strokesPerLength, 6, 14, v => fmt(v, 1), TOTAL.strokesPerLengthDelta, {digits: 1, lower: true}],
+  ['Длина гребка, м', 'больше — лучше', CURRENT.strokeLength, PREVIOUS.strokeLength, 1.5, 3.5, v => fmt(v, 2), TOTAL.strokeLengthDelta, {digits: 2, unit: ' м'}],
+];
+document.getElementById('profile').innerHTML = profile.map(([label,sub,cur,prev,min,max,fmtV,delta,opt]) => {
+  const p = v => clamp((v - min) / (max - min) * 100, 0, 100);
+  return `<div class="profile-row"><span class="profile-label">${label}<small>${sub}</small></span><div class="profile-track"><i class="fill" style="width:${p(cur)}%"></i><span class="marker" style="left:${p(prev)}%" title="4 дек: ${fmtV(prev)}"></span><span class="marker current" style="left:${p(cur)}%" title="10 дек: ${fmtV(cur)}"></span></div><span class="profile-values"><b>${fmtV(cur)}</b><small>4 дек: ${fmtV(prev)}</small>${deltaChip(delta,opt)}</span></div>`;
+}).join('');
+
+const labels = HISTORY.map(s => dateShort(s.date));
+const ticks = labels.map((l,i) => ({i,label:l}));
+lineChart('swolfTrend', [{values:HISTORY.map(s => s.swolf),color:C.swim,area:true,label:'SWOLF'}], labels, {height:190,yMin:80,yMax:140,xTicks:ticks});
+lineChart('paceTrend', [{values:HISTORY.map(s => s.pace),color:C.amber,area:true,label:'Темп',format:fmtPace}], labels, {height:190,yMin:300,yMax:510,yFmt:fmtPace,xTicks:ticks});
+lineChart('hrChart', [{values:CURRENT.hr,color:C.red,area:true,label:'10 декабря'}], CURRENT.hr.map((_,i) => timeAt(CURRENT.start,i)), {height:190,yMin:70,yMax:170,xTicks:[0,15,30,45,56].filter(i => i < CURRENT.hr.length).map(i => ({i,label:timeAt(CURRENT.start,i)}))});
+
+document.getElementById('zones').innerHTML = `${zoneBar(CURRENT.zones,10)}<div class="zone-legend" style="margin-top:8px">${zoneLegend(CURRENT.zones)}</div><div class="chart-note">${CURRENT.zones[0]} мин — разминка, ${CURRENT.zones[1]} мин — жиросжигание, ${CURRENT.zones[2]} мин — аэробная. Прошлый заплыв: ${PREVIOUS.zones[2]} мин в аэробной.</div>`;
+
+const details = [
+  ['Отрезки', `${CURRENT.turns}`, `по ${CURRENT.poolLength} м`, ''],
+  ['Всего гребков', `${CURRENT.strokes}`, `ср. частота ${CURRENT.strokeFreq}`, ''],
+  ['Калории', `${CURRENT.calories}`, `общие ${CURRENT.totalCalories}`, ''],
+  ['Нагрузка', `${CURRENT.load} TL`, `прошлая ${PREVIOUS.load}`, ''],
+  ['Аэробный эффект', `${fmt(CURRENT.trainEffect,1)}`, `анаэробный ${fmt(CURRENT.anaerobic,1)}`, ''],
+  ['Восстановление', `${CURRENT.recovery} ч`, `прошлое ${PREVIOUS.recovery} ч`, ''],
+  ['Стиль', 'Смешанный', 'по данным устройства', ''],
+  ['Бассейн', `${CURRENT.poolLength} м`, `${CURRENT.turns} отрезков`, ''],
+];
+document.getElementById('details').innerHTML = details.map(([label,val,sub]) => `<div class="detail-item"><span>${label}</span><b>${val}</b><small>${sub}</small></div>`).join('');
+</script>
+</body>
+</html>

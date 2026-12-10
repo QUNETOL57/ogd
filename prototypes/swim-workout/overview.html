@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Плавание · прототип A «Сводка»</title>
+<link rel="stylesheet" href="../day-summary/base.css">
+<link rel="stylesheet" href="swim.css">
+<style>
+  .overview-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, .9fr); gap: 14px; }
+  .overview-grid.equal { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 900px) { .overview-grid, .overview-grid.equal { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div id="nav"></div>
+<main class="wrap">
+  <header class="page-head">
+    <div>
+      <span class="eyebrow swim-eyebrow">Плавание · прототип A</span>
+      <h1>Сводка заплыва</h1>
+      <p class="muted">Дистанция, темп, техника, пульсовые зоны и сравнение с предыдущим заплывом — на одном экране.</p>
+    </div>
+    <div class="swim-chip">10 декабря · 08:05</div>
+  </header>
+
+  <section class="card swim-hero">
+    <div class="swim-hero-main">
+      <div class="eyebrow swim-eyebrow">ПЛАВАНИЕ В БАССЕЙНЕ</div>
+      <h1>Плавание в бассейне</h1>
+      <div class="hero-sub">10 декабря 2026 · 08:05–09:02 · смешанный стиль · 25 м бассейн</div>
+      <div class="swim-big">825<small> м</small></div>
+      <div class="swim-facts"><span>57:10</span><i></i><span>6:56 /100 м</span><i></i><span>33 отрезка</span><i></i><span>350 ккал</span></div>
+      <div class="swim-comparison" id="heroChips"></div>
+    </div>
+    <div class="swim-snapshot">
+      <div class="swim-snapshot-head"><span>SWOLF</span><b>113<small> пт.</small></b></div>
+      <div class="swim-scale">
+        <div class="swim-scale-track">
+          <i class="fill" style="width:55%"></i>
+          <span class="swim-scale-marker" style="left:23.3%" title="4 дек: 94"></span>
+          <span class="swim-scale-marker current" style="left:55%" title="10 дек: 113"></span>
+        </div>
+        <div class="swim-scale-labels"><span>эффективнее</span><span>медленнее</span></div>
+      </div>
+      <div class="swim-snapshot-foot"><span>4 дек: 94</span><span id="bestSwolf"></span></div>
+    </div>
+  </section>
+
+  <section class="swim-kpis" id="kpis"></section>
+
+  <div class="overview-grid">
+    <section class="card chart-card">
+      <div class="panel-title"><div><h3>Пульс за заплыв</h3><p>Динамика ЧСС по минутам, 08:05–09:02</p></div><span class="badge good">ср. 116 · макс. 162</span></div>
+      <div class="chart-host" id="hrChart"></div>
+      <div class="chart-note" id="hrNote"></div>
+    </section>
+    <section class="card zone-panel">
+      <div class="panel-title"><div><h3>Пульсовые зоны</h3><p>Распределение времени</p></div></div>
+      <div class="zone-now" id="zonesNow"></div>
+      <div class="zone-prev"><div class="zone-prev-label"><span>4 декабря</span><span id="zonePrevLabel"></span></div><div id="zonePrevBar"></div></div>
+      <div class="chart-note">В этом заплыве стало больше разминки: <b>29 мин</b> против <b>14,3 мин</b> 4 декабря.</div>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="panel-title"><div><h3>Техника</h3><p>Что показывают гребки и отрезки</p></div><span class="aside">10 дек / 4 дек</span></div>
+    <div class="tech-grid" id="tech"></div>
+  </section>
+
+  <div class="overview-grid equal">
+    <section class="card">
+      <div class="panel-title"><div><h3>Сравнение с 4 декабря</h3><p>Ключевые показатели заплыва</p></div><span class="badge">1000 м · 58:19</span></div>
+      <div class="compare-table" id="compareTable"></div>
+    </section>
+    <section class="card">
+      <div class="panel-title"><div><h3>Последние 5 заплывов</h3><p>История и текущий результат</p></div><span class="aside">SWOLF / темп</span></div>
+      <div class="history-table" id="historyTable"></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="insight warn"><span>◉</span><div><b>Что видно:</b> заплыв короче на 175 м, темп на 1:06/100 м медленнее, SWOLF вырос на 19. При этом стало больше разминки и меньше аэробной работы — похоже на спокойный или технический заплыв. Для следующего стоит добавить 4–6 отрезков в аэробной зоне и следить за SWOLF.</div></div>
+  </section>
+</main>
+<footer class="proto-footer">Прототип A · данные демонстрационные, структура повторяет поля Mi Fitness и Open Gym.</footer>
+
+<script src="mock.js"></script>
+<script>
+document.getElementById('nav').innerHTML = protoNav('overview');
+
+const kpis = [
+  ['Дистанция', `${CURRENT.distance}<small> м</small>`, deltaChip(TOTAL.distanceDelta, {unit: ' м', neutral: true}), 'к прошлому', C.swim],
+  ['Время', fmtClock(CURRENT.duration), deltaChip(TOTAL.durationDelta, {pace: true, neutral: true}), 'к прошлому', C.swim2],
+  ['Темп / 100 м', fmtPace(CURRENT.pace), deltaChip(TOTAL.paceDelta, {pace: true, lower: true}), 'медленнее', C.amber],
+  ['SWOLF', `${CURRENT.swolf}`, deltaChip(TOTAL.swolfDelta, {lower: true}), 'к прошлому', C.pink],
+  ['Средний пульс', `${CURRENT.avgHr}<small> уд/мин</small>`, deltaChip(TOTAL.avgHrDelta, {neutral: true}), 'к прошлому', C.red],
+  ['Нагрузка', `${CURRENT.load}<small> TL</small>`, deltaChip(TOTAL.loadDelta, {neutral: true}), 'к прошлому', C.purple],
+];
+document.getElementById('heroChips').innerHTML = `<span class="swim-chip">${deltaChip(TOTAL.distanceDelta,{unit:' м',neutral:true})} к 4 дек</span><span class="swim-chip">${deltaChip(TOTAL.paceDelta,{pace:true,lower:true})} темп</span><span class="swim-chip">${deltaChip(TOTAL.swolfDelta,{lower:true})} SWOLF</span>`;
+document.getElementById('bestSwolf').textContent = `лучший: ${TOTAL.bestSwolf} · ${dateShort(TOTAL.bestDate)}`;
+document.getElementById('hrNote').innerHTML = `Средний пульс <b>${CURRENT.avgHr} уд/мин</b>, максимум <b>${CURRENT.maxHr}</b> на финальных отрезках. ${CURRENT.maxHr > PREVIOUS.maxHr ? 'Пик выше прошлого заплыва на ' + Math.abs(CURRENT.maxHr - PREVIOUS.maxHr) + ' уд/мин.' : 'Пик ниже прошлого заплыва на ' + Math.abs(CURRENT.maxHr - PREVIOUS.maxHr) + ' уд/мин.'}`;
+document.getElementById('zonesNow').innerHTML = `${zoneBar(CURRENT.zones,10)}<div class="zone-legend">${zoneLegend(CURRENT.zones)}</div>`;
+document.getElementById('zonePrevLabel').textContent = `${fmt(CURRENT.zoneTotal,0)} мин / ${fmt(PREVIOUS.zoneTotal,0)} мин`;
+document.getElementById('zonePrevBar').innerHTML = zoneBar(PREVIOUS.zones,7);
+document.getElementById('kpis').innerHTML = kpis.map(([label,val,delta,note,color]) => `<article class="card swim-kpi"><span class="swim-kpi-label">${label}<i style="background:${color}"></i></span><span class="swim-kpi-val">${val}</span><span class="swim-kpi-note">${delta} ${note}</span></article>`).join('');
+
+const tech = [
+  ['SWOLF', `${CURRENT.swolf}`, 'время отрезка + гребки', deltaChip(TOTAL.swolfDelta, {lower: true})],
+  ['Гребков на отрезок', `${fmt(CURRENT.strokesPerLength, 1)}`, `25 м · ${CURRENT.strokes} гребков`, deltaChip(TOTAL.strokesPerLengthDelta, {digits: 1, lower: true})],
+  ['Длина гребка', `${fmt(CURRENT.strokeLength, 2)}<small> м</small>`, `на гребок · ${CURRENT.strokes} всего`, deltaChip(TOTAL.strokeLengthDelta, {digits: 2, unit: ' м'})],
+  ['Частота гребков', `${CURRENT.strokeFreq}<small> / ${CURRENT.maxStrokeFreq}</small>`, 'средняя / максимальная', deltaChip(-1, {neutral: true})],
+];
+document.getElementById('tech').innerHTML = tech.map(([label,val,note,delta]) => `<div class="tech-item"><span class="tech-label">${label}</span><span class="tech-value">${val}</span><span class="tech-note"><span>${note}</span>${delta}</span></div>`).join('');
+
+const compare = [
+  ['Дистанция', `${CURRENT.distance} м`, `${PREVIOUS.distance} м`, deltaChip(TOTAL.distanceDelta, {unit: ' м', neutral: true})],
+  ['Время', fmtClock(CURRENT.duration), fmtClock(PREVIOUS.duration), deltaChip(TOTAL.durationDelta, {pace: true, neutral: true})],
+  ['Темп / 100 м', fmtPace(CURRENT.pace), fmtPace(PREVIOUS.pace), deltaChip(TOTAL.paceDelta, {pace: true, lower: true})],
+  ['SWOLF', `${CURRENT.swolf}`, `${PREVIOUS.swolf}`, deltaChip(TOTAL.swolfDelta, {lower: true})],
+  ['Гребков / отрезок', fmt(CURRENT.strokesPerLength, 1), fmt(PREVIOUS.strokesPerLength, 1), deltaChip(TOTAL.strokesPerLengthDelta, {digits: 1, lower: true})],
+  ['Средний пульс', `${CURRENT.avgHr}`, `${PREVIOUS.avgHr}`, deltaChip(TOTAL.avgHrDelta, {neutral: true})],
+  ['Нагрузка', `${CURRENT.load} TL`, `${PREVIOUS.load} TL`, deltaChip(TOTAL.loadDelta, {neutral: true})],
+];
+document.getElementById('compareTable').innerHTML = `<div class="compare-row compare-head"><span>Показатель</span><span>10 дек</span><span>4 дек</span><span>Δ</span></div>` + compare.map(([n,a,b,d]) => `<div class="compare-row"><span>${n}</span><b>${a}</b><span>${b}</span>${d}</div>`).join('');
+
+document.getElementById('historyTable').innerHTML = `<div class="history-row history-head"><span>Дата</span><span>Дистанция</span><span>Темп</span><span>SWOLF</span><span>Пульс</span><span>Нагрузка</span></div>` + HISTORY.map(s => `<div class="history-row ${s === CURRENT ? 'current' : ''}"><span class="date">${dateShort(s.date)}</span><span>${s.distance} м</span><span>${fmtPace(s.pace)}</span><span class="strong">${s.swolf}</span><span>${s.avgHr}</span><span>${s.load}</span></div>`).join('');
+
+const hrLabels = CURRENT.hr.map((_,i) => timeAt(CURRENT.start, i));
+lineChart('hrChart', [{values: CURRENT.hr, color: C.red, area: true, label: '10 декабря'}], hrLabels, {
+  height: 225, yMin: 70, yMax: 170, unit: '',
+  xTicks: [0,15,30,45,56].filter(i => i < CURRENT.hr.length).map(i => ({i, label: timeAt(CURRENT.start, i)}))
+});
+</script>
+</body>
+</html>
