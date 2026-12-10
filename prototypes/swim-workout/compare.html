@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Плавание · прототип C «Сравнение»</title>
+<link rel="stylesheet" href="../day-summary/base.css">
+<link rel="stylesheet" href="swim.css">
+<style>
+  .compare-hero { display: grid; grid-template-columns: minmax(0, 1fr) 82px minmax(0, 1fr); padding: 0; overflow: hidden; }
+  .compare-card { display: grid; align-content: center; gap: 5px; padding: 22px 24px; min-width: 0; }
+  .compare-card.prev { color: var(--muted); }
+  .compare-card.current { background: linear-gradient(150deg, rgba(0,206,179,.08), transparent 60%), var(--card); }
+  .compare-date { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 10px; }
+  .compare-date i { width: 6px; height: 6px; border-radius: 50%; background: #555; }
+  .compare-date.current i { background: var(--swim); box-shadow: 0 0 10px var(--swim); }
+  .compare-card .big { color: var(--fg); font-size: 34px; font-weight: 720; line-height: 1; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+  .compare-card .big small { color: var(--muted); font-size: 11px; font-weight: 550; letter-spacing: 0; }
+  .compare-card .sub { color: var(--muted); font-size: 10.5px; line-height: 1.5; }
+  .compare-card .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+  .compare-vs { display: grid; place-items: center; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+  .compare-vs .delta { font-size: 12px; }
+  .compare-vs small { display: block; color: var(--faint); font-size: 9px; text-align: center; margin-top: 2px; }
+
+  .zone-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .zone-col { display: grid; gap: 8px; }
+  .zone-col-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 10px; }
+  .zone-col-head b { color: var(--body); font-size: 11px; font-weight: 650; }
+  .zone-col.current .zone-col-head b { color: var(--swim); }
+
+  .delta-list { display: grid; }
+  .delta-row { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; padding: 9px 0; border-top: 1px solid var(--line); align-items: baseline; }
+  .delta-row:first-child { border-top: 0; }
+  .delta-row span { color: var(--muted); font-size: 10.5px; }
+  .delta-row b { color: var(--body); font-size: 12px; font-weight: 650; }
+  .delta-row small { grid-column: 1 / -1; color: var(--faint); font-size: 9.5px; }
+
+  @media (max-width: 900px) {
+    .compare-hero { grid-template-columns: 1fr; }
+    .compare-vs { border-left: 0; border-right: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 8px; }
+    .compare-vs small { display: inline; margin: 0 0 0 5px; }
+  }
+  @media (max-width: 620px) {
+    .compare-card { padding: 17px 16px; }
+    .compare-card .big { font-size: 28px; }
+    .zone-compare { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div id="nav"></div>
+<main class="wrap">
+  <header class="page-head">
+    <div>
+      <span class="eyebrow swim-eyebrow">Плавание · прототип C</span>
+      <h1>Сравнение заплывов</h1>
+      <p class="muted">Текущий заплыв против прошлого: дистанция, темп, SWOLF, пульс и зоны — в одном сравнении.</p>
+    </div>
+    <div class="swim-chip">10 дек vs 4 дек</div>
+  </header>
+
+  <section class="card compare-hero">
+    <div class="compare-card prev">
+      <div class="compare-date"><i></i>4 декабря · прошлый</div>
+      <div class="big">1 000<small> м</small></div>
+      <div class="sub">58:19 · 5:50 /100 м · SWOLF 94</div>
+      <div class="sub">40 отрезков · ср. пульс 123 · 43 TL</div>
+    </div>
+    <div class="compare-vs" id="vs"></div>
+    <div class="compare-card current">
+      <div class="compare-date current"><i></i>10 декабря · сейчас</div>
+      <div class="big">825<small> м</small></div>
+      <div class="sub">57:10 · 6:56 /100 м · SWOLF 113</div>
+      <div class="sub">33 отрезка · ср. пульс 116 · 31 TL</div>
+    </div>
+  </section>
+
+  <section class="card chart-card">
+    <div class="panel-title"><div><h3>Пульс: сейчас и тогда</h3><p>Обе линии выровнены по времени от старта</p></div><div class="chart-legend"><span><i style="background:var(--red)"></i>10 декабря</span><span><i style="background:#777"></i>4 декабря</span></div></div>
+    <div class="chart-host" id="hrCompare"></div>
+    <div class="chart-note">Средний пульс <b>116</b> против <b>123</b> — ниже на 7 уд/мин. Максимум <b>162</b> против <b>166</b>.</div>
+  </section>
+
+  <div class="grid-2">
+    <section class="card">
+      <div class="panel-title"><div><h3>Полное сравнение</h3><p>Все ключевые показатели</p></div><span class="aside">10 дек / 4 дек</span></div>
+      <div class="compare-table" id="compareTable"></div>
+    </section>
+    <section class="card">
+      <div class="panel-title"><div><h3>Пульсовые зоны</h3><p>Сколько времени в каждой зоне</p></div><span class="aside">мин</span></div>
+      <div class="zone-compare">
+        <div class="zone-col current"><div class="zone-col-head"><span>10 декабря</span><b>55 мин</b></div><div id="zonesCurrent"></div></div>
+        <div class="zone-col"><div class="zone-col-head"><span>4 декабря</span><b>57 мин</b></div><div id="zonesPrevious"></div></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="grid-2">
+    <section class="card">
+      <div class="panel-title"><div><h3>Последние 5 заплывов</h3><p>Дистанция, темп и SWOLF</p></div><span class="aside">SWOLF / пульс</span></div>
+      <div class="history-table" id="historyTable"></div>
+    </section>
+    <section class="card">
+      <div class="panel-title"><div><h3>Что изменилось</h3><p>Коротко по сравнению с прошлым разом</p></div></div>
+      <div class="delta-list" id="deltaList"></div>
+    </section>
+  </div>
+
+  <section class="card"><div class="insight warn"><span>◉</span><div><b>Итог:</b> заплыв короче и спокойнее. Темп и SWOLF хуже, но нагрузка и средний пульс ниже — вероятно, это была техническая или восстановительная сессия. Для прогресса стоит вернуть 4–6 аэробных отрезков и следить за гребками на 25 м.</div></div></section>
+</main>
+<footer class="proto-footer">Прототип C · данные демонстрационные, структура повторяет поля Mi Fitness и Open Gym.</footer>
+
+<script src="mock.js"></script>
+<script>
+document.getElementById('nav').innerHTML = protoNav('compare');
+document.getElementById('vs').innerHTML = `${deltaChip(TOTAL.distanceDelta,{unit:' м',neutral:true})}<small>дистанция</small>`;
+
+const rows = [
+  ['Дистанция', `${CURRENT.distance} м`, `${PREVIOUS.distance} м`, deltaChip(TOTAL.distanceDelta,{unit:' м',neutral:true})],
+  ['Время', fmtClock(CURRENT.duration), fmtClock(PREVIOUS.duration), deltaChip(TOTAL.durationDelta,{pace:true,neutral:true})],
+  ['Темп / 100 м', fmtPace(CURRENT.pace), fmtPace(PREVIOUS.pace), deltaChip(TOTAL.paceDelta,{pace:true,lower:true})],
+  ['SWOLF', `${CURRENT.swolf}`, `${PREVIOUS.swolf}`, deltaChip(TOTAL.swolfDelta,{lower:true})],
+  ['Гребков / отрезок', fmt(CURRENT.strokesPerLength,1), fmt(PREVIOUS.strokesPerLength,1), deltaChip(TOTAL.strokesPerLengthDelta,{digits:1,lower:true})],
+  ['Длина гребка', `${fmt(CURRENT.strokeLength,2)} м`, `${fmt(PREVIOUS.strokeLength,2)} м`, deltaChip(TOTAL.strokeLengthDelta,{digits:2,unit:' м'})],
+  ['Средний пульс', `${CURRENT.avgHr}`, `${PREVIOUS.avgHr}`, deltaChip(TOTAL.avgHrDelta,{neutral:true})],
+  ['Максимум пульса', `${CURRENT.maxHr}`, `${PREVIOUS.maxHr}`, deltaChip(CURRENT.maxHr-PREVIOUS.maxHr,{neutral:true})],
+  ['Нагрузка', `${CURRENT.load} TL`, `${PREVIOUS.load} TL`, deltaChip(TOTAL.loadDelta,{neutral:true})],
+  ['Калории', `${CURRENT.calories} ккал`, `${PREVIOUS.calories} ккал`, deltaChip(TOTAL.caloriesDelta,{unit:' ккал',neutral:true})],
+  ['Аэробная зона', `${fmt(CURRENT.zones[2],1)} мин`, `${fmt(PREVIOUS.zones[2],1)} мин`, deltaChip(CURRENT.zones[2]-PREVIOUS.zones[2],{digits:1,neutral:true})],
+];
+document.getElementById('compareTable').innerHTML = `<div class="compare-row compare-head"><span>Показатель</span><span>10 дек</span><span>4 дек</span><span>Δ</span></div>` + rows.map(([n,a,b,d]) => `<div class="compare-row"><span>${n}</span><b>${a}</b><span>${b}</span>${d}</div>`).join('');
+
+document.getElementById('historyTable').innerHTML = `<div class="history-row history-head"><span>Дата</span><span>Дистанция</span><span>Темп</span><span>SWOLF</span><span>Пульс</span><span>Нагрузка</span></div>` + HISTORY.map(s => `<div class="history-row ${s===CURRENT?'current':''}"><span class="date">${dateShort(s.date)}</span><span>${s.distance} м</span><span>${fmtPace(s.pace)}</span><span class="strong">${s.swolf}</span><span>${s.avgHr}</span><span>${s.load}</span></div>`).join('');
+
+document.getElementById('zonesCurrent').innerHTML = `${zoneBar(CURRENT.zones,10)}<div class="zone-legend">${zoneLegend(CURRENT.zones)}</div>`;
+document.getElementById('zonesPrevious').innerHTML = `${zoneBar(PREVIOUS.zones,10)}<div class="zone-legend">${zoneLegend(PREVIOUS.zones)}</div>`;
+document.getElementById('deltaList').innerHTML = [
+  ['Дистанция', signedValue(TOTAL.distanceDelta,0,' м'), 'короче, чем 4 декабря'],
+  ['Темп', `${fmtSignedPace(TOTAL.paceDelta)} /100 м`, 'медленнее'],
+  ['SWOLF', `${TOTAL.swolfDelta>0?'+':''}${TOTAL.swolfDelta} пунктов`, 'ниже эффективность'],
+  ['Средний пульс', `${TOTAL.avgHrDelta>0?'+':''}${TOTAL.avgHrDelta} уд/мин`, 'ниже нагрузка на сердце'],
+].map(([label,value,sub]) => `<div class="delta-row"><span>${label}</span><b>${value}</b><small>${sub}</small></div>`).join('');
+
+const maxLen = Math.max(CURRENT.hr.length, PREVIOUS.hr.length);
+const hrLabels = Array.from({length:maxLen},(_,i) => timeAt(CURRENT.start,i));
+lineChart('hrCompare', [
+  {values:CURRENT.hr,color:C.red,area:true,label:'10 декабря',format:v=>`${v} уд/мин`},
+  {values:PREVIOUS.hr,color:'#777',dashed:true,dots:false,label:'4 декабря',format:v=>`${v} уд/мин`}
+], hrLabels, {height:230,yMin:70,yMax:170,xTicks:[0,15,30,45,58].filter(i=>i<maxLen).map(i=>({i,label:timeAt(CURRENT.start,i)}))});
+
+function signedValue(n,digits,unit){return `${n>0?'+':n<0?'−':''}${fmt(Math.abs(n),digits)}${unit}`}
+</script>
+</body>
+</html>

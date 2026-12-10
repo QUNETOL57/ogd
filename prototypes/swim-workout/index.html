@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Плавание — прототипы экрана</title>
+<link rel="stylesheet" href="../day-summary/base.css">
+<link rel="stylesheet" href="swim.css">
+<style>
+  .index-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin: 14px 0 22px; }
+  .index-hero h1 { font-size: 38px; line-height: 1.05; margin: 8px 0 10px; max-width: 760px; }
+  .index-hero p { max-width: 660px; color: var(--muted); font-size: 13.5px; line-height: 1.6; }
+  .index-hero .meta { flex: none; display: grid; gap: 5px; justify-items: end; color: var(--faint); font-size: 10.5px; text-align: right; }
+  .index-hero .meta b { color: var(--body); font-weight: 650; }
+  .gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .proto-card { position: relative; display: grid; align-content: start; gap: 10px; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); cursor: pointer; text-align: left; font: inherit; color: inherit; transition: border-color .15s, background .15s, transform .15s; }
+  .proto-card:hover { border-color: #333; transform: translateY(-1px); }
+  .proto-card.active { border-color: rgba(0,206,179,.55); background: linear-gradient(150deg, rgba(0,206,179,.08), transparent 52%), var(--card); }
+  .proto-card .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .proto-letter { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; border: 1px solid #333; color: var(--muted); font-size: 13px; font-weight: 720; }
+  .proto-card.active .proto-letter { border-color: var(--swim); background: var(--swim); color: #00120f; }
+  .proto-card h2 { font-size: 18px; letter-spacing: -.025em; }
+  .proto-card p { color: var(--muted); font-size: 11.5px; line-height: 1.55; }
+  .proto-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+  .proto-chip { padding: 3px 7px; border-radius: 999px; background: #161616; color: var(--faint); font-size: 9px; font-weight: 600; }
+  .proto-card .open { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--line); color: var(--swim); font-size: 10.5px; font-weight: 650; }
+  .proto-card .open span { color: var(--faint); font-weight: 500; }
+  .preview-card { padding: 12px; border-radius: 16px; }
+  .preview-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 2px 4px 11px; flex-wrap: wrap; }
+  .preview-tabs { display: flex; align-items: center; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: #0a0a0a; }
+  .preview-tabs button { border: 0; background: transparent; color: var(--muted); padding: 6px 11px; border-radius: 6px; font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
+  .preview-tabs button.active { background: var(--swim); color: #00120f; }
+  .preview-actions { display: flex; align-items: center; gap: 7px; }
+  .view-toggle { display: flex; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: #0a0a0a; }
+  .view-toggle button { display: grid; place-items: center; width: 30px; height: 26px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; }
+  .view-toggle button.active { background: #222; color: var(--fg); }
+  .view-toggle svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .open-link { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--body); font-size: 10.5px; font-weight: 600; }
+  .open-link:hover { border-color: #3a3a3a; }
+  .frame-wrap { display: grid; place-items: center; background: #050505; border: 1px solid var(--line); border-radius: 12px; padding: 0; overflow: hidden; }
+  .frame-wrap iframe { display: block; width: 100%; height: min(820px, 74vh); border: 0; background: #000; transition: width .2s; }
+  .frame-wrap.phone iframe { width: 390px; max-width: 100%; height: min(820px, 74vh); }
+  .frame-note { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 4px 0; color: var(--faint); font-size: 10px; flex-wrap: wrap; }
+  .frame-note b { color: var(--muted); font-weight: 600; }
+  .whats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+  .what { padding: 14px 15px; border: 1px solid var(--line); border-radius: 11px; background: #0a0a0a; display: grid; gap: 4px; }
+  .what b { color: var(--body); font-size: 11.5px; font-weight: 650; }
+  .what span { color: var(--faint); font-size: 10px; line-height: 1.5; }
+  .what i { width: 18px; height: 3px; border-radius: 9px; background: var(--swim); margin-bottom: 4px; }
+  .what:nth-child(2) i { background: var(--pink); }
+  .what:nth-child(3) i { background: var(--red); }
+  .what:nth-child(4) i { background: var(--purple); }
+  @media (max-width: 1000px) { .gallery { grid-template-columns: 1fr; } .whats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .index-hero { align-items: flex-start; flex-direction: column; gap: 12px; } .index-hero .meta { justify-items: start; text-align: left; } }
+  @media (max-width: 620px) { .index-hero h1 { font-size: 29px; } .preview-card { padding: 8px; } .preview-bar { gap: 8px; } .preview-tabs { width: 100%; } .preview-tabs button { flex: 1; padding: 7px 5px; } .preview-actions { width: 100%; justify-content: space-between; } .frame-wrap iframe, .frame-wrap.phone iframe { width: 100%; height: 74vh; } .whats { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="proto-topbar"><a class="proto-brand" href="index.html"><span class="proto-dot"></span>openGym <span class="proto-sub">плавание / прототипы</span></a><span class="badge good">3 варианта · 825 м · 57:10</span></div>
+<main class="wrap">
+  <header class="index-hero">
+    <div><span class="eyebrow swim-eyebrow">Дизайн-прототипы · экран плавания</span><h1>Что показать после заплыва</h1><p>Один заплыв 10 декабря и история пяти занятий. Три способа собрать из имеющихся данных больше пользы: сводку, технику или сравнение с прошлым.</p></div>
+    <div class="meta"><span>Текущий: 10 декабря · 08:05</span><span>825 м · 57:10 · SWOLF 113</span><span>Предыдущий: 4 декабря · 1000 м</span></div>
+  </header>
+
+  <section class="gallery" id="gallery">
+    <button class="proto-card active" type="button" data-id="overview"><div class="top"><span class="proto-letter">A</span><span class="badge good">сводка</span></div><h2>Сводка заплыва</h2><p>Плотный экран: дистанция, темп, SWOLF, пульс, зоны, техника и сравнение с 4 декабря. Прямая замена текущей странице.</p><div class="proto-chips"><span class="proto-chip">KPI</span><span class="proto-chip">пульс</span><span class="proto-chip">техника</span><span class="proto-chip">сравнение</span></div><span class="open">Смотреть в превью <span>открыть отдельно →</span></span></button>
+    <button class="proto-card" type="button" data-id="technique"><div class="top"><span class="proto-letter">B</span><span class="badge">техника</span></div><h2>Техника и эффективность</h2><p>SWOLF, темп, гребки и длина гребка как единый технический профиль. Плюс тренды и конкретные рекомендации.</p><div class="proto-chips"><span class="proto-chip">SWOLF</span><span class="proto-chip">профиль</span><span class="proto-chip">тренды</span><span class="proto-chip">рекомендации</span></div><span class="open">Смотреть в превью <span>открыть отдельно →</span></span></button>
+    <button class="proto-card" type="button" data-id="compare"><div class="top"><span class="proto-letter">C</span><span class="badge">сравнение</span></div><h2>Сравнение заплывов</h2><p>Текущий против прошлого: пульс поверх пульса, полная таблица метрик, зоны и последние 5 заплывов.</p><div class="proto-chips"><span class="proto-chip">10 vs 4 дек</span><span class="proto-chip">пульс</span><span class="proto-chip">Δ</span><span class="proto-chip">история</span></div><span class="open">Смотреть в превью <span>открыть отдельно →</span></span></button>
+  </section>
+
+  <section class="card preview-card">
+    <div class="preview-bar"><div class="preview-tabs" id="tabs"><button type="button" class="active" data-id="overview">A · Сводка</button><button type="button" data-id="technique">B · Техника</button><button type="button" data-id="compare">C · Сравнение</button></div><div class="preview-actions"><div class="view-toggle" id="viewToggle"><button type="button" class="active" data-view="desktop" title="Десктоп"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></button><button type="button" data-view="phone" title="Телефон"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></button></div><a class="open-link" id="openNew" href="overview.html" target="_blank" rel="noopener">Открыть в новой вкладке ↗</a></div></div>
+    <div class="frame-wrap" id="frameWrap"><iframe id="frame" src="overview.html" title="Превью прототипа"></iframe></div>
+    <div class="frame-note"><span><b>Превью интерактивное:</b> графики показывают значения при наведении.</span><span id="frameMeta">A · Сводка</span></div>
+  </section>
+
+  <section class="whats">
+    <div class="what"><i></i><b>Есть в данных</b><span>Дистанция, время, темп, SWOLF, гребки, частота, отрезки, пульс, зоны, калории, нагрузка, восстановление.</span></div>
+    <div class="what"><i></i><b>Можно вычислить</b><span>Гребков на 25 м, длину гребка, длину бассейна, среднюю скорость, дельты к прошлому заплыву.</span></div>
+    <div class="what"><i></i><b>Что сравнить</b><span>Пять последних заплывов: темп, SWOLF, пульс, нагрузка; текущий заплыв против предыдущего.</span></div>
+    <div class="what"><i></i><b>Чего нет</b><span>Разбивки по каждому отрезку и отдельного времени по стилям — это видно по интерфейсу, но не по данным.</span></div>
+  </section>
+</main>
+<footer class="proto-footer">Прототипы не подключены к приложению. Данные демонстрационные, структура повторяет Mi Fitness.</footer>
+<script>
+const PAGES={overview:{name:'A · Сводка',file:'overview.html'},technique:{name:'B · Техника',file:'technique.html'},compare:{name:'C · Сравнение',file:'compare.html'}};let current='overview';
+const frame=document.getElementById('frame'),openNew=document.getElementById('openNew'),frameMeta=document.getElementById('frameMeta'),frameWrap=document.getElementById('frameWrap');
+function setCurrent(id){if(!PAGES[id])return;current=id;frame.src=PAGES[id].file;openNew.href=PAGES[id].file;frameMeta.textContent=PAGES[id].name;document.querySelectorAll('.proto-card').forEach(c=>c.classList.toggle('active',c.dataset.id===id));document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active',b.dataset.id===id));}
+document.getElementById('gallery').addEventListener('click',e=>{const c=e.target.closest('.proto-card');if(!c)return;setCurrent(c.dataset.id);document.querySelector('.preview-card').scrollIntoView({behavior:'smooth',block:'start'});});
+document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b)setCurrent(b.dataset.id);});
+document.getElementById('viewToggle').addEventListener('click',e=>{const b=e.target.closest('button[data-view]');if(!b)return;frameWrap.classList.toggle('phone',b.dataset.view==='phone');document.querySelectorAll('#viewToggle button').forEach(x=>x.classList.toggle('active',x===b));});
+</script>
+</body>
+</html>
