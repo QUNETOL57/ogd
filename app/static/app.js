@@ -642,7 +642,11 @@ function renderBentoHr(series,date){
     return{x0:start,x1:Math.max(start+2,end),color};
   });
   const sports=$('#bentoHrSports');
-  if(sports)sports.innerHTML=workouts.map(w=>{const cat=sportIconCat(w.kind,w),color=sportChartColor(cat);return `<span class="bento-hr-sport" style="color:${color};background:${color}22" title="${esc(workoutTitle(w))}">${sportIcon(w.kind,w)}</span>`}).join('');
+  if(sports){const seen=new Set();sports.innerHTML=workouts.map(w=>{
+    const cat=sportIconCat(w.kind,w);if(seen.has(cat))return'';seen.add(cat);
+    const color=sportChartColor(cat),label=SPORT_LABELS[sportCat(w)]||sportLabel(w);
+    return `<span class="bento-hr-sport-item" title="${esc(workoutTitle(w))}"><span class="bento-hr-sport" style="color:${color};background:${color}22">${sportIcon(w.kind,w)}</span><span class="bento-hr-sport-label">${esc(label)}</span></span>`;
+  }).join('')}
   bentoLineChart('bentoHrChart',data,{height:226,color:'var(--b-hr)',yMin:40,yMax:180,yStep:20,avg,markers,xTicks:[0,360,720,1080,1440].map(m=>({x:m,label:m===1440?'24':fmtClock(m/60)})),empty:'Нет пульса за этот день'});
   const badge=$('#bentoHrBadge');if(badge)badge.textContent=`${avg} уд/мин в среднем`;
   const stats=$('#bentoHrStats');if(stats)stats.innerHTML=[['Минимум',min],['Средний',avg],['Максимум',max]].map(([l,v])=>`<div class="bento-hr-stat"><span>${l}</span><b>${v}<small> уд/мин</small></b></div>`).join('');

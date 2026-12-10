@@ -905,9 +905,11 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 }
 
 /* Иконки тренировок на графике пульса — без текстовых подписей */
-#view-dashboard .bento-hr-sports{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#view-dashboard .bento-hr-sports{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 #view-dashboard .bento-hr-sport{display:grid;place-items:center;width:20px;height:20px;border-radius:6px;flex:none}
 #view-dashboard .bento-hr-sport svg{width:13px;height:13px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#view-dashboard .bento-hr-sport-item{display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:10px;font-weight:550;white-space:nowrap}
+#view-dashboard .bento-hr-sport-label{line-height:1}
 #view-dashboard .bento-wo-icon.cat-swimming{color:#00ceb3;background:#00ceb320}
 #view-dashboard .bento-wo-icon.cat-tennis{color:#9be700;background:#9be70020}
 #view-dashboard .bento-wo-icon.cat-snowboarding{color:#60a5fa;background:#60a5fa22}
