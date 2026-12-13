@@ -344,8 +344,19 @@ def _records(result) -> list:
 
 
 # Extended Xiaomi sport types that mifit has no name for yet. Add a code only
-# after checking the matching sport in the Mi Fitness app.
-SPORT_CODES = {9: "pool_swimming", 609: "tennis"}
+# after checking the matching sport in the Mi Fitness app / export CSV.
+SPORT_CODES = {
+    2: "outdoor_walking",
+    3: "indoor_running",
+    7: "indoor_riding",
+    9: "pool_swimming",
+    14: "rope_skipping",
+    303: "core_training",
+    311: "physical_training",
+    320: "upper_limb_training",
+    609: "tennis",
+    708: "snowboarding",
+}
 
 
 def workout_rows(result) -> list[dict]:

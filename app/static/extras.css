@@ -63,7 +63,7 @@ input[type=file]:focus-visible{outline:none;border-color:var(--blue);box-shadow:
 .import-progress.done .import-progress-bar{background:#23d18b}
 .import-progress.error .import-progress-bar{background:#fb414a}
 
-@media(max-width:760px){
+@media(max-width:960px){
   body{font-size:14px;line-height:1.45}
   .app-shell{min-height:100vh;min-height:100dvh}
   .sidebar{
@@ -195,11 +195,11 @@ input[type=file]:focus-visible{outline:none;border-color:var(--blue);box-shadow:
   .nav-item.active{background:#f74f9e24;color:#f74f9e}
 }
 
-@media(max-width:760px) and (max-height:720px){
+@media(max-width:960px) and (max-height:720px){
   .auth-wrap{align-items:start;justify-items:center;padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 }
 
-@media(max-width:760px){
+@media(max-width:960px){
   .import-table th:nth-child(2),.import-table td:nth-child(2){display:none}
   .import-table th,.import-table td{padding:8px 6px}
   .import-table .import-progress{min-width:76px}
@@ -219,7 +219,7 @@ input[type=file]:focus-visible{outline:none;border-color:var(--blue);box-shadow:
 .wo-tbl td{padding:7px 6px;border-bottom:1px solid var(--border);white-space:nowrap}
 .wo-tbl tr:last-child td{border-bottom:none}
 .tip{position:fixed;pointer-events:none;z-index:50;background:#111;color:#d4d4d4;border:1px solid var(--border);border-radius:8px;padding:7px 10px;font-size:11.5px;line-height:1.4;box-shadow:0 4px 14px #0008;display:none;max-width:250px;white-space:pre-line}
-@media(max-width:760px){
+@media(max-width:960px){
   .wo-tbl th,.wo-tbl td{padding:6px 5px}
   .rec-v{font-size:14px}
 }
@@ -229,7 +229,7 @@ input[type=file]:focus-visible{outline:none;border-color:var(--blue);box-shadow:
 #view-statistics .panel-head h3{font-size:17px}
 #view-statistics .panel-head p{font-size:12px}
 #view-statistics .legend{font-size:12px}
-@media(max-width:760px){
+@media(max-width:960px){
   #view-statistics .chart-box{height:190px}
   #view-statistics .chart-box.short{height:170px}
   #view-statistics .panel-head h3{font-size:15px}
@@ -264,7 +264,7 @@ input[type=file]:focus-visible{outline:none;border-color:var(--blue);box-shadow:
 .daily-workout span{font-weight:600}
 .daily-workout small{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
 .daily-workout:active{transform:scale(.99)}
-@media(max-width:760px){
+@media(max-width:960px){
   .daily-toolbar{align-items:flex-start;flex-direction:column}
   .daily-toolbar .day-nav{align-self:stretch;justify-content:space-between}
   .daily-snapshot{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -275,7 +275,7 @@ input[type=file]:focus-visible{outline:none;border-color:var(--blue);box-shadow:
   .daily-workout small{text-align:left}
 }
 
-@media(min-width:761px){
+@media(min-width:961px){
   .topbar{display:none}
   .main-area{padding-top:28px}
 }
@@ -427,7 +427,7 @@ input[type=file]:focus-visible{outline:none;border-color:var(--blue);box-shadow:
 
 .wo-raw-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 22px}
 
-@media(max-width:760px){
+@media(max-width:960px){
   .wo-hero-title{font-size:21px}
   .wo-hero-icon{width:40px;height:40px;font-size:18px}
   .wo-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -506,7 +506,7 @@ input[type=file]:focus-visible{outline:none;border-color:var(--blue);box-shadow:
 .filter-chip:hover{border-color:var(--blue);color:var(--blue)}
 #woFiltersToggle.active{border-color:var(--blue);color:var(--blue)}
 .wo-toolbar-actions{flex-wrap:wrap;justify-content:flex-end}
-@media(max-width:760px){
+@media(max-width:960px){
   .filter-row{flex-direction:column;align-items:stretch;gap:12px}
   .filter-group,.filter-grow{flex:1 1 auto}
   .filter-panel{padding:12px}
@@ -520,7 +520,7 @@ input[type=file]:focus-visible{outline:none;border-color:var(--blue);box-shadow:
 .sport-icon svg,.wo-hero-icon svg{display:block;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
 .sport-icon svg{width:20px;height:20px}
 .wo-hero-icon svg{width:25px;height:25px}
-@media(max-width:760px){
+@media(max-width:960px){
   .sport-icon svg{width:18px;height:18px}
   .wo-hero-icon svg{width:21px;height:21px}
 }
@@ -534,12 +534,18 @@ input[type=file]:focus-visible{outline:none;border-color:var(--blue);box-shadow:
 .sport-icon.cat-cycling,.wo-hero-icon.cat-cycling{color:#38bdf8;background:#38bdf822}
 .sport-icon.cat-other,.wo-hero-icon.cat-other{color:#d4d4d4;background:#ffffff14}
 .xiaomi-login{margin-top:8px;padding-top:12px;border-top:1px solid var(--border);display:grid;gap:10px;justify-items:start}
-.xiaomi-qr{justify-self:center}
-.xiaomi-qr img{display:block;width:180px;height:180px;padding:8px;border-radius:12px;background:#fff}
 .settings-col{display:grid;gap:12px;align-content:start;min-width:0}
 .settings-section{border-top:1px solid var(--border);margin-top:2px;padding-top:12px;display:grid;gap:10px}
 .settings-subhead{font-size:13px;font-weight:650;letter-spacing:-.01em}
 #xiaomiConnected,#xiaomiDisconnected{display:grid;gap:10px}
+.xiaomi-window{display:grid;gap:6px;padding:10px;border:1px solid var(--border);border-radius:8px;background:#111}
+.xiaomi-window-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted)}
+.xiaomi-window-head b{color:var(--foreground);font-variant-numeric:tabular-nums}
+.xiaomi-days-pills{width:100%;flex-wrap:wrap}
+.xiaomi-days-pills button{flex:1 1 auto;padding:5px 7px;min-height:28px;text-align:center}
+.xiaomi-custom-days{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
+.xiaomi-custom-days input{min-height:34px;padding:6px 10px;font-size:12px}
+.xiaomi-custom-days .btn{min-height:34px;padding:6px 12px}
 .settings-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:0;background:none;padding:0;color:#9a9a9a;cursor:pointer;text-align:left}
 .settings-toggle svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
 .settings-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
@@ -778,7 +784,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   #view-dashboard .bento-coach-side{border-left:0;border-top:1px solid var(--border)}
   #view-dashboard .bento-wo-grid{grid-template-columns:1fr}
 }
-@media(max-width:760px){
+@media(max-width:960px){
   #view-dashboard .bento-grid{gap:10px}
   #view-dashboard .bento-readiness{grid-template-columns:1fr;justify-items:center;text-align:left;gap:12px;padding:16px}
   #view-dashboard .bento-ready-ring{margin-top:4px}
@@ -893,7 +899,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   .gym-cmp-grid{grid-template-columns:1fr}
   .gym-cmp-bottom{grid-template-columns:1fr}
 }
-@media(max-width:760px){
+@media(max-width:960px){
   .gym-cmp-total{font-size:32px}
   .gym-cmp-card{padding:14px}
   .gym-cmp-card-body{grid-template-columns:minmax(0,1fr) 108px;gap:9px}
@@ -943,6 +949,17 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .wo-swim-delta.bad{color:#ff7a81}
 .wo-swim-delta.flat{color:#5c5c5c}
 .wo-swim-avg-note{margin:0;color:#5c5c5c;font-size:9.5px;line-height:1.45}
+.wo-snow-avg .wo-swim-avg-big{border-color:rgba(96,165,250,.24);background:linear-gradient(145deg,rgba(96,165,250,.12),transparent 62%),#0b0b0b}
+.wo-snow-avg .wo-swim-avg-big>span{color:#60a5fa}
+.wo-snow-avg .wo-swim-avg-big b{color:#eff6ff}
+.wo-snow-split{display:grid;gap:7px}
+.wo-snow-split-head{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+.wo-snow-split-head b{color:var(--foreground);font-variant-numeric:tabular-nums}
+.wo-snow-split-bar{display:flex;height:10px;border-radius:999px;overflow:hidden;background:#191919}
+.wo-snow-split-active{background:#60a5fa}
+.wo-snow-split-pause{background:#2d2d2d}
+.wo-snow-wave-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.wo-snow-wave-head span{font-size:11px;color:var(--muted)}
 @media(max-width:900px){
   .wo-swim-avg-hero{grid-template-columns:1fr}
   .wo-swim-avg-big b{font-size:36px}

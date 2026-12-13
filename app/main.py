@@ -51,6 +51,7 @@ class User(BaseModelDB):
     is_admin = mapped_column(Boolean, default=False, nullable=False)
     share_comparison = mapped_column(Boolean, default=False, nullable=False)
     merge_window_minutes = mapped_column(Integer, default=DEFAULT_WINDOW_MINUTES, server_default=str(DEFAULT_WINDOW_MINUTES), nullable=False)
+    xiaomi_sync_days = mapped_column(Integer, default=3, server_default="3", nullable=False)
     timezone = mapped_column(String(64), default="Europe/Moscow", server_default="Europe/Moscow", nullable=False)
     goal_steps = mapped_column(Integer, default=10000, server_default="10000", nullable=False)
     goal_calories = mapped_column(Integer, default=500, server_default="500", nullable=False)
@@ -246,6 +247,10 @@ class MergeWindowChoice(BaseModel):
     minutes: int = Field(ge=MIN_WINDOW_MINUTES, le=MAX_WINDOW_MINUTES)
 
 
+class XiaomiSyncDaysChoice(BaseModel):
+    days: int = Field(ge=1, le=365)
+
+
 class TimezoneChoice(BaseModel):
     timezone: str = Field(min_length=1, max_length=64)
 
@@ -277,6 +282,7 @@ def startup():
         conn.execute(text("ALTER TABLE imports ADD COLUMN IF NOT EXISTS error_message VARCHAR(500)"))
         conn.execute(text("ALTER TABLE imports ADD COLUMN IF NOT EXISTS finished_at TIMESTAMPTZ"))
         conn.execute(text(f"ALTER TABLE users ADD COLUMN IF NOT EXISTS merge_window_minutes INTEGER NOT NULL DEFAULT {DEFAULT_WINDOW_MINUTES}"))
+        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS xiaomi_sync_days INTEGER NOT NULL DEFAULT 3"))
         conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS timezone VARCHAR(64) NOT NULL DEFAULT 'Europe/Moscow'"))
         conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS goal_steps INTEGER NOT NULL DEFAULT 10000"))
         conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS goal_calories INTEGER NOT NULL DEFAULT 500"))
@@ -291,6 +297,13 @@ def startup():
         conn.execute(text("CREATE INDEX IF NOT EXISTS ix_imports_user_digest ON imports (user_id, digest)"))
         conn.execute(text("UPDATE imports SET status = 'done' WHERE status IS NULL"))
         conn.execute(text("UPDATE imports SET status = 'error', error_message = COALESCE(error_message, 'Импорт прерван. Повторите загрузку.'), finished_at = COALESCE(finished_at, now()) WHERE status = 'processing'"))
+        from .xiaomi import SPORT_CODES
+        for code, label in SPORT_CODES.items():
+            old = f"sport_{code}"
+            conn.execute(
+                text("UPDATE workouts SET kind = :label, name = CASE WHEN name = :old THEN :label ELSE name END WHERE kind = :old"),
+                {"label": label, "old": old},
+            )
     bootstrap = os.getenv("BOOTSTRAP_INVITE", "").strip()
     if bootstrap:
         with SessionLocal() as db:
@@ -1093,11 +1106,10 @@ def _xiaomi_state(user_id: int):
         return None
     if current["state"] == "waiting" and current["expires"] < time.monotonic():
         current["state"] = "error"
-        current["error"] = "Срок действия QR-кода истёк. Начните подключение заново."
+        current["error"] = "Срок действия ссылки истёк. Начните подключение заново."
     return {
         "state": current["state"],
         "login_url": current.get("login_url"),
-        "qr_image_url": current.get("qr_image_url"),
         "error": current.get("error"),
     }
 
@@ -1119,7 +1131,7 @@ def xiaomi_status(user: User = Depends(current_user), db: Session = Depends(get_
         "workouts": workouts,
         "login": _xiaomi_state(user.id),
         "interval_hours": _sync_interval_hours(),
-        "window_days": xiaomi.REFRESH_DAYS,
+        "window_days": user.xiaomi_sync_days or xiaomi.REFRESH_DAYS,
         "auto_sync": _auto_sync_enabled(),
     }
 
@@ -1135,12 +1147,11 @@ def xiaomi_login(user: User = Depends(current_user)):
     try:
         http, device_id, challenge = xiaomi.new_login()
     except Exception as exc:
-        logging.exception("Xiaomi QR login request failed")
-        raise HTTPException(502, "Не удалось получить QR-код Xiaomi. Попробуйте позже.") from exc
+        logging.exception("Xiaomi login request failed")
+        raise HTTPException(502, "Не удалось получить ссылку для входа Xiaomi. Попробуйте позже.") from exc
     XIAOMI_LOGINS[user.id] = {
         "state": "waiting",
         "login_url": challenge.login_url,
-        "qr_image_url": challenge.qr_payload,
         "expires": time.monotonic() + XIAOMI_LOGIN_TTL,
         "error": None,
     }
@@ -1178,10 +1189,17 @@ def _xiaomi_login_worker(user_id: int, http, device_id, challenge, cipher):
         _run_xiaomi_sync(user_id)
     except Exception as exc:
         logging.exception("Xiaomi login failed for user %s", user_id)
-        current = XIAOMI_LOGINS.get(user_id) or {"login_url": None, "qr_image_url": None, "expires": time.monotonic()}
+        current = XIAOMI_LOGINS.get(user_id) or {"login_url": None, "expires": time.monotonic()}
         current.update(state="error", error=(str(exc) or "Не удалось подключить Mi Fitness")[:300])
         XIAOMI_LOGINS[user_id] = current
         XIAOMI_SYNCING.discard(user_id)
+
+
+@app.put("/api/xiaomi/sync-days")
+def set_xiaomi_sync_days(body: XiaomiSyncDaysChoice, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    user.xiaomi_sync_days = body.days
+    db.commit()
+    return {"window_days": user.xiaomi_sync_days}
 
 
 @app.post("/api/xiaomi/sync", status_code=202)
@@ -1272,14 +1290,15 @@ def _run_xiaomi_sync(user_id: int):
                 connection.last_error = "Сессия Mi Fitness повреждена. Подключите аккаунт заново."
                 db.commit()
                 return
+            sync_user = db.get(User, user_id)
             if connection.last_sync_at:
-                days = xiaomi.REFRESH_DAYS
+                days = (sync_user.xiaomi_sync_days if sync_user else None) or xiaomi.REFRESH_DAYS
             else:
                 days = xiaomi.BACKFILL_DAYS
                 has_import = db.scalar(select(Metric.id).where(Metric.user_id == user_id, Metric.source == "import").limit(1)) is not None
                 if has_import:
                     days = xiaomi.INCREMENTAL_DAYS
-            tz = _user_tz(db.get(User, user_id))
+            tz = _user_tz(sync_user)
             try:
                 collected = xiaomi.collect(session, days=days, tz=tz)
                 if not db.scalar(select(XiaomiConnection.user_id).where(XiaomiConnection.user_id == user_id)):
