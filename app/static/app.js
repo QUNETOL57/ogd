@@ -155,6 +155,28 @@ function meanValue(values){const valid=values.filter(v=>v!=null&&Number.isFinite
 /* ---------- Бенто сводки дня ---------- */
 const BENTO_ZONE_NAMES=['Разминка','Жиросжиг.','Аэробная','Анаэробная','Максимум'];
 const BENTO_ZONE_COLORS=['#9be700','#00ceb3','#fe9a00','#fb414a','#b48cff'];
+const HR_ZONE_BOUNDS=[114,133,152,171];
+function hrZoneColor(bpm){
+  const v=Number(bpm)||0;
+  if(v<114)return BENTO_ZONE_COLORS[0];
+  if(v<133)return BENTO_ZONE_COLORS[1];
+  if(v<152)return BENTO_ZONE_COLORS[2];
+  if(v<171)return BENTO_ZONE_COLORS[3];
+  return BENTO_ZONE_COLORS[4];
+}
+function hrZoneGradient(id,yMin,yMax,yBot,yTop){
+  const span=Math.max(1,yMax-yMin);
+  const clamp01=v=>Math.max(0,Math.min(1,v));
+  const stops=[`<stop offset="0%" stop-color="${hrZoneColor(yMin)}"/>`];
+  HR_ZONE_BOUNDS.forEach((b,idx)=>{
+    if(b<=yMin||b>=yMax)return;
+    const pct=(clamp01((b-yMin)/span)*100).toFixed(2)+'%';
+    stops.push(`<stop offset="${pct}" stop-color="${BENTO_ZONE_COLORS[idx]}"/>`);
+    stops.push(`<stop offset="${pct}" stop-color="${BENTO_ZONE_COLORS[idx+1]}"/>`);
+  });
+  stops.push(`<stop offset="100%" stop-color="${hrZoneColor(yMax)}"/>`);
+  return `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${yBot}" x2="0" y2="${yTop}">${stops.join('')}</linearGradient></defs>`;
+}
 function bentoClamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function bentoNum(n,digits=0){return Number(n||0).toLocaleString('ru-RU',{maximumFractionDigits:digits,minimumFractionDigits:digits})}
 function bentoWeekday(iso){return new Intl.DateTimeFormat('ru-RU',{weekday:'short',timeZone:'UTC'}).format(new Date(`${iso}T12:00:00Z`)).replace('.','')}
@@ -304,14 +326,24 @@ function bentoLineChart(hostId,data,o={}){
   yMin=Math.floor(yMin/step)*step;yMax=Math.ceil(yMax/step)*step;
   const X=x=>pad.l+(x-xMin)/(xMax-xMin||1)*pw,Y=y=>pad.t+ph*(1-(y-yMin)/(yMax-yMin||1));
   let s='';
+  const gradId=o.zoneColoring?`hrz-${String(hostId).replace(/[^a-zA-Z0-9_-]/g,'_')}`:null;
+  if(gradId)s+=hrZoneGradient(gradId,yMin,yMax,pad.t+ph,pad.t);
   for(let i=0;i<=4;i++){
     const val=yMin+(yMax-yMin)*i/4,y=Y(val);
     s+=`<line x1="${pad.l}" y1="${y}" x2="${W-pad.r}" y2="${y}" class="b-grid"/>`;
     s+=`<text x="${pad.l-7}" y="${y+3.5}" text-anchor="end" class="b-axis">${Math.round(val)}</text>`;
   }
+  if(o.zoneColoring){
+    HR_ZONE_BOUNDS.forEach((b,idx)=>{
+      if(b<=yMin||b>=yMax)return;
+      const y=Y(b);
+      s+=`<line x1="${pad.l}" y1="${y}" x2="${W-pad.r}" y2="${y}" stroke="${BENTO_ZONE_COLORS[idx+1]}" stroke-opacity="0.16" stroke-width="1" stroke-dasharray="3 4"/>`;
+    });
+  }
   (o.bands||[]).forEach(b=>{
     const x0=X(Math.max(xMin,b.x0)),x1=X(Math.min(xMax,b.x1));
-    s+=`<rect x="${x0}" y="${pad.t}" width="${Math.max(0,x1-x0)}" height="${ph}" fill="${b.color||'#ffffff09'}" rx="4"/>`;
+    s+=`<rect x="${x0}" y="${pad.t}" width="${Math.max(2,x1-x0)}" height="${ph}" fill="${b.color||'#ffffff09'}" rx="4"/>`;
+    if(b.label&&x1-x0>36)s+=`<text x="${(x0+x1)/2}" y="${pad.t+ph-6}" text-anchor="middle" class="b-marker-label" fill="${b.labelColor||'#9a9a9a'}">${esc(b.label)}</text>`;
   });
   (o.markers||[]).forEach(m=>{
     const x0=X(Math.max(xMin,m.x0)),x1=X(Math.min(xMax,m.x1));
@@ -320,7 +352,13 @@ function bentoLineChart(hostId,data,o={}){
     if(m.label&&x1-x0>18)s+=`<text x="${(x0+x1)/2}" y="${pad.t+13}" text-anchor="middle" class="b-marker-label" fill="${m.color}">${esc(m.label)}</text>`;
   });
   const pts=data.map(d=>[X(d.x),Y(d.y)]);
-  s+=`<path d="${bentoSmoothPath(pts)}" fill="none" stroke="${o.color||'#f34c68'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const stroke=gradId?`url(#${gradId})`:(o.color||'#f34c68');
+  if(pts.length>1){
+    const dash=o.dashed?' stroke-dasharray="5 4"':'';
+    s+=`<path d="${bentoSmoothPath(pts)}" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"${dash}/>`;
+  }else{
+    s+=`<circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="4" fill="${o.zoneColoring?hrZoneColor(data[0].y):(o.color||'#f34c68')}"/>`;
+  }
   if(o.avg!=null){
     const y=Y(Number(o.avg));
     s+=`<line x1="${pad.l}" y1="${y}" x2="${W-pad.r}" y2="${y}" class="b-avg"/>`;
@@ -342,7 +380,9 @@ function bentoLineChart(hostId,data,o={}){
     data.forEach((d,i)=>{const dd=Math.abs(d.x-xv);if(dd<bestD){bestD=dd;best=i}});
     const p=data[best],x=X(p.x),y=Y(p.y);
     guide.setAttribute('x1',x);guide.setAttribute('x2',x);guide.style.opacity=1;
-    dot.setAttribute('cx',x);dot.setAttribute('cy',y);dot.style.opacity=1;
+    dot.setAttribute('cx',x);dot.setAttribute('cy',y);
+    if(o.zoneColoring)dot.setAttribute('fill',hrZoneColor(p.y));
+    dot.style.opacity=1;
     showTip(e.clientX,e.clientY,p.tip||`${fmt(p.value||p.y)}`);
   });
   svg.addEventListener('pointerleave',()=>{guide.style.opacity=0;dot.style.opacity=0;hideTip()});
@@ -2139,7 +2179,6 @@ function snowboardPanelHtml(w){
       </div>
     </div>
     ${totalS>0?`<div class="wo-snow-split"><div class="wo-snow-split-head"><span>Активное время: <b>${duration(activeS)}</b> (${activePct}%)</span><span>Паузы и подъёмники: <b>${duration(pauseS)}</b> (${100-activePct}%)</span></div><div class="wo-snow-split-bar"><div class="wo-snow-split-active" style="width:${activePct}%"></div><div class="wo-snow-split-pause" style="width:${100-activePct}%"></div></div></div>`:''}
-    ${analysis.pts.length>=6?`<div class="wo-snow-wave-head"><span>Волны ЧСС: выделены активные спуски</span><span>Порог: ${analysis.threshold} уд/мин</span></div><div class="chart-box short"><canvas id="woSnowChart"></canvas></div>`:''}
     ${prev?`<div class="wo-swim-avg-compare"><span class="wo-swim-avg-prev">Прошлая сессия (${fmtDate(isoDate(prev.start_ts))}): ${duration(prev.duration_s||0)} · ${prev.avg_hr?Math.round(prev.avg_hr)+' уд/мин':'—'} · нагрузка ${prev.load!=null?Math.round(prev.load):'—'}</span><div class="wo-swim-chips">${chips}</div></div>`:'<div class="wo-swim-avg-compare"><span class="wo-swim-avg-prev">Предыдущая сессия сноуборда не найдена</span></div>'}
   </div>`;
 }
@@ -2200,24 +2239,18 @@ function renderWorkoutPage(w){
     w.max_hr!=null?`<span class="wo-pill-stat">Макс <b>${Math.round(w.max_hr)}</b></span>`:''
   ].filter(Boolean).join('');
 
-  let hrBody='';
-  if(hrPts.length){
-    hrBody='<div class="chart-box"><canvas id="woHrChart"></canvas></div>';
-  }else if(w.avg_hr||w.min_hr||w.max_hr){
-    const lo=Number(w.min_hr||w.avg_hr||60),hi=Math.max(lo+1,Number(w.max_hr||w.avg_hr||180)),avg=Number(w.avg_hr||(lo+hi)/2);
-    const pct=Math.max(4,Math.min(96,((avg-lo)/(hi-lo))*100));
-    hrBody=`<div class="wo-hr-range"><div class="wo-hr-range-track"><span class="wo-hr-range-marker" style="left:calc(${pct.toFixed(1)}% - 2px)"></span></div><div class="wo-hr-range-vals"><span>Минимум: <b>${Math.round(lo)} уд/мин</b></span><span>Средний: <b>${Math.round(avg)} уд/мин</b></span><span>Максимум: <b>${Math.round(hi)} уд/мин</b></span></div></div>`;
-  }else{
-    hrBody='<div class="empty">Нет данных пульса за период этой тренировки</div>';
+  let zonesHtml='<div class="bento-zones"><div class="bento-zones-label"><span>Время в пульсовых зонах</span><b>—</b></div><div class="bento-zone-legend"><span class="muted tiny">Нет данных по зонам</span></div></div>';
+  if(zones){
+    const zSum=zones.reduce((a,b)=>a+b,0);
+    zonesHtml=`<div class="bento-zones"><div class="bento-zones-label"><span>Время в пульсовых зонах</span><b>${Math.round(zSum)} мин</b></div><div class="bento-zone-bar">${bentoZoneBar(zones)}</div><div class="bento-zone-legend">${bentoZoneLegend(zones)}</div></div>`;
   }
 
-  const zNames=['Разминка','Жиросжигание','Аэробная','Анаэробная','Экстремальная'];
-  const zCols=['#00ceb3','#9be700','#fe9a00','#f74f9e','#fb414a'];
-  let zonesHtml='<div class="empty">Нет данных по пульсовым зонам</div>';
-  if(zones){
-    const zSum=zones.reduce((a,b)=>a+b,0)||1;
-    zonesHtml=`<div class="wo-zones-bar">${zones.map((m,i)=>m>0?`<span style="width:${(m/zSum*100).toFixed(1)}%;background:${zCols[i]}" title="${zNames[i]}: ${m.toFixed(1)} мин"></span>`:'').join('')}</div>`+
-      `<div class="wo-zone-list">${zones.map((m,i)=>{const pct=Math.round((m/zSum)*100);return `<div class="wo-zone-row"><span class="wo-zone-dot" style="background:${zCols[i]}"></span><span>${zNames[i]}</span><div class="wo-zone-track"><i style="width:${pct}%;background:${zCols[i]}"></i></div><span class="wo-zone-min">${m.toFixed(1)} мин</span><span class="wo-zone-pct">${pct}%</span></div>`}).join('')}</div>`;
+  const hasSummaryHr=w.avg_hr!=null||w.min_hr!=null||w.max_hr!=null;
+  let hrBody='';
+  if(hrPts.length||hasSummaryHr){
+    hrBody=`<div id="woHrChart" class="bento-chart-host"></div>${zonesHtml}`;
+  }else{
+    hrBody=`<div class="empty">Нет данных пульса за период этой тренировки</div>${zonesHtml}`;
   }
 
   const availMetrics=Object.keys(METRIC_META).filter(k=>Array.isArray(series[k])&&series[k].length>0);
@@ -2305,7 +2338,7 @@ function renderWorkoutPage(w){
         const gapPrefix=e.intraGapAllPure?'Перерывы':'Паузы между подх.';
         timeTags.push(`<span class="wo-set-tag gap" title="${gapTitle}">${gapPrefix}: ${shortDur(e.intraGapSum)} (ср. ${shortDur(e.intraGapAvg)})</span>`);
       }
-      return `<div class="wo-ex-card"><div class="wo-ex-head"><div class="wo-ex-title">${esc(e.name)}${showEn?` <span class="wo-ex-en">(${esc(e.nameEn)})</span>`:''}</div>${e.vol?`<div class="wo-ex-vol">${fmt(Math.round(e.vol))} кг</div>`:''}</div><div class="wo-ex-meta">${e.sets.length} подх.${e.reps?` · ${e.reps} повт.`:''}${e.timeRange?` · ${e.timeRange}`:''}</div>${timeTags.length?`<div class="wo-ex-times">${timeTags.join('')}</div>`:''}${hasExChart?`<div class="wo-ex-chart-box"><canvas id="woExHr-${exIdx}"></canvas></div>`:''}${e.setRows?.length?`<div class="wo-set-list">${e.setRows.map(renderSetRow).join('')}</div>`:''}</div>`;
+      return `<div class="wo-ex-card"><div class="wo-ex-head"><div class="wo-ex-title">${esc(e.name)}${showEn?` <span class="wo-ex-en">(${esc(e.nameEn)})</span>`:''}</div>${e.vol?`<div class="wo-ex-vol">${fmt(Math.round(e.vol))} кг</div>`:''}</div><div class="wo-ex-meta">${e.sets.length} подх.${e.reps?` · ${e.reps} повт.`:''}${e.timeRange?` · ${e.timeRange}`:''}</div>${timeTags.length?`<div class="wo-ex-times">${timeTags.join('')}</div>`:''}${hasExChart?`<div id="woExHr-${exIdx}" class="wo-ex-chart-box"></div>`:''}${e.setRows?.length?`<div class="wo-set-list">${e.setRows.map(renderSetRow).join('')}</div>`:''}</div>`;
     }).join('')}</div>`:'<p class="muted">Нет подробностей по упражнениям.</p>';
     const timingNote=gymTiming.ordered.length
       ?(gymTiming.timedCount===0
@@ -2357,10 +2390,7 @@ function renderWorkoutPage(w){
       ${mergeNote?`<div class="wo-hero-note">${esc(mergeNote)}</div>`:''}
     </div>
     <div class="wo-kpis">${kpis.map(k=>`<div class="wo-kpi"><div class="wo-kpi-head"><span>${esc(k.label)}</span><span class="wo-kpi-dot" style="background:${k.dot}"></span></div><div class="wo-kpi-val">${esc(k.val)}</div><div class="wo-kpi-note">${esc(k.note)}</div></div>`).join('')}</div>
-    <div class="grid-2">
-      <div class="panel"><div class="panel-head"><div><h3>Пульс за тренировку</h3><p class="muted">Динамика ЧСС по минутам занятия</p></div><div class="wo-hr-badges">${hrBadges}</div></div>${hrBody}</div>
-      <div class="panel"><div class="panel-head"><div><h3>Пульсовые зоны</h3><p class="muted">Распределение времени по интенсивности</p></div></div>${zonesHtml}</div>
-    </div>
+    <div class="panel"><div class="panel-head"><div><h3>Пульс за тренировку</h3><p class="muted">Динамика ЧСС по минутам занятия</p></div><div class="wo-hr-badges">${hrBadges}</div></div>${hrBody}</div>
     ${swimAveragesHtml(w)}
     ${snowboardPanelHtml(w)}
     ${gymHtml}
@@ -2392,47 +2422,6 @@ function renderWorkoutCharts(w){
   renderWorkoutExCharts(w);
   renderWorkoutMetricChart(w);
   renderWorkoutSwimChart(w);
-  renderWorkoutSnowChart(w);
-}
-function renderWorkoutSnowChart(w){
-  const canvasEl=$('#woSnowChart');if(!canvasEl)return;
-  const d=setupCanvas('woSnowChart');if(!d)return;
-  const{canvas,ctx,w:W,h:H}=d,pal=palette(),pad={l:38,r:10,t:10,b:22};
-  const{pts,runs,threshold}=snowboardRuns(w);
-  if(pts.length<6){drawEmpty(ctx,W,H,pal,'Недостаточно данных пульса');canvas.onmousemove=null;return}
-  const vals=pts.map(p=>p.v),tMin=pts[0].ts,tMax=Math.max(tMin+60,pts.at(-1).ts);
-  const yMin=Math.max(40,Math.floor(Math.min(...vals)/10)*10-5);
-  const yMax=Math.max(yMin+20,Math.ceil(Math.max(...vals)/10)*10+5);
-  drawGrid(ctx,pad,W,H,yMax,yMin,pal,v=>`${Math.round(v)}`);
-  const plotW=W-pad.l-pad.r,plotH=H-pad.t-pad.b;
-  const xOf=ts=>pad.l+((ts-tMin)/(tMax-tMin))*plotW;
-  const yOf=v=>pad.t+plotH*(1-(v-yMin)/(yMax-yMin));
-
-  // Highlight detected descent / active peaks
-  runs.forEach(r=>{
-    const x1=xOf(r.startTs),x2=Math.max(x1+4,xOf(r.endTs+60));
-    ctx.fillStyle='rgba(96,165,250,0.16)';
-    ctx.fillRect(x1,pad.t,Math.min(W-pad.r,x2)-x1,plotH);
-  });
-
-  if(threshold!=null){
-    ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle='#60a5fa';ctx.globalAlpha=0.55;ctx.lineWidth=1;
-    ctx.beginPath();ctx.moveTo(pad.l,yOf(threshold));ctx.lineTo(W-pad.r,yOf(threshold));ctx.stroke();ctx.restore();
-  }
-
-  ctx.strokeStyle='#fb414a';ctx.lineWidth=1.8;ctx.beginPath();
-  pts.forEach((p,i)=>{const x=xOf(p.ts),y=yOf(p.v);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});
-  ctx.stroke();
-
-  ctx.fillStyle=pal.muted;ctx.font='10px ui-monospace,monospace';ctx.textBaseline='top';
-  ctx.textAlign='left';ctx.fillText(timeFmt(tMin),pad.l,H-pad.b+5);
-  ctx.textAlign='right';ctx.fillText(timeFmt(tMax),W-pad.r,H-pad.b+5);
-
-  attachHover(canvas,pad,pts.length,i=>{
-    const p=pts[i];
-    const inRun=runs.findIndex(r=>p.ts>=r.startTs&&p.ts<=r.endTs+60);
-    return `${timeFmt(p.ts)}\nПульс: ${Math.round(p.v)} уд/мин\n${inRun>=0?`Спуск #${inRun+1}`:'Подъёмник / пауза'}`;
-  });
 }
 function renderWorkoutSwimChart(w){
   const canvasEl=$('#woSwimChart');if(!canvasEl)return;
@@ -2544,165 +2533,131 @@ function renderWorkoutSwimChart(w){
     return true;
   });
 }
-function renderWorkoutHrChart(w){
-  const canvasEl=$('#woHrChart');if(!canvasEl)return;
-  const pts=workoutHrPoints(w);if(!pts.length)return;
-  const d=setupCanvas('woHrChart');if(!d)return;
-  const{canvas,ctx,w:W,h:H}=d,pal=palette(),pad={l:38,r:12,t:12,b:24};
-  const vals=pts.map(p=>p.value);
-  const minY=Math.max(40,Math.floor(Math.min(...vals)/10)*10-5);
-  const maxY=Math.max(minY+20,Math.min(225,Math.ceil(Math.max(...vals)/10)*10+5));
-  drawGrid(ctx,pad,W,H,maxY,minY,pal,v=>`${Math.round(v)}`);
-  drawXLabels(ctx,pad,W,H,pts.map(p=>timeFmt(p.ts)),pal);
-  const plotW=W-pad.l-pad.r,plotH=H-pad.t-pad.b;
-  const xOf=i=>pad.l+(pts.length===1?plotW/2:(i/(pts.length-1))*plotW);
-  const yOf=v=>pad.t+plotH*(1-Math.max(0,Math.min(1,(v-minY)/(maxY-minY))));
-
-  const avg=Number(w.avg_hr||vals.reduce((a,b)=>a+b,0)/vals.length);
-  if(avg>=minY&&avg<=maxY){
-    const ay=yOf(avg);
-    ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle=pal.muted;ctx.globalAlpha=0.65;ctx.lineWidth=1.2;
-    ctx.beginPath();ctx.moveTo(pad.l,ay);ctx.lineTo(W-pad.r,ay);ctx.stroke();ctx.restore();
+function workoutHrMarkers(w,pts){
+  const markers=[],bands=[];
+  const cat=sportCat(w);
+  const exStats=w._gymExStats||[];
+  if(exStats.length){
+    exStats.forEach(ex=>{
+      const rows=(ex.setRows||[]).filter(r=>r.atSec);
+      if(!rows.length)return;
+      const e0=Math.min(...rows.map(r=>r.startSec)),e1=Math.max(...rows.map(r=>r.endSec));
+      bands.push({x0:e0,x1:Math.max(e0+30,e1),color:'rgba(247,79,158,0.06)',kind:ex.name});
+      rows.forEach((r,idx)=>{
+        markers.push({x0:r.startSec,x1:Math.max(r.startSec+25,r.endSec),color:'#f74f9e',kind:`Подход #${idx+1} · ${ex.name}`});
+      });
+    });
+    return{markers,bands};
   }
-  if(pts.length>1){
-    const grad=ctx.createLinearGradient(0,pad.t,0,pad.t+plotH);
-    grad.addColorStop(0,'rgba(251,65,74,0.34)');
-    grad.addColorStop(1,'rgba(251,65,74,0.02)');
-    ctx.fillStyle=grad;ctx.beginPath();
-    pts.forEach((p,i)=>{const x=xOf(i),y=yOf(p.value);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});
-    ctx.lineTo(xOf(pts.length-1),pad.t+plotH);ctx.lineTo(xOf(0),pad.t+plotH);ctx.closePath();ctx.fill();
-    ctx.strokeStyle=pal.c5;ctx.lineWidth=2;ctx.beginPath();
-    pts.forEach((p,i)=>{const x=xOf(i),y=yOf(p.value);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});
-    ctx.stroke();
-  }else{
-    ctx.fillStyle=pal.c5;ctx.beginPath();ctx.arc(xOf(0),yOf(pts[0].value),4,0,Math.PI*2);ctx.fill();
+  if(cat==='snowboarding'){
+    const{runs}=snowboardRuns(w);
+    runs.forEach((r,idx)=>{
+      markers.push({x0:r.startTs,x1:r.endTs+60,color:'#60a5fa',label:`#${idx+1}`,kind:`Спуск #${idx+1}`});
+    });
+    return{markers,bands};
   }
-  attachHover(canvas,pad,pts.length,i=>{
-    const p=pts[i],bpm=Math.round(p.value);
-    return `${timeFmt(p.ts)} (+${elapsedFmt(p.offset)})\nПульс: ${bpm} уд/мин\nЗона: ${hrZoneLabel(bpm)}`;
+  if(cat==='tennis'){
+    const{runs}=snowboardRuns(w);
+    runs.forEach((r,idx)=>{
+      markers.push({x0:r.startTs,x1:r.endTs+60,color:'#9be700',label:`#${idx+1}`,kind:`Активный гейм #${idx+1}`});
+    });
+    return{markers,bands};
+  }
+  // Steady-state / cardio sports: highlight sustained high-intensity intervals (>=133 bpm, >=2 min)
+  let cur=null;
+  const raw=[];
+  for(const p of pts){
+    if(p.value>=133){
+      if(!cur)cur={x0:p.ts,x1:p.ts+60,count:1};
+      else{cur.x1=p.ts+60;cur.count+=1}
+    }else if(cur){raw.push(cur);cur=null}
+  }
+  if(cur)raw.push(cur);
+  const col=sportChartColor(cat);
+  raw.filter(r=>r.count>=2).forEach(r=>{
+    markers.push({x0:r.x0,x1:r.x1,color:col,kind:'Интенсивный участок (Аэробная+)'});
   });
+  return{markers,bands};
+}
+function renderWorkoutHrChart(w){
+  const host=$('#woHrChart');if(!host)return;
+  const pts=workoutHrPoints(w);
+  const summaryOnly=!pts.length;
+  const lo=Number(w.min_hr||w.avg_hr||60),avgVal=Number(w.avg_hr||lo),hi=Number(w.max_hr||avgVal);
+  const endTs=Math.max((w.start_ts||0)+60,w.end_ts||(w.start_ts||0)+(w.duration_s||60));
+  const plotPts=pts.length?pts:[
+    {ts:w.start_ts,offset:0,value:lo,label:'Старт / мин'},
+    {ts:Math.round(w.start_ts+(endTs-w.start_ts)*0.35),offset:Math.round((endTs-w.start_ts)*0.35),value:avgVal,label:'Средний'},
+    {ts:Math.round(w.start_ts+(endTs-w.start_ts)*0.7),offset:Math.round((endTs-w.start_ts)*0.7),value:hi,label:'Пик / макс'},
+    {ts:endTs,offset:endTs-w.start_ts,value:avgVal,label:'Финиш'},
+  ];
+  const vals=plotPts.map(p=>p.value);
+  const yMin=Math.max(40,Math.floor(Math.min(...vals)/10)*10-5);
+  const yMax=Math.max(yMin+20,Math.min(220,Math.ceil(Math.max(...vals)/10)*10+5));
+  const avg=Math.round(Number(w.avg_hr||vals.reduce((a,b)=>a+b,0)/vals.length));
+  const{markers,bands}=summaryOnly?{markers:[],bands:[]}:workoutHrMarkers(w,plotPts);
+  const xMin=plotPts[0].ts,xMax=Math.max(xMin+60,plotPts.at(-1).ts);
+  const tickCount=4;
+  const xTicks=Array.from({length:tickCount+1},(_,i)=>{
+    const ts=xMin+(xMax-xMin)*(i/tickCount);
+    return{x:ts,label:timeFmt(ts)};
+  });
+  const data=plotPts.map(p=>{
+    const bpm=Math.round(p.value);
+    const m=markers.find(mk=>p.ts>=mk.x0&&p.ts<=mk.x1);
+    const b=!m?bands.find(bk=>p.ts>=bk.x0&&p.ts<=bk.x1&&bk.kind):null;
+    const note=summaryOnly?`${p.label} · нет поминутного ЧСС`:(m?m.kind:(b?b.kind:''));
+    return{
+      x:p.ts,y:p.value,value:p.value,
+      tip:`${timeFmt(p.ts)} (+${elapsedFmt(p.offset)})\nПульс: ${bpm} уд/мин · ${hrZoneLabel(bpm)}${note?`\n${note}`:''}`
+    };
+  });
+  bentoLineChart('woHrChart',data,{height:230,zoneColoring:true,dashed:summaryOnly,yMin,yMax,yStep:20,avg,markers,bands,xMin,xMax,xTicks,empty:'Нет данных пульса'});
 }
 function renderWorkoutExCharts(w){
   const exStats=w._gymExStats||[];if(!exStats.length)return;
   const hrPts=workoutHrPoints(w);if(!hrPts.length)return;
   const vals=hrPts.map(p=>p.value);
-  const minY=Math.max(40,Math.floor(Math.min(...vals)/10)*10-5);
-  const maxY=Math.max(minY+20,Math.min(225,Math.ceil(Math.max(...vals)/10)*10+5));
+  const yMin=Math.max(40,Math.floor(Math.min(...vals)/10)*10-5);
+  const yMax=Math.max(yMin+20,Math.min(220,Math.ceil(Math.max(...vals)/10)*10+5));
   exStats.forEach((ex,exIdx)=>{
-    const canvasId=`woExHr-${exIdx}`;
-    const canvasEl=$(`#${canvasId}`);if(!canvasEl)return;
+    const hostId=`woExHr-${exIdx}`;
+    const host=$(`#${hostId}`);if(!host)return;
     const rows=(ex.setRows||[]).filter(r=>r.atSec);
     if(!rows.length)return;
-    const d=setupCanvas(canvasId);if(!d)return;
-    const{canvas,ctx,w:W,h:H}=d,pal=palette(),pad={l:30,r:10,t:10,b:18};
-    const plotW=W-pad.l-pad.r,plotH=H-pad.t-pad.b;
     const rawMin=Math.min(...rows.map(r=>r.startSec));
     const rawMax=Math.max(...rows.map(r=>r.endSec));
     const span=Math.max(60,rawMax-rawMin);
     const edgePad=Math.max(30,Math.round(span*0.18));
     const winStart=rawMin-edgePad,winEnd=rawMax+edgePad,winSpan=Math.max(1,winEnd-winStart);
-    const xByTs=ts=>pad.l+((ts-winStart)/winSpan)*plotW;
-    const yOf=v=>pad.t+plotH*(1-Math.max(0,Math.min(1,(v-minY)/(maxY-minY))));
-
-    // Horizontal grid (min, mid, max)
-    ctx.strokeStyle=pal.border;ctx.fillStyle=pal.muted;ctx.font='9.5px ui-monospace,monospace';ctx.textAlign='right';ctx.textBaseline='middle';
-    [0,0.5,1].forEach(frac=>{
-      const val=minY+(maxY-minY)*frac,y=pad.t+plotH*(1-frac);
-      ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.lineWidth=1;ctx.stroke();
-      if(frac!==0.5)ctx.fillText(String(Math.round(val)),pad.l-5,y);
-    });
-    // X start/end time labels
-    ctx.fillStyle=pal.muted;ctx.font='9.5px ui-monospace,monospace';ctx.textBaseline='top';
-    ctx.textAlign='left';ctx.fillText(timeFmt(winStart),pad.l,H-pad.b+4);
-    ctx.textAlign='right';ctx.fillText(timeFmt(winEnd),W-pad.r,H-pad.b+4);
-
-    // Timed set duration bands
-    rows.forEach(r=>{
-      if(r.durSec!=null&&r.endSec>r.startSec){
-        const x1=Math.max(pad.l,xByTs(r.startSec)),x2=Math.min(W-pad.r,xByTs(r.endSec));
-        ctx.fillStyle='rgba(0,206,179,0.12)';
-        ctx.fillRect(x1,pad.t,Math.max(2,x2-x1),plotH);
-      }
-    });
-
-    // Build HR samples across [winStart, winEnd]
     const samples=[];
-    const steps=24;
+    const steps=28;
     for(let i=0;i<=steps;i++){
       const ts=winStart+(winSpan*i)/steps;
       const h=hrAtTs(hrPts,ts);
-      if(h)samples.push({ts,bpm:h.bpm,sparse:h.sparse,real:false});
+      if(h)samples.push({ts,bpm:h.bpm,sparse:h.sparse});
     }
-    hrPts.forEach(p=>{
-      if(p.ts>=winStart&&p.ts<=winEnd)samples.push({ts:p.ts,bpm:p.value,sparse:false,real:true});
+    if(!samples.length)return;
+    const markers=rows.map((r,idx)=>({
+      x0:r.startSec,x1:Math.max(r.startSec+12,r.endSec),
+      color:r.durSec!=null?'#00ceb3':'#f74f9e',
+      label:`#${idx+1}`,
+    }));
+    const data=samples.map(s=>{
+      const bpm=Math.round(s.bpm);
+      let near=null,nearD=Infinity;
+      rows.forEach((r,idx)=>{const dd=Math.abs(r.atSec-s.ts);if(dd<nearD){nearD=dd;near={r,idx}}});
+      const setLine=near&&nearD<=Math.max(15,winSpan/14)?`\nПодход #${near.idx+1} · ${setMetricText(near.r.raw)}`:'';
+      return{
+        x:s.ts,y:s.bpm,value:s.bpm,
+        tip:`${timeFmt(s.ts)}\nПульс: ${s.sparse?'~':''}${bpm} уд/мин · ${hrZoneLabel(bpm)}${setLine}`
+      };
     });
-    samples.sort((a,b)=>a.ts-b.ts);
-    const allSparse=samples.every(s=>s.sparse);
-
-    if(samples.length>1){
-      const grad=ctx.createLinearGradient(0,pad.t,0,pad.t+plotH);
-      grad.addColorStop(0,'rgba(251,65,74,0.28)');
-      grad.addColorStop(1,'rgba(251,65,74,0.02)');
-      ctx.fillStyle=grad;ctx.beginPath();
-      samples.forEach((s,i)=>{const x=xByTs(s.ts),y=yOf(s.bpm);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
-      ctx.lineTo(xByTs(samples[samples.length-1].ts),pad.t+plotH);ctx.lineTo(xByTs(samples[0].ts),pad.t+plotH);ctx.closePath();ctx.fill();
-
-      ctx.save();
-      if(allSparse)ctx.setLineDash([4,3]);
-      ctx.strokeStyle=pal.c5;ctx.lineWidth=1.8;ctx.beginPath();
-      samples.forEach((s,i)=>{const x=xByTs(s.ts),y=yOf(s.bpm);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
-      ctx.stroke();ctx.restore();
-    }
-    // Real Mi Fitness samples inside window
-    samples.filter(s=>s.real).forEach(s=>{
-      ctx.fillStyle=pal.c5;ctx.beginPath();ctx.arc(xByTs(s.ts),yOf(s.bpm),3,0,Math.PI*2);ctx.fill();
-    });
-
-    // Set markers (#1, #2, ...)
-    const setPts=rows.map((r,idx)=>{
-      const h=hrAtTs(hrPts,r.atSec);
-      const bpm=r.hr?r.hr.bpm:(h?Math.round(h.bpm):null);
-      return{row:r,idx,x:xByTs(r.atSec),y:bpm!=null?yOf(bpm):pad.t+plotH/2,bpm};
-    });
-    setPts.forEach(sp=>{
-      ctx.save();
-      ctx.strokeStyle='rgba(0,206,179,0.5)';ctx.lineWidth=1;
-      ctx.beginPath();ctx.moveTo(sp.x,pad.t);ctx.lineTo(sp.x,pad.t+plotH);ctx.stroke();
-      ctx.fillStyle='#00ceb3';ctx.strokeStyle='#121212';ctx.lineWidth=1.5;
-      ctx.beginPath();ctx.arc(sp.x,sp.y,3.5,0,Math.PI*2);ctx.fill();ctx.stroke();
-      ctx.fillStyle='#d4d4d4';ctx.font='600 9.5px ui-monospace,monospace';ctx.textAlign='center';ctx.textBaseline='bottom';
-      ctx.fillText(`#${sp.idx+1}`,sp.x,Math.max(pad.t+9,sp.y-4));
-      ctx.restore();
-    });
-
-    bindChartPointer(canvas,(clientX,clientY)=>{
-      const rect=canvas.getBoundingClientRect(),rx=clientX-rect.left,ry=clientY-rect.top;
-      if(rx<pad.l||rx>rect.width-pad.r||ry<pad.t||ry>rect.height-pad.b){clearActiveChart(canvas);return false;}
-      const ts=winStart+((rx-pad.l)/plotW)*winSpan;
-      let nearest=null,bestDist=Infinity;
-      setPts.forEach(sp=>{const d=Math.abs(sp.x-rx);if(d<bestDist){bestDist=d;nearest=sp;}});
-      const snapToSet=nearest&&bestDist<=14;
-      const qTs=snapToSet?nearest.row.atSec:ts;
-      const h=hrAtTs(hrPts,qTs);
-      const bpm=snapToSet&&nearest.bpm!=null?nearest.bpm:(h?Math.round(h.bpm):null);
-      const gx=snapToSet?nearest.x:rx;
-      const gy=bpm!=null?yOf(bpm):ry;
-      showGuide(canvas,pad,gx,gy);
-      const lines=[];
-      if(snapToSet){
-        const r=nearest.row;
-        lines.push(`Подход #${nearest.idx+1} · ${setMetricText(r.raw)}`);
-        lines.push(`Время: ${timeSecFmt(r.atSec)}${r.durSec!=null?` · ⏱ ${shortDur(r.durSec)}`:''}`);
-        if(r.gapSec!=null)lines.push(`${r.gapIsRest?'Перерыв':'Интервал'}: ${shortDur(r.gapSec)}`);
-      }else{
-        lines.push(`Время: ${timeSecFmt(Math.round(qTs))}`);
-      }
-      if(bpm!=null){
-        const src=h?.exact?'замер Mi Fitness':`оценка (${timeFmt(h.prev.ts)}–${timeFmt(h.next.ts)})`;
-        lines.push(`Пульс: ${h?.exact?'':'~'}${bpm} уд/мин · ${src}`);
-      }
-      showTip(clientX,clientY,lines.join('\n'));
-      return true;
+    bentoLineChart(hostId,data,{
+      height:96,pad:{l:32,r:10,t:10,b:18},zoneColoring:true,
+      yMin,yMax,yStep:20,markers,xMin:winStart,xMax:winEnd,
+      xTicks:[{x:winStart,label:timeFmt(winStart)},{x:winEnd,label:timeFmt(winEnd)}],
+      empty:'Нет пульса'
     });
   });
 }
