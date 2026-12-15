@@ -299,11 +299,13 @@ function bentoBarsChart(hostId,data,o={}){
     const cx=pad.l+band*(i+.5),value=Number(d.value)||0;
     if(d.prev!=null){
       const hp=Math.max(2,ph*(Number(d.prev)||0)/top);
-      s+=`<rect x="${cx-bw*.78}" y="${pad.t+ph-hp}" width="${bw*.56}" height="${hp}" rx="3" fill="#2a2a2a"/>`;
+      s+=`<rect x="${cx-bw*.54}" y="${pad.t+ph-hp}" width="${bw*.48}" height="${hp}" rx="3" fill="#262626"/>`;
     }
     const h=Math.max(value?3:1,ph*value/top);
-    const color=d.color||(Number(o.goal)>0&&value>=Number(o.goal)?'#8be63f':'#3a3a3a');
-    s+=`<rect x="${cx-bw/2}" y="${pad.t+ph-h}" width="${bw}" height="${h}" rx="4" fill="${color}"/>`;
+    const color=d.color||(Number(o.goal)>0&&value>=Number(o.goal)?'#8be63f':'#4a4a4a');
+    const bx=d.prev!=null?cx+bw*.06:cx-bw/2;
+    const bwCurr=d.prev!=null?bw*.48:bw;
+    s+=`<rect x="${bx}" y="${pad.t+ph-h}" width="${bwCurr}" height="${h}" rx="4" fill="${color}"/>`;
     s+=`<text x="${cx}" y="${H-6}" text-anchor="middle" class="b-axis${d.today?' b-axis-today':''}">${esc(d.label||'')}</text>`;
     s+=`<rect x="${pad.l+band*i}" y="${pad.t}" width="${band}" height="${ph}" fill="transparent" class="b-hit" data-i="${i}"/>`;
   });
@@ -522,10 +524,10 @@ function renderBentoCoach(day,workouts,weekRows,goals,r){
   const text=bits.length?`${bits.join(', ')}. ${advice}`:advice;
   const tags=[];
   if(sleepPct!=null)tags.push(`<span class="bento-coach-tag ${sleepPct>=90?'good':sleepPct>=70?'':'warn'}"><b>${sleepPct}%</b> сон к цели</span>`);
-  if(day.intensity!=null&&goals.intensity_minutes)tags.push(`<span class="bento-coach-tag good"><b>${day.intensity-Number(goals.intensity_minutes)>0?'+':''}${Math.round(day.intensity-Number(goals.intensity_minutes))}</b> мин активности</span>`);
+  if(day.intensity!=null&&goals.intensity_minutes)tags.push(`<span class="bento-coach-tag ${day.intensity>=Number(goals.intensity_minutes)?'good':'warn'}"><b>${day.intensity-Number(goals.intensity_minutes)>0?'+':''}${Math.round(day.intensity-Number(goals.intensity_minutes))}</b> мин активности</span>`);
   if(stepsPct!=null)tags.push(`<span class="bento-coach-tag ${stepsPct>=100?'good':'warn'}"><b>${stepsPct}%</b> шаги к цели</span>`);
   const dayLoad=workouts.reduce((s,w)=>s+(Number(w.load??w.raw?.train_load??w.raw?.training_load)||0),0);
-  if(dayLoad>0)tags.push(`<span class="bento-coach-tag"><b>${Math.round(dayLoad)} TL</b> нагрузка</span>`);
+  if(dayLoad>0)tags.push(`<span class="bento-coach-tag"><b>${Math.round(dayLoad)}</b> нагрузка</span>`);
   const light=r.score!=null&&r.score<60;
   host.innerHTML=`<div class="bento-coach-main"><span class="eyebrow">Разбор дня · тренер</span><h3>${title}</h3><p>${text}</p>${tags.length?`<div class="bento-coach-tags">${tags.join('')}</div>`:''}</div>
     <div class="bento-coach-side"><span class="eyebrow">Следующий шаг</span>
@@ -538,7 +540,7 @@ function renderBentoWeek(weekDates,prevDates,byDay,date,goals){
   const goal=Number(goals.steps)||0;
   const data=weekDates.map((d,i)=>{
     const row=byDay.get(d),prev=byDay.get(prevDates[i]);
-    return{label:bentoWeekday(d),value:row?.steps??0,prev:prev?.steps??null,today:d===date,color:d===date?'var(--blue)':(goal>0&&(row?.steps??0)>=goal)?'var(--b-steps)':'#3a3a3a',tip:`${fmtDate(d)}\nШаги: ${row?.steps!=null?fmt(row.steps):'—'}${prev?.steps!=null?`\nПрошлая неделя: ${fmt(prev.steps)}`:''}`};
+    return{label:bentoWeekday(d),value:row?.steps??0,prev:prev?.steps??null,today:d===date,color:d===date?'var(--blue)':(goal>0&&(row?.steps??0)>=goal)?'var(--b-steps)':'#4a4a4a',tip:`${fmtDate(d)}\nШаги: ${row?.steps!=null?fmt(row.steps):'—'}${prev?.steps!=null?`\nПрошлая неделя: ${fmt(prev.steps)}`:''}`};
   });
   const hasData=weekDates.some(d=>byDay.get(d)?.steps!=null);
   if(!hasData){bentoEmpty('bentoWeekChart','Нет шагов за эту неделю');}
