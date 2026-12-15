@@ -288,7 +288,7 @@ input[type=file]:focus-visible{outline:none;border-color:var(--blue);box-shadow:
 .wo-page{display:grid;gap:16px}
 .wo-top-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .wo-back{display:inline-flex;align-items:center;gap:8px}
-.wo-hero{display:grid;gap:12px;background:radial-gradient(120% 140% at 0% 0%,#f74f9e14 0%,transparent 55%),var(--card)}
+.wo-hero{display:grid;gap:12px;background:var(--card)}
 .wo-hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .wo-hero-main{display:flex;align-items:flex-start;gap:14px;min-width:0}
 .wo-hero-icon{width:48px;height:48px;border-radius:13px;background:#f74f9e24;color:var(--blue);display:grid;place-items:center;font-size:22px;flex:none}
@@ -306,12 +306,6 @@ input[type=file]:focus-visible{outline:none;border-color:var(--blue);box-shadow:
 .wo-hr-badges{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .wo-pill-stat{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;background:#141414;border:1px solid var(--border);font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 .wo-pill-stat b{color:var(--foreground);font-weight:650}
-
-.wo-hr-range{display:grid;gap:12px;padding:6px 0}
-.wo-hr-range-track{position:relative;height:12px;border-radius:99px;background:linear-gradient(90deg,#00ceb3,#fe9a00,#fb414a)}
-.wo-hr-range-marker{position:absolute;top:-4px;width:4px;height:20px;border-radius:2px;background:#fff;box-shadow:0 0 8px #000}
-.wo-hr-range-vals{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted)}
-.wo-hr-range-vals b{color:var(--foreground)}
 
 .wo-zones-bar{height:13px;border-radius:99px;overflow:hidden;display:flex;gap:2px;background:#141414;margin:4px 0 14px}
 .wo-zones-bar span{display:block;height:100%;min-width:4px}
@@ -598,7 +592,6 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 #view-dashboard .bento-spark{display:block;overflow:visible}
 
 #view-dashboard .bento-ready-ring{position:relative;display:grid;place-items:center}
-#view-dashboard .bento-ready-ring::after{content:"";position:absolute;inset:16px;border-radius:50%;box-shadow:0 0 40px #f74f9e24;pointer-events:none}
 #view-dashboard .bento-ring{display:block}
 #view-dashboard .bento-ring-value{font-size:27px;font-weight:700;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 #view-dashboard .bento-ring-sub{font-size:8.5px;font-weight:600;fill:#8d8d8d;letter-spacing:.04em;text-transform:uppercase}
@@ -705,7 +698,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 #view-dashboard .bento-streak-days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 #view-dashboard .bento-streak-day{display:grid;justify-items:center;gap:4px}
 #view-dashboard .bento-streak-day i{width:100%;height:6px;border-radius:99px;background:#1c1c1c}
-#view-dashboard .bento-streak-day.on i{background:var(--blue);box-shadow:0 0 10px #f74f9e4d}
+#view-dashboard .bento-streak-day.on i{background:var(--blue)}
 #view-dashboard .bento-streak-day small{color:#5c5c5c;font-size:9px}
 #view-dashboard .bento-streak-day.on small{color:var(--body)}
 #view-dashboard .bento-goal-callout{display:flex;align-items:flex-start;gap:8px;margin-top:14px;padding:9px 11px;border-radius:9px;background:#00ceb312;border:1px solid #00ceb329;color:#9fe9de;font-size:11px;line-height:1.45}
@@ -721,11 +714,11 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 #view-dashboard .bento-coach-tag b{color:var(--body);font-weight:700;font-variant-numeric:tabular-nums}
 #view-dashboard .bento-coach-tag.good b{color:#58e2cf}
 #view-dashboard .bento-coach-tag.warn b{color:#ffb64d}
-#view-dashboard .bento-coach-side{display:grid;align-content:center;gap:11px;padding:20px 22px;border-left:1px solid var(--border);background:linear-gradient(150deg,#00ceb30e,transparent 58%)}
-#view-dashboard .bento-coach-side .eyebrow{color:#58e2cf}
+#view-dashboard .bento-coach-side{display:grid;align-content:center;gap:11px;padding:20px 22px;border-left:1px solid var(--border);background:var(--card)}
+#view-dashboard .bento-coach-side .eyebrow{color:var(--muted)}
 #view-dashboard .bento-next{display:flex;align-items:flex-start;gap:10px}
 #view-dashboard .bento-next+.bento-next{padding-top:10px;border-top:1px solid var(--border)}
-#view-dashboard .bento-next-icon{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:9px;background:#00ceb31c;color:#58e2cf}
+#view-dashboard .bento-next-icon{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:9px;background:#141414;border:1px solid var(--border);color:var(--green)}
 #view-dashboard .bento-next-icon svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #view-dashboard .bento-next b{display:block;color:var(--foreground);font-size:12.5px;font-weight:650;line-height:1.35}
 #view-dashboard .bento-next small{display:block;margin-top:2px;color:var(--muted);font-size:10.5px;line-height:1.45}
@@ -745,8 +738,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 
 #view-dashboard .bento-wo-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:14px}
 #view-dashboard .bento-wo-grid.single{grid-template-columns:1fr}
-#view-dashboard .bento-wo-block{display:grid;gap:13px;padding:15px;border:1px solid var(--border);border-radius:12px;background:#101010;min-width:0}
-#view-dashboard .bento-wo-block.primary{border-color:#f74f9e38;background:linear-gradient(140deg,#f74f9e13,transparent 48%),#101010}
+#view-dashboard .bento-wo-block{display:grid;gap:13px;padding:15px;border:1px solid var(--border);border-radius:12px;background:#111;min-width:0}
+#view-dashboard .bento-wo-block.primary{border-color:var(--border);background:#111}
 #view-dashboard .bento-wo-head{display:flex;align-items:center;gap:11px;min-width:0}
 #view-dashboard .bento-wo-icon{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:12px;background:#f74f9e24;color:var(--blue)}
 #view-dashboard .bento-wo-icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -842,7 +835,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .gym-cmp-badge.warn{background:#fe9a001f;color:#ffb64d}
 
 .gym-cmp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
-.gym-cmp-card{display:grid;gap:10px;min-width:0;padding:15px;border:1px solid var(--border);border-radius:12px;background:linear-gradient(180deg,#ffffff05,transparent 44%),#101010}
+.gym-cmp-card{display:grid;gap:10px;min-width:0;padding:15px;border:1px solid var(--border);border-radius:12px;background:var(--card)}
 .gym-cmp-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .gym-cmp-card-title{min-width:0;display:grid;gap:3px}
 .gym-cmp-group{display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:9px;font-weight:650}
@@ -933,7 +926,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .wo-swim-avg{--swim:#00ceb3;display:grid;gap:14px}
 .wo-swim-avg .panel-head{margin-bottom:0}
 .wo-swim-avg-hero{display:grid;grid-template-columns:minmax(170px,220px) minmax(0,1fr);gap:18px;align-items:stretch}
-.wo-swim-avg-big{display:grid;align-content:center;gap:4px;padding:16px 18px;border:1px solid rgba(0,206,179,.2);border-radius:12px;background:linear-gradient(145deg,rgba(0,206,179,.1),transparent 62%),#0b0b0b}
+.wo-swim-avg-big{display:grid;align-content:center;gap:4px;padding:16px 18px;border:1px solid var(--border);border-radius:12px;background:#111}
 .wo-swim-avg-big>span{color:#58e2cf;font-size:9px;font-weight:700;letter-spacing:.1em}
 .wo-swim-avg-big b{color:#eafffc;font-size:42px;line-height:1;font-weight:720;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
 .wo-swim-avg-big small{color:var(--muted);font-size:10px}
@@ -952,7 +945,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .wo-swim-delta.bad{color:#ff7a81}
 .wo-swim-delta.flat{color:#5c5c5c}
 .wo-swim-avg-note{margin:0;color:#5c5c5c;font-size:9.5px;line-height:1.45}
-.wo-snow-avg .wo-swim-avg-big{border-color:rgba(96,165,250,.24);background:linear-gradient(145deg,rgba(96,165,250,.12),transparent 62%),#0b0b0b}
+.wo-snow-avg .wo-swim-avg-big{border-color:var(--border);background:#111}
 .wo-snow-avg .wo-swim-avg-big>span{color:#60a5fa}
 .wo-snow-avg .wo-swim-avg-big b{color:#eff6ff}
 .wo-snow-split{display:grid;gap:7px}
