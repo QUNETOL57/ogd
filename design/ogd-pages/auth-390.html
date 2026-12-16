@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>Регистрация (Invite) — Phone 390px</title>
+  <link rel="stylesheet" href="ogd-design.css">
+  <link rel="stylesheet" href="tweaks.css">
+</head>
+<body data-ogd-view="auth">
+  <main id="auth" class="auth-wrap" data-dc-id="auth-page">
+    <section class="auth-card" data-dc-id="auth-card">
+      <h1 class="auth-logo" aria-label="openGym dashboard" data-dc-id="auth-logo">
+        <span class="logo-line">
+          <svg viewBox="80 169 352 174" aria-hidden="true"><path d="M80 242h352v28H80zM80 199h36v114H80zM131 169h47v174h-47zM334 169h47v174h-47zM396 199h36v114h-36z"/></svg>
+          <span class="logo-word">open<span>Gym</span></span>
+        </span>
+        <span class="logo-caption">dashboard</span>
+      </h1>
+      <form id="authForm" data-dc-id="auth-form">
+        <label>Имя пользователя<input name="username" value="qunetol" autocomplete="username" required minlength="2" maxlength="40"></label>
+        <label>Пароль<input name="password" type="password" value="••••••••••••" autocomplete="new-password" required minlength="12"></label>
+        <label id="confirmField">Повторите пароль<input name="confirm" type="password" value="••••••••••••" autocomplete="new-password" minlength="12"></label>
+        <button class="btn primary full" type="submit" id="authSubmit" data-dc-id="auth-submit">Создать аккаунт</button>
+      </form>
+      <p id="authSwitch" class="tiny muted">Уже есть аккаунт? <a href="#">Войти</a></p>
+      <p id="authError" class="error" role="alert"></p>
+    </section>
+  </main>
+  <div id="tip" class="tip"></div>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="ogd-charts.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>C-02 · Sparklines &amp; Rings (вариации)</title>
+  <link rel="stylesheet" href="ogd-design.css">
+  <link rel="stylesheet" href="tweaks.css">
+</head>
+<body data-ogd-view="catalog">
+  <main class="cat-page" data-dc-id="catalog-c02-sparklines">
+    <header class="cat-header" data-dc-id="cat-header">
+      <div class="cat-header-main">
+        <span class="cat-id-pill">C-02</span>
+        <h1>Sparklines &amp; Rings (вариации)</h1>
+        <p>Спарклайны (bentoSparkline), кольцо готовности (bentoRing) и физиологические кольца тренировки (ringCard).</p>
+      </div>
+      <div class="cat-meta-pills"><span class="cat-code-pill">bentoSparkline()</span><span class="cat-code-pill">bentoRing()</span><span class="cat-code-pill">ringCard()</span></div>
+    </header>
+    <div class="cat-grid-2"><article class="cat-item" data-dc-id="c02-v1-spark-goal">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num">#2.1</span><b>bentoSparkline с целевым пунктиром (goal)</b></div>
+      </div>
+      <p class="cat-item-desc">Сглаженная кривая (Q-кривые Безье) за 7 дней + конечная точка + пунктир цели. Используется в KPI-плитках Обзора.</p>
+      <div class="cat-grid-3" id="c02GoalSparks"></div>
+      <div class="cat-props"><span class="cat-prop"><b>size:</b> 88×27</span><span class="cat-prop"><b>goal:</b> dashed #5c5c5c</span><span class="cat-prop"><b>endpoint:</b> circle r=2.4</span></div>
+    </article><article class="cat-item" data-dc-id="c02-v2-spark-plain">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num pink">#2.2</span><b>bentoSparkline без целевой линии</b></div>
+      </div>
+      <p class="cat-item-desc">Варианты для RHR, таблицы прогрессии (88×24), карточки упражнения (118×28) и Hero тоннажа (360×52).</p>
+      <div class="cat-grid-3" id="c02PlainSparks"></div>
+      <div class="cat-props"><span class="cat-prop"><b>variants:</b> 88×24 / 118×28 / 360×52</span><span class="cat-prop"><b>stroke-width:</b> 1.7</span></div>
+    </article></div><article class="cat-item" data-dc-id="c02-v3-bento-ring">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num amber">#2.3</span><b>bentoRing — Индекс готовности дня</b></div>
+      </div>
+      <p class="cat-item-desc">Кольцо 108×108, stroke 9, подпись «из 100» и бейдж статуса (≥80 В форме / 65–79 Средне / &lt;65 Восстановление / null).</p>
+      <div class="cat-grid-4" id="c02ReadyRings"></div>
+      <div class="cat-props"><span class="cat-prop"><b>size:</b> 108×108</span><span class="cat-prop"><b>stroke:</b> 9</span><span class="cat-prop"><b>statuses:</b> good / warn / bad / empty</span></div>
+    </article><article class="cat-item" data-dc-id="c02-v4-wo-gauges">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num purple">#2.4</span><b>ringCard (.wo-gauge-card) — 6 физиологических колец</b></div>
+      </div>
+      <p class="cat-item-desc">Кольца 58×58 в деталях тренировки: Аэробный и Анаэробный эффект, VO₂ max, Нагрузка, Активность, SWOLF.</p>
+      <div class="wo-gauges" id="c02WoGauges"></div>
+      <div class="cat-props"><span class="cat-prop"><b>size:</b> 58×58</span><span class="cat-prop"><b>stroke-width:</b> 5.5</span><span class="cat-prop"><b>class:</b> .wo-gauge-card</span></div>
+    </article>
+  </main>
+  <div id="tip" class="tip"></div>
+  <div id="toast" class="toast" role="status"></div>
+  <script>
+window.OGD_RENDER_CATALOG = function() {
+
+  const gHost = document.getElementById('c02GoalSparks');
+  gHost.innerHTML = [
+    ['Шаги', [8200, 10400, 9600, 11200, 7800, 10800, 11420], '#8be63f', 10000],
+    ['Калории', [410, 520, 480, 610, 390, 560, 645], '#ff6b16', 500],
+    ['Сон', [420, 460, 445, 480, 390, 455, 462], '#8066f4', 450],
+  ].map(([lbl, vals, col, goal]) =>
+    `<div class="panel" style="padding:12px"><div class="tiny muted" style="margin-bottom:6px">${lbl}</div>${bentoSparkline(vals, { color: col, goal, w: 140, h: 36 })}</div>`
+  ).join('');
+
+  const pHost = document.getElementById('c02PlainSparks');
+  pHost.innerHTML = [
+    ['RHR (88×27)', [58, 57, 56, 56, 55, 56, 55], '#00ceb3', 88, 27],
+    ['Упражнение (118×28)', [1850, 2100, 2240, 2400], '#f74f9e', 118, 28],
+    ['Hero Тоннаж (220×46)', [7400, 8100, 8600, 9120, 9640], '#f74f9e', 220, 46],
+  ].map(([lbl, vals, col, w, h]) =>
+    `<div class="panel" style="padding:12px"><div class="tiny muted" style="margin-bottom:6px">${lbl}</div>${bentoSparkline(vals, { color: col, w, h })}</div>`
+  ).join('');
+
+  document.getElementById('c02ReadyRings').innerHTML = [
+    [88, 'В форме', 'good', '88'],
+    [71, 'Средне', 'warn', '71'],
+    [52, 'Восстановление', 'bad', '52'],
+    [0, 'Нет данных', '', '—'],
+  ].map(([pct, label, tone, lbl]) =>
+    `<div class="panel" style="padding:14px;display:grid;justify-items:center;gap:8px">${bentoRing(pct, { size: 108, stroke: 9, sub: 'из 100', color: 'var(--pink)', label: lbl })}<span class="bento-badge ${tone}">${label}</span></div>`
+  ).join('');
+
+  document.getElementById('c02WoGauges').innerHTML = [
+    ringCard('Аэробный эффект', 'Улучшение', '3.6', 3.6/5, '#00ceb3'),
+    ringCard('Анаэробный эффект', 'Базовый вклад', '2.4', 2.4/5, '#f74f9e'),
+    ringCard('VO₂ max', 'МПК / выносливость', '49', 49/70, '#9be700'),
+    ringCard('Нагрузка', 'Умеренная', '84', 84/200, '#fe9a00'),
+    ringCard('Активность', 'Баллы дня', '78', 78/100, '#b48cff'),
+    ringCard('SWOLF', 'Эффективность гребка', '42', 1-(42-30)/120, '#00ceb3'),
+  ].join('');
+
+};
+</script>
+  <script src="ogd-charts.js" defer></script>
+</body>
+</html>

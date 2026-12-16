@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>C-06 · Тепловые карты активности (3 вариации)</title>
+  <link rel="stylesheet" href="ogd-design.css">
+  <link rel="stylesheet" href="tweaks.css">
+</head>
+<body data-ogd-view="catalog">
+  <main class="cat-page" data-dc-id="catalog-c06-heatmaps">
+    <header class="cat-header" data-dc-id="cat-header">
+      <div class="cat-header-main">
+        <span class="cat-id-pill">C-06</span>
+        <h1>Тепловые карты активности (3 вариации)</h1>
+        <p>Три режима календарной тепловой карты (app.js → renderHeatmap, renderWorkoutHeatmap).</p>
+      </div>
+      <div class="cat-meta-pills"><span class="cat-code-pill">renderHeatmap()</span><span class="cat-code-pill">renderWorkoutHeatmap()</span><span class="cat-code-pill">&lt;canvas&gt;</span></div>
+    </header>
+    <div class="cat-stack"><article class="cat-item" data-dc-id="c06-v1-hm-steps">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num">#6.1</span><b>Календарь 12 мес. — режим «Шаги» (#heatmapChart)</b></div>
+      </div>
+      <p class="cat-item-desc">52 недели × 7 дней, 4 порога бирюзового (#00ceb3): ≥5000 (0.45), ≥7500 (0.72), ≥10000 (1.0), &lt;5000 (0.22).</p>
+      <div class="panel"><div class="panel-head"><div><h3>Календарь за 12 месяцев</h3></div><div class="pills"><button class="active">Шаги</button><button>Тренировки</button></div></div><div class="heatmap-wrap"><canvas id="hmStepsCanvas" style="height:126px"></canvas></div></div>
+      <div class="cat-props"><span class="cat-prop"><b>fn:</b> renderHeatmap()</span><span class="cat-prop"><b>state.hm:</b> &#x27;steps&#x27;</span><span class="cat-prop"><b>color:</b> --green #00ceb3</span></div>
+    </article><article class="cat-item" data-dc-id="c06-v2-hm-wo">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num pink">#6.2</span><b>Календарь 12 мес. — режим «Тренировки» (#heatmapChart)</b></div>
+      </div>
+      <p class="cat-item-desc">По длительности тренировок за день: ≥60 мин (1.0), ≥35 мин (0.7), &lt;35 мин (0.42), цвет --pink (#f74f9e).</p>
+      <div class="panel"><div class="panel-head"><div><h3>Календарь за 12 месяцев</h3></div><div class="pills"><button>Шаги</button><button class="active">Тренировки</button></div></div><div class="heatmap-wrap"><canvas id="hmWoCanvas" style="height:126px"></canvas></div></div>
+      <div class="cat-props"><span class="cat-prop"><b>fn:</b> renderHeatmap()</span><span class="cat-prop"><b>state.hm:</b> &#x27;workouts&#x27;</span><span class="cat-prop"><b>color:</b> --pink #f74f9e</span></div>
+    </article><article class="cat-item" data-dc-id="c06-v3-wo-hm">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num amber">#6.3</span><b>Интерактивный фильтр-календарь (#workoutHeatmapChart)</b></div>
+      </div>
+      <p class="cat-item-desc">Крупные клетки с горизонтальной прокруткой, 4 порога длительности (≥90/45/20 мин) и белая обводка выбранного дня (state.woDay).</p>
+      <div class="panel"><div class="panel-head"><div><h3>Активность по дням</h3><p class="muted" id="woHeatSub">Нажмите на день, чтобы отфильтровать тренировки</p></div></div><div class="heatmap-wrap wo-heatmap-wrap"><canvas id="workoutHeatmapChart" style="height:126px"></canvas></div></div>
+      <div class="cat-props"><span class="cat-prop"><b>fn:</b> renderWorkoutHeatmap()</span><span class="cat-prop"><b>selected:</b> #fff outline</span></div>
+    </article></div>
+  </main>
+  <div id="tip" class="tip"></div>
+  <div id="toast" class="toast" role="status"></div>
+  <script>
+window.OGD_RENDER_CATALOG = function() {
+
+  const c1 = document.getElementById('hmStepsCanvas');
+  c1.id = 'heatmapChart'; state.hm = 'steps'; renderHeatmap(); c1.id = 'hmStepsCanvas';
+  const c2 = document.getElementById('hmWoCanvas');
+  c2.id = 'heatmapChart'; state.hm = 'workouts'; renderHeatmap(); c2.id = 'hmWoCanvas';
+  renderWorkoutHeatmap();
+
+};
+</script>
+  <script src="ogd-charts.js" defer></script>
+</body>
+</html>

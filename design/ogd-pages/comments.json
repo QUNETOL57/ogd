@@ -1,0 +1,366 @@
+{
+  "version": 1,
+  "nextNumber": 16,
+  "comments": [
+    {
+      "id": "c-241b5d899655",
+      "number": 1,
+      "body": "давай заменим на акцентный цвет приложения",
+      "anchor": {
+        "artboardId": "auth-390",
+        "dcId": "auth-logo",
+        "path": "#auth > section:nth-of-type(1) > h1:nth-of-type(1)",
+        "tag": "h1",
+        "text": "openGym dashboard",
+        "html": "<h1 class=\"auth-logo\" aria-label=\"openGym dashboard\" data-dc-id=\"auth-logo\">\n        <span class=\"logo-line\">\n          <svg viewBox=\"80 169 352 174\" aria-hidden=\"true\"><path d=\"M80 242h352v28H80zM80 199h36v114H80zM131 169h47v174h-47zM334 169h47v174h-47zM396 199h36v114h-36z\"></path></svg>\n          <span class=\"logo-word\">open<span>Gym</span></span>\n        </span>\n        <span class=\"logo-caption\">dashboard</span>\n      </h1>",
+        "rect": {
+          "x": 37,
+          "y": 190.2265625,
+          "width": 316,
+          "height": 43.8125
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1797584840650,
+      "sentAt": 1797585133420,
+      "resolvedAt": 1797585168428,
+      "resolution": "Перевели иконку, акцентную часть слова «Gym» и подпись «dashboard» в .logo-line/.logo-word/.auth-logo на акцентный цвет приложения var(--blue)."
+    },
+    {
+      "id": "c-3a24f3a725c8",
+      "number": 2,
+      "body": "исправь отображение \"Уже есть аккаунт\"",
+      "anchor": {
+        "artboardId": "auth-390",
+        "dcId": "auth-card",
+        "path": "#auth > section:nth-of-type(1)",
+        "tag": "section",
+        "text": "openGym dashboard Имя пользователя Пароль Повторите пароль Создать аккаунт Уже есть аккаунт? Войти",
+        "html": "<section class=\"auth-card\" data-dc-id=\"auth-card\">\n      <h1 class=\"auth-logo\" aria-label=\"openGym dashboard\" data-dc-id=\"auth-logo\">\n        <span class=\"logo-line\">\n          <svg viewBox=\"80 169 352 174\" aria-hidden=\"true\"><path d=\"M80 242h352v28H80zM80 199h36v114H80zM131 169h47v174h-47zM334 169h47v174h-47zM396 199h36v114h-36z\"></path></svg>\n          <span class=\"logo-word\">open<span>Gym</span></span>\n        </span>\n        <span class=\"logo-caption\">dashboard</span>\n      </h1>\n      <form id=\"authForm\" data-dc-id=\"auth-form\">\n        <label>Имя пользователя<input name=\"username\" value=\"qunetol\" autocomplete=\"username\" required=\"\" minlength=\"2\" maxlength=\"40\"></label>\n        <label>Пароль<input name=\"password\" type=\"password\" value=\"••••••••••••\" autocomplete=\"new-password\" required=\"\" minlength=\"12\"></label>\n        <label id=\"confirmField\">Повторите пароль<input name=\"confirm\" type=\"password\" value=\"••••••••••••\" autocomplete=\"new-password\" minlength=\"12\"></label>\n        <button class=\"btn primary full\" type=\"submit\" id=\"authSubmit\" data-dc-id=\"auth-submit\">Создать аккаунт</button>\n      </form>\n      <p id=\"authSwitch\" class=\"tiny muted\">Уже есть аккаунт? <a href=\"#\">Вой",
+        "rect": {
+          "x": 16,
+          "y": 163.2265625,
+          "width": 358,
+          "height": 453.5390625
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1797584858833,
+      "sentAt": 1797585133420,
+      "resolvedAt": 1797585168428,
+      "resolution": "Отцентрировали блок «Уже есть аккаунт? Войти» (.auth-card .tiny) и оформили ссылку в цвет var(--blue) без стандартного синего подчёркивания."
+    },
+    {
+      "id": "c-6e502e8f5628",
+      "number": 3,
+      "body": "на маленьких экранах вылезает за пределы надо оптимизировать",
+      "anchor": {
+        "artboardId": "dash-360",
+        "dcId": "bento-stat-calories",
+        "path": "#bentoStatCalories",
+        "tag": "div",
+        "text": "Калории ↑ 24% 645ккал 129% от цели",
+        "html": "<div class=\"panel bento-stat\" id=\"bentoStatCalories\" data-dc-id=\"bento-stat-calories\"><div class=\"bento-stat-top\"><span class=\"bento-stat-label\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 22c4 0 6.5-2.6 6.5-6.2 0-4.6-4.4-6.1-4.4-10.3-2.6 1.4-4 3.4-4 5.6 0 1.4.5 2.3.5 3.1 0 1-.7 1.8-1.6 1.8-1 0-1.7-.8-1.7-2C5.9 16.4 8 22 12 22Z\"></path></svg>Калории</span><span class=\"bento-delta good\">↑ 24%</span></div>\n      <div class=\"bento-stat-value\">645<small>ккал</small></div>\n      <div class=\"bento-stat-spark\"><span class=\"bento-stat-goal\"><b>129%</b> от цели</span><svg class=\"bento-spark\" viewBox=\"0 0 88 27\" width=\"88\" height=\"27\" aria-hidden=\"true\"><line x1=\"3\" y1=\"17.03932584269663\" x2=\"85\" y2=\"17.03932584269663\" stroke=\"#5c5c5c\" stroke-width=\"1\" stroke-dasharray=\"2 3\"></line><path d=\"M3.0,5.2 Q16.7,3.0 23.5,10.8 Q30.3,18.5 37.2,16.7 Q44.0,14.9 50.8,19.4 Q57.7,24.0 64.5,22.8 Q71.3,21.6 78.2,15.1 L85.0,8.5\" fill=\"none\" stroke=\"var(--b-calories)\" stroke-width=\"1.7\" stroke-linecap=\"round\"></path><circle cx=\"85\" cy=\"8.485955056179776\" r=\"2.4\" fill=\"var(--b-calories)\"></circle></",
+        "rect": {
+          "x": 181.5,
+          "y": 551.5390625,
+          "width": 154.5,
+          "height": 124.4140625
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1797585105091,
+      "sentAt": 1797585133420,
+      "resolvedAt": 1797585168428,
+      "resolution": "Оптимизировали карточки .bento-stat для узких экранов (≤520px): добавили min-width: 0, перенос заголовка и вертикальное размещение спарклайна (width: 100%) под текстом цели."
+    },
+    {
+      "id": "c-8a672bb56e92",
+      "number": 4,
+      "body": "мне не нравится как это выглядит, давай на маленьких экранах уберем \"от цели\" оставим только процент и график",
+      "anchor": {
+        "artboardId": "dash-360",
+        "dcId": "bento-stat-steps",
+        "path": "#bentoStatSteps",
+        "tag": "div",
+        "text": "Шаги ↑ 26% 11 420 114% от цели",
+        "html": "<div class=\"panel bento-stat\" id=\"bentoStatSteps\" data-dc-id=\"bento-stat-steps\"><div class=\"bento-stat-top\"><span class=\"bento-stat-label\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 20c-1.6 0-2.6-1.2-2.6-2.7V9.3C5.4 7.5 6.5 6 8.6 6c2.1 0 3.2 1.5 3.2 3.3v8c0 1.5-1 2.7-2.6 2.7Zm8-8c-1.6 0-2.6-1.2-2.6-2.7V4.7C13.4 2.9 14.5 2 16.6 2c2.1 0 3.2 1.5 3.2 3.3v6c0 1.5-1 2.7-2.6 2.7Z\"></path></svg>Шаги</span><span class=\"bento-delta good\">↑ 26%</span></div>\n      <div class=\"bento-stat-value\">11&nbsp;420</div>\n      <div class=\"bento-stat-spark\"><span class=\"bento-stat-goal\"><b>114%</b> от цели</span><svg class=\"bento-spark\" viewBox=\"0 0 88 27\" width=\"88\" height=\"27\" aria-hidden=\"true\"><line x1=\"3\" y1=\"12.190981432360743\" x2=\"85\" y2=\"12.190981432360743\" stroke=\"#5c5c5c\" stroke-width=\"1\" stroke-dasharray=\"2 3\"></line><path d=\"M3.0,5.2 Q16.7,3.0 23.5,10.8 Q30.3,18.5 37.2,16.7 Q44.0,14.8 50.8,19.4 Q57.7,24.0 64.5,22.8 Q71.3,21.6 78.2,14.3 L85.0,6.9\" fill=\"none\" stroke=\"var(--b-steps)\" stroke-width=\"1.7\" stroke-linecap=\"round\"></path><circle cx=\"85\" cy=\"6.917771883289127\" r=\"2.4\" fill=",
+        "rect": {
+          "x": 13,
+          "y": 551.5390625,
+          "width": 154.5,
+          "height": 128.765625
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1797585344380,
+      "sentAt": 1797585657165,
+      "resolvedAt": 1797585691859,
+      "resolution": "На экранах ≤520px скрыли подпись «от цели» (.bento-goal-suffix), оставив только процент рядом со спарклайном в одну строку без переполнения."
+    },
+    {
+      "id": "c-19f3fc8d2266",
+      "number": 5,
+      "body": "давай сделаем все фазы сна разновидностью фиалетового, как это делалось в одной из версий которые откатикли",
+      "anchor": {
+        "artboardId": "dash-360",
+        "dcId": "bento-sleep",
+        "path": "#view-dashboard > div:nth-of-type(2) > article:nth-of-type(3)",
+        "tag": "article",
+        "text": "Сон Фазы, режим и стабильность за неделю 103% цели 7 ч 42 м ↑ 12 мин к цели 7ч 30м Глубокий 1ч 36м 21% REM 1ч 48м 23% Лёгкий 4ч 18м 56% Отбой 22:58 Подъём 07:24 Баланс сна −1ч 27м Стабильность ±0 мин ",
+        "html": "<article class=\"panel bento-sleep\" data-dc-id=\"bento-sleep\">\n            <div class=\"panel-head bento-card-head\">\n              <div><h3>Сон</h3><p class=\"muted\">Фазы, режим и стабильность за неделю</p></div>\n              <span class=\"bento-badge good\" id=\"bentoSleepBadge\">103% цели</span>\n            </div>\n            <div class=\"bento-sleep-hero\"><b id=\"bentoSleepValue\">7<small> ч </small>42<small> м</small></b><div class=\"bento-sleep-delta\" id=\"bentoSleepDelta\"><span class=\"bento-delta good\">↑ 12 мин</span><div class=\"tiny muted\" style=\"margin-top:3px\">к цели 7ч 30м</div></div></div>\n            <div class=\"bento-sleep-stages\"><div class=\"bento-zone-bar\" id=\"bentoSleepStages\"><i style=\"width:20.78%;background:var(--b-deep)\"></i><i style=\"width:23.38%;background:var(--b-rem)\"></i><i style=\"width:55.84%;background:var(--b-light)\"></i></div><div class=\"bento-stage-legend\" id=\"bentoSleepLegend\"><div><i style=\"background:var(--b-deep)\"></i>Глубокий<b>1ч 36м</b><small>21%</small></div><div><i style=\"background:var(--b-rem)\"></i>REM<b>1ч 48м</b><small>23%</small></div><div><i style=\"background:var(--b-light)\"></i>Лёгкий<b>4ч 18м</b><small>56%</small></div></div></div>\n            <di",
+        "rect": {
+          "x": 13,
+          "y": 1409.921875,
+          "width": 323,
+          "height": 428.609375
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1797585412693,
+      "sentAt": 1797585657165,
+      "resolvedAt": 1797585691859,
+      "resolution": "Перевели все три фазы сна в оттенки фиолетового как в коммите b07e039: --b-deep: var(--purple), --b-rem: #7c5fd3, --b-light: #625885."
+    },
+    {
+      "id": "c-96b26538d596",
+      "number": 6,
+      "body": "мне не нравится перено уд/мин давай переделаем",
+      "anchor": {
+        "artboardId": "dash-360",
+        "dcId": "bento-stat-rhr",
+        "path": "#bentoStatRhr",
+        "tag": "div",
+        "text": "Пульс покоя ↓ 2 уд/мин 55уд/мин 7 дней 57",
+        "html": "<div class=\"panel bento-stat\" id=\"bentoStatRhr\" data-dc-id=\"bento-stat-rhr\"><div class=\"bento-stat-top\"><span class=\"bento-stat-label\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 20.5S4 15.4 4 9.9A4.1 4.1 0 0 1 12 7a4.1 4.1 0 0 1 8 2.9c0 5.5-8 10.6-8 10.6Z\"></path></svg>Пульс покоя</span><span class=\"bento-delta good\">↓ 2 уд/мин</span></div>\n      <div class=\"bento-stat-value\">55<small>уд/мин</small></div>\n      <div class=\"bento-stat-spark\"><span class=\"bento-stat-goal\">7 дней 57</span><svg class=\"bento-spark\" viewBox=\"0 0 88 27\" width=\"88\" height=\"27\" aria-hidden=\"true\"><path d=\"M3.0,15.6 Q16.7,3.0 23.5,7.2 Q30.3,11.4 37.2,15.6 Q44.0,19.8 50.8,21.9 Q57.7,24.0 64.5,13.5 Q71.3,3.0 78.2,13.5 L85.0,24.0\" fill=\"none\" stroke=\"var(--b-rhr)\" stroke-width=\"1.7\" stroke-linecap=\"round\"></path><circle cx=\"85\" cy=\"24\" r=\"2.4\" fill=\"var(--b-rhr)\"></circle></svg></div>\n      <span class=\"bento-mini-track\"><i style=\"width:100%;background:var(--b-rhr)\"></i></span></div>",
+        "rect": {
+          "x": 181.5,
+          "y": 694.3046875,
+          "width": 154.5,
+          "height": 146.984375
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1797585616945,
+      "sentAt": 1797585657165,
+      "resolvedAt": 1797585691859,
+      "resolution": "Убрали перенос в .bento-stat-rhr на ≤520px: скрыли дублирующуюся единицу уд/мин в дельте (.bento-delta-unit), задали white-space: nowrap для значения и компактный однострочный заголовок."
+    },
+    {
+      "id": "c-0efafb833bb7",
+      "number": 7,
+      "body": "куда пропала линия на графике? и так же поменяй цвет на крассный",
+      "anchor": {
+        "artboardId": "dash-360",
+        "dcId": "bento-stat-rhr",
+        "path": "#bentoStatRhr",
+        "tag": "div",
+        "text": "Пульс покоя ↓ 2 55уд/мин 57",
+        "html": "<div class=\"panel bento-stat\" id=\"bentoStatRhr\" data-dc-id=\"bento-stat-rhr\"><div class=\"bento-stat-top\"><span class=\"bento-stat-label\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 20.5S4 15.4 4 9.9A4.1 4.1 0 0 1 12 7a4.1 4.1 0 0 1 8 2.9c0 5.5-8 10.6-8 10.6Z\"></path></svg>Пульс покоя</span><span class=\"bento-delta good\">↓ 2<span class=\"bento-delta-unit\"> уд/мин</span></span></div>\n      <div class=\"bento-stat-value\">55<small>уд/мин</small></div>\n      <div class=\"bento-stat-spark\"><span class=\"bento-stat-goal\"><span class=\"bento-goal-suffix\">7 дней </span><b>57</b></span><svg class=\"bento-spark\" viewBox=\"0 0 88 27\" width=\"88\" height=\"27\" aria-hidden=\"true\"><path d=\"M3.0,15.6 Q16.7,3.0 23.5,7.2 Q30.3,11.4 37.2,15.6 Q44.0,19.8 50.8,21.9 Q57.7,24.0 64.5,13.5 Q71.3,3.0 78.2,13.5 L85.0,24.0\" fill=\"none\" stroke=\"var(--b-rhr)\" stroke-width=\"1.7\" stroke-linecap=\"round\"></path><circle cx=\"85\" cy=\"24\" r=\"2.4\" fill=\"var(--b-rhr)\"></circle></svg></div>\n      <span class=\"bento-mini-track\"><i style=\"width:100%;background:var(--b-rhr)\"></i></span></div>",
+        "rect": {
+          "x": 181.5,
+          "y": 676.8046875,
+          "width": 154.5,
+          "height": 111.265625
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1797585801257,
+      "sentAt": 1797585986273,
+      "resolvedAt": 1797586044503,
+      "resolution": "Зафиксировали ширину спарклайна на ≤520px (flex: none; width: 74px; height: 24px), чтобы WebKit не схлопывал SVG, и перевели --b-rhr на красный var(--red)."
+    },
+    {
+      "id": "c-3173c8cf8fe3",
+      "number": 8,
+      "body": "что то тут все поехало, прижми к верху, так же не добавляй таблицу с упражнениями, пускай будет все идентично инфе из mi fitness, так же используй для mi fitness и  open gym теги что есть в тренировках",
+      "anchor": {
+        "artboardId": "dash-1440",
+        "dcId": "bento-workouts",
+        "path": "#view-dashboard > div:nth-of-type(2) > article:nth-of-type(8)",
+        "tag": "article",
+        "text": "Тренировки за день 2 тренировки · 112 мин · 802 ккал · 1,50 км · нагрузка 156 TL Open Gym + Mi Fitness Плавание в бассейне 08:30–09:18 · 48 мин · Плавание в бассейне Открыть → Дистанция 1500 м Темп 1'",
+        "html": "<article class=\"panel bento-workouts\" data-dc-id=\"bento-workouts\">\n            <div class=\"panel-head bento-card-head\">\n              <div><h3>Тренировки за день</h3><p class=\"muted\" id=\"bentoWoCaption\">2 тренировки · 112 мин · 802 ккал · 1,50 км · нагрузка 156 TL</p></div>\n              <span class=\"bento-badge pink\" id=\"bentoWoBadge\">Open Gym + Mi Fitness</span>\n            </div>\n            <div class=\"bento-wo-grid\" id=\"bentoWoGrid\"><div class=\"bento-wo-block primary\">\n    <div class=\"bento-wo-head\"><span class=\"bento-wo-icon cat-swimming\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"16\" cy=\"6.5\" r=\"2\"></circle><path d=\"M4.5 13.5l4.5-3 4 2.5 3.5-2.8 3.5 1.8\"></path><path d=\"M3 17.2c1.5 1.1 3 1.1 4.5 0s3-1.1 4.5 0 3 1.1 4.5 0 3-1.1 4.5 0\"></path><path d=\"M3 20.4c1.5 1.1 3 1.1 4.5 0s3-1.1 4.5 0 3 1.1 4.5 0 3-1.1 4.5 0\"></path></svg></span><div class=\"bento-wo-head-text\"><h4>Плавание в бассейне</h4><p>08:30–09:18 · 48 мин · Плавание в бассейне</p></div><button type=\"button\" class=\"bento-wo-open\" data-id=\"2041\">Открыть →</button></div>\n    <div class=\"bento-wo-metrics\"><div class=\"bento-wo-metric\"><span>Дистанция</span><b>1500<small> м</small></b></div><div class=\"bento",
+        "rect": {
+          "x": 264,
+          "y": 1940.3828125,
+          "width": 1136.9921875,
+          "height": 585.390625
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1797585980316,
+      "sentAt": 1797585986273,
+      "resolvedAt": 1797586044503,
+      "resolution": "Прижали карточки тренировок вверх (align-items: start / align-content: start), убрали таблицу упражнений .bento-wo-ex и заменили текстовую подпись на теги .source-tags (Open Gym / Mi Fitness)."
+    },
+    {
+      "id": "c-6d367dc3bc19",
+      "number": 9,
+      "body": "Смотри сейчас блоки разные по размеру по горизонтали такого быть не должно, они должны быть одинаковые.",
+      "anchor": {
+        "artboardId": "dash-1440",
+        "dcId": "bento-workouts",
+        "path": "#view-dashboard > div:nth-of-type(2) > article:nth-of-type(8)",
+        "tag": "article",
+        "text": "Тренировки за день 2 тренировки · 112 мин · 802 ккал · 1,50 км · нагрузка 156 TL Open Gym Mi Fitness Плавание в бассейне 08:30–09:18 · 48 мин · Плавание в бассейне Открыть → Дистанция 1500 м Темп 1'55",
+        "html": "<article class=\"panel bento-workouts\" data-dc-id=\"bento-workouts\">\n            <div class=\"panel-head bento-card-head\">\n              <div><h3>Тренировки за день</h3><p class=\"muted\" id=\"bentoWoCaption\">2 тренировки · 112 мин · 802 ккал · 1,50 км · нагрузка 156 TL</p></div>\n              <div class=\"source-tags\" id=\"bentoWoBadge\"><span class=\"gym-tag\">Open Gym</span><span class=\"gym-tag miband\">Mi Fitness</span></div>\n            </div>\n            <div class=\"bento-wo-grid\" id=\"bentoWoGrid\"><div class=\"bento-wo-block primary\">\n    <div class=\"bento-wo-head\"><span class=\"bento-wo-icon cat-swimming\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"16\" cy=\"6.5\" r=\"2\"></circle><path d=\"M4.5 13.5l4.5-3 4 2.5 3.5-2.8 3.5 1.8\"></path><path d=\"M3 17.2c1.5 1.1 3 1.1 4.5 0s3-1.1 4.5 0 3 1.1 4.5 0 3-1.1 4.5 0\"></path><path d=\"M3 20.4c1.5 1.1 3 1.1 4.5 0s3-1.1 4.5 0 3 1.1 4.5 0 3-1.1 4.5 0\"></path></svg></span><div class=\"bento-wo-head-text\"><h4>Плавание в бассейне</h4><p>08:30–09:18 · 48 мин · Плавание в бассейне</p></div><button type=\"button\" class=\"bento-wo-open\" data-id=\"2041\">Открыть →</button></div>\n    <div class=\"bento-wo-metrics\"><div class=\"bento-wo-metric\"><span>Дистанция</s",
+        "rect": {
+          "x": 264,
+          "y": 1937.7421875,
+          "width": 1136.9921875,
+          "height": 481.390625
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1797586183272,
+      "sentAt": 1797586423765,
+      "resolvedAt": 1797586463372,
+      "resolution": "Заменили сетку .bento-wo-grid с 1.2fr 1fr на repeat(2, minmax(0, 1fr)), чтобы обе карточки тренировок за день были строго равной ширины."
+    },
+    {
+      "id": "c-090a7a79c87b",
+      "number": 10,
+      "body": "Тут все еще не вижу пунктировной линии на графике пульса куда-то она пропала. На остальных графиках типа шаги калорий сонтирная линия есть.",
+      "anchor": {
+        "artboardId": "dash-360",
+        "dcId": "bento-stat-rhr",
+        "path": "#bentoStatRhr",
+        "tag": "div",
+        "text": "Пульс покоя ↓ 2 55уд/мин 57",
+        "html": "<div class=\"panel bento-stat\" id=\"bentoStatRhr\" data-dc-id=\"bento-stat-rhr\"><div class=\"bento-stat-top\"><span class=\"bento-stat-label\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 20.5S4 15.4 4 9.9A4.1 4.1 0 0 1 12 7a4.1 4.1 0 0 1 8 2.9c0 5.5-8 10.6-8 10.6Z\"></path></svg>Пульс покоя</span><span class=\"bento-delta good\">↓ 2<span class=\"bento-delta-unit\"> уд/мин</span></span></div>\n      <div class=\"bento-stat-value\">55<small>уд/мин</small></div>\n      <div class=\"bento-stat-spark\"><span class=\"bento-stat-goal\"><span class=\"bento-goal-suffix\">7 дней </span><b>57</b></span><svg class=\"bento-spark\" viewBox=\"0 0 88 27\" width=\"88\" height=\"27\" aria-hidden=\"true\"><path d=\"M3.0,15.6 Q16.7,3.0 23.5,7.2 Q30.3,11.4 37.2,15.6 Q44.0,19.8 50.8,21.9 Q57.7,24.0 64.5,13.5 Q71.3,3.0 78.2,13.5 L85.0,24.0\" fill=\"none\" stroke=\"var(--b-rhr)\" stroke-width=\"1.7\" stroke-linecap=\"round\"></path><circle cx=\"85\" cy=\"24\" r=\"2.4\" fill=\"var(--b-rhr)\"></circle></svg></div>\n      <span class=\"bento-mini-track\"><i style=\"width:100%;background:var(--b-rhr)\"></i></span></div>",
+        "rect": {
+          "x": 181.5,
+          "y": 676.8046875,
+          "width": 154.5,
+          "height": 111.265625
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1797586257056,
+      "sentAt": 1797586423765,
+      "resolvedAt": 1797586463372,
+      "resolution": "Передали 7-дневное среднее RHR как базовый ориентир (goal) в bentoSparkline(), чтобы на графике пульса покоя рисовалась та же пунктирная линия, что и в шагах/калориях/сне."
+    },
+    {
+      "id": "c-7934c890b864",
+      "number": 11,
+      "body": "Не понял, что за розовая линия сегодня взялась убери ее, пускай у нас будет типа линия обозначающая цель и все",
+      "anchor": {
+        "artboardId": "dash-1440",
+        "dcId": "bento-week",
+        "path": "#view-dashboard > div:nth-of-type(2) > article:nth-of-type(5)",
+        "tag": "article",
+        "text": "Шаги: текущая неделя Дневные значения, цель и среднее предыдущей недели цель ниже цели сегодня прошлая неделя 0к 4к 8к 11к 15к 10к пт сб вс пн вт ср чт Лучший день сб, 12 475 шагов Среднее за неделю 9",
+        "html": "<article class=\"panel bento-week\" data-dc-id=\"bento-week\">\n            <div class=\"panel-head bento-card-head\">\n              <div><h3>Шаги: текущая неделя</h3><p class=\"muted\">Дневные значения, цель и среднее предыдущей недели</p></div>\n              <div class=\"bento-chart-legend\"><span><i style=\"background:var(--b-steps)\"></i>цель</span><span><i style=\"background:#4a4a4a\"></i>ниже цели</span><span><i style=\"background:var(--pink)\"></i>сегодня</span><span><i style=\"background:#262626\"></i>прошлая неделя</span></div>\n            </div>\n            <div class=\"bento-chart-host\" id=\"bentoWeekChart\" data-dc-id=\"bento-week-chart\"><svg class=\"bento-chart-svg\" viewBox=\"0 0 614 208\" width=\"614\" height=\"208\" role=\"img\"><line x1=\"38\" y1=\"184\" x2=\"602\" y2=\"184\" class=\"b-grid\"></line><text x=\"31\" y=\"187.5\" text-anchor=\"end\" class=\"b-axis\">0к</text><line x1=\"38\" y1=\"142\" x2=\"602\" y2=\"142\" class=\"b-grid\"></line><text x=\"31\" y=\"145.5\" text-anchor=\"end\" class=\"b-axis\">4к</text><line x1=\"38\" y1=\"100\" x2=\"602\" y2=\"100\" class=\"b-grid\"></line><text x=\"31\" y=\"103.5\" text-anchor=\"end\" class=\"b-axis\">8к</text><line x1=\"38\" y1=\"58\" x2=\"602\" y2=\"58\" class=\"b-grid\"></line><text x=\"31\" y=\"61.5\" text-anchor",
+        "rect": {
+          "x": 264,
+          "y": 1060.8515625,
+          "width": 657.4140625,
+          "height": 466.390625
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1797586333626,
+      "sentAt": 1797586423765,
+      "resolvedAt": 1797586463372,
+      "resolution": "Убрали розовую пунктирную линию среднего прошлой недели (.b-avg) из renderBentoWeek(), оставив только линию цели (.b-goal)."
+    },
+    {
+      "id": "c-56e45703f0bd",
+      "number": 12,
+      "body": "Почему тренировка выбирается в дизайн Канвасе как цельная страница? Я хочу, чтобы можно было выбрать каждый элемент конкретный исправь это .",
+      "anchor": {
+        "artboardId": "wo-sport-1440",
+        "dcId": "workout-swim-detail",
+        "path": "#workoutPage",
+        "tag": "div",
+        "text": "← Назад к тренировкам Mi Fitness ТРЕНИРОВКА MI FITNESS Плавание в бассейне 17 дек. 2026 г. 08:30 — 09:18 0 ч 48 мин Вольный Данные импортированы из Mi Fitness. Длительность 0 ч 48 мин 08:30 — 09:18 Ак",
+        "html": "<div id=\"workoutPage\" data-dc-id=\"workout-swim-detail\"><div class=\"wo-page\">\n    <div class=\"wo-top-nav\">\n      <button class=\"btn outline wo-back\" type=\"button\" id=\"woBackBtn\">← Назад к тренировкам</button>\n      <div class=\"source-tags\"><span class=\"gym-tag miband\">Mi Fitness</span></div>\n    </div>\n    <div class=\"panel wo-hero\">\n      <div class=\"wo-hero-top\">\n        <div class=\"wo-hero-main\">\n          <div class=\"wo-hero-icon cat-swimming\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"16\" cy=\"6.5\" r=\"2\"></circle><path d=\"M4.5 13.5l4.5-3 4 2.5 3.5-2.8 3.5 1.8\"></path><path d=\"M3 17.2c1.5 1.1 3 1.1 4.5 0s3-1.1 4.5 0 3 1.1 4.5 0 3-1.1 4.5 0\"></path><path d=\"M3 20.4c1.5 1.1 3 1.1 4.5 0s3-1.1 4.5 0 3 1.1 4.5 0 3-1.1 4.5 0\"></path></svg></div>\n          <div>\n            <div class=\"eyebrow\">ТРЕНИРОВКА MI FITNESS</div>\n            <h2 class=\"wo-hero-title\">Плавание в бассейне</h2>\n            <div class=\"wo-hero-meta\"><span>17 дек. 2026 г.</span><span>08:30 — 09:18</span><span>0 ч 48 мин</span><span>Вольный</span></div>\n          </div>\n        </div>\n      </div>\n      <div class=\"wo-hero-note\">Данные импортированы из Mi Fitness.</div>\n    </div>\n    <div class=\"wo-kpis",
+        "rect": {
+          "x": 264,
+          "y": 28,
+          "width": 1137,
+          "height": 2245.4765625
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1797586420256,
+      "sentAt": 1797586423765,
+      "resolvedAt": 1797586463372,
+      "resolution": "Добавили индивидуальные атрибуты data-dc-id на все блоки, KPI-карточки, графики, панели сравнения, упражнения и сплиты внутри #workoutPage (включая префикс snow- для второй тренировки)."
+    },
+    {
+      "id": "c-c20dda30553a",
+      "number": 13,
+      "body": "Карточка выглядит ебано сверху какой-то большой отстуйк по кнопка открыть должна быть сверху на уровне плавания в бассейне, то есть выголовка и строка, которая идет ниже со временем, должна быть под заголовком. Сейчас кнопк открыть как будто разделяет заголовок и текст снизу",
+      "anchor": {
+        "artboardId": "dash-1440",
+        "dcId": "bento-wo-card-2041",
+        "path": "#bentoWoGrid > div:nth-of-type(1)",
+        "tag": "div",
+        "text": "Плавание в бассейне 08:30–09:18 · 48 мин · Плавание в бассейне Открыть → Дистанция 1500 м Темп 1'55\"/100м Средний пульс 138 уд/мин Максимум 164 уд/мин Калории 390 ккал Нагрузка 72 TL Пульсовые зоны 48",
+        "html": "<div class=\"bento-wo-block primary\" data-dc-id=\"bento-wo-card-2041\">\n    <div class=\"bento-wo-head\"><span class=\"bento-wo-icon cat-swimming\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"16\" cy=\"6.5\" r=\"2\"></circle><path d=\"M4.5 13.5l4.5-3 4 2.5 3.5-2.8 3.5 1.8\"></path><path d=\"M3 17.2c1.5 1.1 3 1.1 4.5 0s3-1.1 4.5 0 3 1.1 4.5 0 3-1.1 4.5 0\"></path><path d=\"M3 20.4c1.5 1.1 3 1.1 4.5 0s3-1.1 4.5 0 3 1.1 4.5 0 3-1.1 4.5 0\"></path></svg></span><div class=\"bento-wo-head-text\"><h4>Плавание в бассейне</h4><p>08:30–09:18 · 48 мин · Плавание в бассейне</p></div><button type=\"button\" class=\"bento-wo-open\" data-id=\"2041\">Открыть →</button></div>\n    <div class=\"bento-wo-metrics\"><div class=\"bento-wo-metric\"><span>Дистанция</span><b>1500<small> м</small></b></div><div class=\"bento-wo-metric\"><span>Темп</span><b>1'55\"/100м</b></div><div class=\"bento-wo-metric\"><span>Средний пульс</span><b>138<small> уд/мин</small></b></div><div class=\"bento-wo-metric\"><span>Максимум</span><b>164<small> уд/мин</small></b></div><div class=\"bento-wo-metric\"><span>Калории</span><b>390<small> ккал</small></b></div><div class=\"bento-wo-metric\"><span>Нагрузка</span><b>72<small> TL</small></b></div></div>\n  ",
+        "rect": {
+          "x": 289,
+          "y": 2019.3828125,
+          "width": 536.4921875,
+          "height": 313.890625
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1797586532630,
+      "sentAt": 1797586634270,
+      "resolvedAt": 1797586698324,
+      "resolution": "Обнулили дефолтный margin у h4 и перевели .bento-wo-head на 3-колоночную сетку (иконка, заголовок + кнопка «Открыть →» строго на одной верхней строке, время/спорт — под заголовком)."
+    },
+    {
+      "id": "c-7246c954ffc6",
+      "number": 14,
+      "body": "Что оставалось активностью по дням, почему она так сузилась? Сделая, чтобы она выглядела как на остальных экранах.",
+      "anchor": {
+        "artboardId": "workouts-1440",
+        "dcId": "workouts-heatmap",
+        "path": "#woHeatPanel",
+        "tag": "div",
+        "text": "Активность по дням 34 тренировок за год · нажмите на день, чтобы отфильтровать",
+        "html": "<div class=\"panel\" id=\"woHeatPanel\" data-dc-id=\"workouts-heatmap\">\n          <div class=\"panel-head\"><div><h3>Активность по дням</h3><p class=\"muted\" id=\"woHeatSub\">34 тренировок за год · нажмите на день, чтобы отфильтровать</p></div></div>\n          <div class=\"heatmap-wrap wo-heatmap-wrap\"><canvas id=\"workoutHeatmapChart\" style=\"height: 63px; width: 316px;\" width=\"632\" height=\"380\"></canvas></div>\n        </div>",
+        "rect": {
+          "x": 264,
+          "y": 198.5,
+          "width": 1148,
+          "height": 181
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1797586593305,
+      "sentAt": 1797586634270,
+      "resolvedAt": 1797586698324,
+      "resolution": "Устранили сжатие #workoutHeatmapChart на 1440px: добавили ResizeObserver и load-перерисовку, фоллбэк ширины от viewport и минимальный размер клетки 14px на десктопе."
+    },
+    {
+      "id": "c-3a99a9412fd2",
+      "number": 15,
+      "body": "графики на полной страницы выглядят странно перерисуй что бы былолучше",
+      "anchor": {
+        "artboardId": "dash-1440",
+        "dcId": "bento-stat-calories",
+        "path": "#bentoStatCalories",
+        "tag": "div",
+        "text": "Калории ↑ 24% 645ккал 129% от цели",
+        "html": "<div class=\"panel bento-stat\" id=\"bentoStatCalories\" data-dc-id=\"bento-stat-calories\"><div class=\"bento-stat-top\"><span class=\"bento-stat-label\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 22c4 0 6.5-2.6 6.5-6.2 0-4.6-4.4-6.1-4.4-10.3-2.6 1.4-4 3.4-4 5.6 0 1.4.5 2.3.5 3.1 0 1-.7 1.8-1.6 1.8-1 0-1.7-.8-1.7-2C5.9 16.4 8 22 12 22Z\"></path></svg>Калории</span><span class=\"bento-delta good\">↑ 24%</span></div>\n      <div class=\"bento-stat-value\">645<small>ккал</small></div>\n      <div class=\"bento-stat-spark\"><span class=\"bento-stat-goal\"><b>129%</b><span class=\"bento-goal-suffix\"> от цели</span></span><svg class=\"bento-spark\" viewBox=\"0 0 88 27\" width=\"88\" height=\"27\" aria-hidden=\"true\"><line x1=\"3\" y1=\"17.03932584269663\" x2=\"85\" y2=\"17.03932584269663\" stroke=\"#5c5c5c\" stroke-width=\"1\" stroke-dasharray=\"2 3\"></line><path d=\"M3.0,5.2 Q16.7,3.0 23.5,10.8 Q30.3,18.5 37.2,16.7 Q44.0,14.9 50.8,19.4 Q57.7,24.0 64.5,22.8 Q71.3,21.6 78.2,15.1 L85.0,8.5\" fill=\"none\" stroke=\"var(--b-calories)\" stroke-width=\"1.7\" stroke-linecap=\"round\"></path><circle cx=\"85\" cy=\"8.485955056179776\" r=\"2.",
+        "rect": {
+          "x": 839.4921875,
+          "y": 101.5,
+          "width": 177.8359375,
+          "height": 256.765625
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1797587463026,
+      "sentAt": 1797587467485,
+      "resolvedAt": 1797587522851,
+      "resolution": "Устранили обрезку спарклайнов на 1440px (width: 74px; padding: 15px в .bento-stat), разделили 7-дневные кривые по разным паттернам, добавили мягкую заливку под линией и сгладили кривую суточного пульса."
+    }
+  ]
+}

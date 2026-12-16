@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>UI-10 · Сравнение, Настройки, Импорт и Диалоги</title>
+  <link rel="stylesheet" href="ogd-design.css">
+  <link rel="stylesheet" href="tweaks.css">
+</head>
+<body data-ogd-view="catalog">
+  <main class="cat-page" data-dc-id="catalog-ui10-compare-settings-modals">
+    <header class="cat-header" data-dc-id="cat-header">
+      <div class="cat-header-main">
+        <span class="cat-id-pill">UI-10</span>
+        <h1>Сравнение, Настройки, Импорт и Диалоги</h1>
+        <p>Экраны авторизации, сравнения профилей, интеграций Mi Fitness / Open Gym, таблицы импорта, модального окна и сырых показателей.</p>
+      </div>
+      <div class="cat-meta-pills"><span class="cat-code-pill">.auth-card</span><span class="cat-code-pill">.compare-card</span><span class="cat-code-pill">.import-table</span><span class="cat-code-pill">.dialog</span></div>
+    </header>
+    <div class="cat-stack"><article class="cat-item" data-dc-id="ui10-v1-auth">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num">#UI-10.1</span><b>Авторизация и Регистрация (#auth / .auth-card)</b></div>
+      </div>
+      <p class="cat-item-desc">Вход и регистрация по ссылке-приглашению (с полем подтверждения пароля и сообщением об ошибке).</p>
+      <div class="cat-grid-2">
+          <div class="auth-card" style="width:100%">
+            <h1 class="auth-logo"><span class="logo-line"><svg viewBox="80 169 352 174" aria-hidden="true"><path d="M80 242h352v28H80zM80 199h36v114H80zM131 169h47v174h-47zM334 169h47v174h-47zM396 199h36v114h-36z"/></svg><span class="logo-word">open<span>Gym</span></span></span><span class="logo-caption">dashboard</span></h1>
+            <form><label>Имя пользователя<input value="qunetol"></label><label>Пароль<input type="password" value="••••••••••••"></label><button class="btn primary full" type="button">Войти</button></form>
+          </div>
+          <div class="auth-card" style="width:100%">
+            <h1 class="auth-logo"><span class="logo-line"><svg viewBox="80 169 352 174" aria-hidden="true"><path d="M80 242h352v28H80zM80 199h36v114H80zM131 169h47v174h-47zM334 169h47v174h-47zM396 199h36v114h-36z"/></svg><span class="logo-word">open<span>Gym</span></span></span><span class="logo-caption">dashboard</span></h1>
+            <form><label>Имя пользователя<input placeholder="username"></label><label>Пароль<input type="password" placeholder="мин. 12 символов"></label><label>Повторите пароль<input type="password"></label><button class="btn primary full" type="button">Создать аккаунт</button></form>
+            <p class="tiny muted">Уже есть аккаунт? <a href="#">Войти</a></p>
+            <p class="error">Пароли не совпадают</p>
+          </div>
+        </div>
+      <div class="cat-props"><span class="cat-prop"><b>states:</b> login / register / error</span><span class="cat-prop"><b>width:</b> min(100%, 390px)</span></div>
+    </article><article class="cat-item" data-dc-id="ui10-v2-compare">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num pink">#UI-10.2</span><b>Сравнение профилей (.consent, .compare-card) и Пустое состояние</b></div>
+      </div>
+      <p class="cat-item-desc">Переключатель согласия и карточки 30-дневного сравнения участников.</p>
+      <div class="cat-stack"><div class="consent panel"><div><b>Разрешить сравнение моего профиля</b><p class="muted">Сводные показатели за 30 дней без точных дат.</p></div><label class="switch"><input type="checkbox" checked><span></span></label></div><div id="compareList" class="compare-grid"></div></div>
+      <div class="cat-props"><span class="cat-prop"><b>fn:</b> renderCompare()</span><span class="cat-prop"><b>grid:</b> auto-fit minmax(220px, 1fr)</span></div>
+    </article><article class="cat-item" data-dc-id="ui10-v3-settings">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num amber">#UI-10.3</span><b>Состояния подключений Mi Fitness, Open Gym и Импорта (.import-table)</b></div>
+      </div>
+      <p class="cat-item-desc">Состояния: подключён (глубина 3–365 дн), ожидание подтверждения по ссылке, отключён, таблица прогресса импорта.</p>
+      <div class="cat-grid-2">
+          <div class="panel" style="display:grid;gap:10px">
+            <h3>Mi Fitness — Ожидание / Подключён</h3>
+            <div class="gym-state"><div class="gym-connected"><span class="gym-dot"></span>Аккаунт подключён</div><p class="tiny muted">Регион: ru · Последняя синхронизация: 17.12, 21:05</p></div>
+            <div class="xiaomi-window"><div class="xiaomi-window-head"><span>Глубина синхронизации</span><b>14 дн.</b></div><div class="pills xiaomi-days-pills"><button>3 дн</button><button>7 дн</button><button class="active">14 дн</button><button>30 дн</button><button>90 дн</button><button>Год</button><button>…</button></div></div>
+            <div class="xiaomi-login" style="margin:0"><p class="muted tiny">Откройте ссылку и подтвердите вход в аккаунт Xiaomi.</p><p class="tiny"><a href="#">Подтвердить вход в Xiaomi</a></p></div>
+          </div>
+          <div class="panel" style="display:grid;gap:10px">
+            <h3>История импортов (.import-table)</h3>
+            <div class="import-table-wrap"><table class="import-table"><thead><tr><th>Начало</th><th>Файл</th><th>Статус</th><th>Прогресс</th></tr></thead><tbody>
+              <tr><td>17.12, 19:40</td><td class="import-file">mi_20261217.zip</td><td><span class="import-state ok">Готово · 365 показ.</span></td><td><div class="import-progress done"><div class="import-progress-track"><div class="import-progress-bar" style="width:100%"></div></div></div></td></tr>
+              <tr><td>17.12, 19:42</td><td class="import-file">backup_new.zip</td><td><span class="import-state">Обработка архива…</span></td><td><div class="import-progress processing"><div class="import-progress-track"><div class="import-progress-bar"></div></div></div></td></tr>
+              <tr><td>15.12, 10:15</td><td class="import-file">broken.zip</td><td><span class="import-state error">Неверный пароль</span></td><td><div class="import-progress error"><div class="import-progress-track"><div class="import-progress-bar" style="width:100%"></div></div></div></td></tr>
+            </tbody></table></div>
+          </div>
+        </div>
+      <div class="cat-props"><span class="cat-prop"><b>states:</b> connected / waiting / done / processing / error</span></div>
+    </article><article class="cat-item" data-dc-id="ui10-v4-dialog">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num purple">#UI-10.4</span><b>Диалог импорта (#importDialog) и Дополнительные показатели (.wo-raw-grid)</b></div>
+      </div>
+      <p class="cat-item-desc">Модальное окно загрузки зашифрованного ZIP-архива и сетка сырых параметров устройства.</p>
+      <div class="cat-grid-2">
+          <div class="dialog dc-dialog-preview" open style="position:relative">
+            <form>
+              <button class="dialog-close" type="button">×</button>
+              <div class="eyebrow">ИМПОРТ ДАННЫХ</div>
+              <h2>Архив данных</h2>
+              <p class="muted">Выберите ZIP и введите пароль архива. Файл не распаковывается в общую папку.</p>
+              <label>ZIP-файл<input type="file"></label>
+              <label>Пароль архива<input type="password" value="••••••••"></label>
+              <div class="dialog-actions"><button class="btn outline" type="button">Отмена</button><button class="btn primary" type="button">Импортировать</button></div>
+            </form>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div><h3>Дополнительные показатели</h3></div></div>
+            <div class="wo-raw-grid">
+              <div class="compare-stat"><span>Средний темп</span><b>1'55"/100м</b></div>
+              <div class="compare-stat"><span>Лучший SWOLF</span><b>36</b></div>
+              <div class="compare-stat"><span>Ср. частота гребков</span><b>23 гр/мин</b></div>
+              <div class="compare-stat"><span>Длина бассейна</span><b>25 м</b></div>
+              <div class="compare-stat"><span>VO₂ max</span><b>49</b></div>
+              <div class="compare-stat"><span>Время восстановления</span><b>18 ч</b></div>
+            </div>
+          </div>
+        </div>
+      <div class="cat-props"><span class="cat-prop"><b>classes:</b> .dialog / .wo-raw-grid / .compare-stat</span></div>
+    </article></div>
+  </main>
+  <div id="tip" class="tip"></div>
+  <div id="toast" class="toast" role="status"></div>
+  <script>
+window.OGD_RENDER_CATALOG = function() {
+
+  renderCompare({
+    people: [
+      { username: 'qunetol', is_me: true, workouts: 18, common_workout_days: 14, last_30_days: { steps: 284500, calories: 16420, heart_rate: 69, sleep_minutes: 458 } },
+      { username: 'alex_fit', is_me: false, workouts: 15, common_workout_days: 6, last_30_days: { steps: 256100, calories: 14180, heart_rate: 72, sleep_minutes: 432 } },
+      { username: 'marina_swim', is_me: false, workouts: 21, common_workout_days: 8, last_30_days: { steps: 312400, calories: 17900, heart_rate: 64, sleep_minutes: 475 } },
+    ]
+  });
+
+};
+</script>
+  <script src="ogd-charts.js" defer></script>
+</body>
+</html>

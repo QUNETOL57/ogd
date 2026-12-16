@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "nextNumber": 5,
+  "comments": [
+    {
+      "id": "c-542aba9db4fc",
+      "number": 1,
+      "body": "почему у меня цвет называется --blue (primaty) а по факту это розовый, надо переименовать, цвет осталяем тот же",
+      "anchor": {
+        "artboardId": "ui03-tokens-badges",
+        "dcId": "ui03-v1-tokens",
+        "path": "body > main:nth-of-type(1) > div:nth-of-type(1) > article:nth-of-type(1)",
+        "tag": "article",
+        "text": "#UI-3.1 Палитра и CSS-токены (:root & #view-dashboard) Плоские контрастные поверхности (#000 / #0e0e0e / #191919) и семантические акценты без градиентов. --background #000000 --card #0e0e0e --border #",
+        "html": "<article class=\"cat-item\" data-dc-id=\"ui03-v1-tokens\">\n      <div class=\"cat-item-head\">\n        <div class=\"cat-item-title\"><span class=\"cat-var-num\">#UI-3.1</span><b>Палитра и CSS-токены (:root &amp; #view-dashboard)</b></div>\n      </div>\n      <p class=\"cat-item-desc\">Плоские контрастные поверхности (#000 / #0e0e0e / #191919) и семантические акценты без градиентов.</p>\n      <div class=\"cat-swatch-grid\"><div class=\"cat-swatch\"><div class=\"cat-swatch-chip\" style=\"background:#000000\"></div><b>--background</b><small>#000000</small></div><div class=\"cat-swatch\"><div class=\"cat-swatch-chip\" style=\"background:#0e0e0e\"></div><b>--card</b><small>#0e0e0e</small></div><div class=\"cat-swatch\"><div class=\"cat-swatch-chip\" style=\"background:#191919\"></div><b>--border</b><small>#191919</small></div><div class=\"cat-swatch\"><div class=\"cat-swatch-chip\" style=\"background:#d4d4d4\"></div><b>--foreground</b><small>#d4d4d4</small></div><div class=\"cat-swatch\"><div class=\"cat-swatch-chip\" style=\"background:#9a9a9a\"></div><b>--muted</b><small>#9a9a9a</small></div><div class=\"cat-swatch\"><div class=\"cat-swatch-chip\" style=\"background:#f74f9e\"></div><b>--blue (primary)</b><small>#f74f9e</small></div><d",
+        "rect": {
+          "x": 32,
+          "y": 151.25,
+          "width": 1205,
+          "height": 433.671875
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1797585010466,
+      "sentAt": 1797585521552,
+      "resolvedAt": 1797585567454,
+      "resolution": "Переименовали CSS-токен --blue в --pink во всех таблицах стилей, твиках и палитре UI-03 (#f74f9e сохранён)."
+    },
+    {
+      "id": "c-b6acc5ee7eee",
+      "number": 2,
+      "body": "давай параметры с подьемом типо вырослло на 14% сделаем через lime а то синий не оч",
+      "anchor": {
+        "artboardId": "ui03-tokens-badges",
+        "dcId": "ui03-v2-badges",
+        "path": "body > main:nth-of-type(1) > div:nth-of-type(1) > article:nth-of-type(2)",
+        "tag": "article",
+        "text": "#UI-3.2 Бейджи, теги источников и дельты Статусы .bento-badge, .gym-cmp-badge, .gym-tag, .wo-pill-stat и направленные дельты .bento-delta / .wo-swim-delta. Нейтральный В форме (good) Средне (warn) Вос",
+        "html": "<article class=\"cat-item\" data-dc-id=\"ui03-v2-badges\">\n      <div class=\"cat-item-head\">\n        <div class=\"cat-item-title\"><span class=\"cat-var-num pink\">#UI-3.2</span><b>Бейджи, теги источников и дельты</b></div>\n      </div>\n      <p class=\"cat-item-desc\">Статусы .bento-badge, .gym-cmp-badge, .gym-tag, .wo-pill-stat и направленные дельты .bento-delta / .wo-swim-delta.</p>\n      <div class=\"cat-stack\">\n      <div class=\"actions\" id=\"view-dashboard\" style=\"gap:8px\">\n        <span class=\"bento-badge\">Нейтральный</span>\n        <span class=\"bento-badge good\">В форме (good)</span>\n        <span class=\"bento-badge warn\">Средне (warn)</span>\n        <span class=\"bento-badge bad\">Восстановление (bad)</span>\n        <span class=\"bento-badge pink\">Open Gym + Mi Fitness</span>\n        <span class=\"gym-cmp-badge good\">PR по объёму и 1ПМ</span>\n        <span class=\"gym-cmp-badge warn\">лёгкий спад</span>\n        <span class=\"gym-cmp-badge bad\">ниже прошлого</span>\n      </div>\n      <div class=\"actions\" style=\"gap:8px\">\n        <span class=\"gym-tag\">Open Gym</span>\n        <span class=\"gym-tag miband\">Mi Fitness ×2</span>\n        <span class=\"wo-pill-stat\">Средн. <b>138</b></span>\n        <s",
+        "rect": {
+          "x": 32,
+          "y": 600.921875,
+          "width": 1205,
+          "height": 230.171875
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1797585509818,
+      "sentAt": 1797585521552,
+      "resolvedAt": 1797585567454,
+      "resolution": "Перевели позитивные дельты роста (.bento-delta.good, .gym-cmp-delta.good, .wo-swim-delta.good) и good-бейджи на токен --lime (#9be700)."
+    },
+    {
+      "id": "c-7305bbfe90f5",
+      "number": 3,
+      "body": "Используют для показателей, которые поднимаются, там увеличи на четырнадцать увеличение на двенадцать, уменьшение времени за отрезок и так далее. Цвет, --b-steps",
+      "anchor": {
+        "artboardId": "ui03-tokens-badges",
+        "dcId": "ui03-v2-badges",
+        "path": "body > main:nth-of-type(1) > div:nth-of-type(1) > article:nth-of-type(2)",
+        "tag": "article",
+        "text": "#UI-3.2 Бейджи, теги источников и дельты Статусы .bento-badge, .gym-cmp-badge, .gym-tag, .wo-pill-stat и направленные дельты .bento-delta / .wo-swim-delta. Нейтральный В форме (good) Средне (warn) Вос",
+        "html": "<article class=\"cat-item\" data-dc-id=\"ui03-v2-badges\">\n      <div class=\"cat-item-head\">\n        <div class=\"cat-item-title\"><span class=\"cat-var-num pink\">#UI-3.2</span><b>Бейджи, теги источников и дельты</b></div>\n      </div>\n      <p class=\"cat-item-desc\">Статусы .bento-badge, .gym-cmp-badge, .gym-tag, .wo-pill-stat и направленные дельты .bento-delta / .wo-swim-delta.</p>\n      <div class=\"cat-stack\">\n      <div class=\"actions\" id=\"view-dashboard\" style=\"gap:8px\">\n        <span class=\"bento-badge\">Нейтральный</span>\n        <span class=\"bento-badge good\">В форме (good)</span>\n        <span class=\"bento-badge warn\">Средне (warn)</span>\n        <span class=\"bento-badge bad\">Восстановление (bad)</span>\n        <span class=\"bento-badge pink\">Open Gym + Mi Fitness</span>\n        <span class=\"gym-cmp-badge good\">PR по объёму и 1ПМ</span>\n        <span class=\"gym-cmp-badge warn\">лёгкий спад</span>\n        <span class=\"gym-cmp-badge bad\">ниже прошлого</span>\n      </div>\n      <div class=\"actions\" style=\"gap:8px\">\n        <span class=\"gym-tag\">Open Gym</span>\n        <span class=\"gym-tag miband\">Mi Fitness ×2</span>\n        <span class=\"wo-pill-stat\">Средн. <b>138</b></span>\n        <s",
+        "rect": {
+          "x": 32,
+          "y": 600.921875,
+          "width": 1205,
+          "height": 230.171875
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1797586932012,
+      "sentAt": 1797587015609,
+      "resolvedAt": 1797587043181,
+      "resolution": "Перевели все позитивные дельты роста (.bento-delta.good, .gym-cmp-delta.good, .wo-swim-delta.good) и good-бейджи на токен --b-steps (#8be63f)."
+    },
+    {
+      "id": "c-2e9c96c5bc1c",
+      "number": 4,
+      "body": "В шагах, если используются иконка, например с Гантелей, которая участвует для силовых тренировок, необходимо ее покрасить в соответствующий цвет, как она выглядит в тренировках. То же самое касается остальных.",
+      "anchor": {
+        "artboardId": "ui04-kpi-coach",
+        "dcId": "ui05-v1-coach",
+        "path": "body > main:nth-of-type(1) > div:nth-of-type(1) > article:nth-of-type(4)",
+        "tag": "article",
+        "text": "#UI-5.1 Карточка тренера (.bento-coach) — норма и режим восстановления Двухколоночный блок: разбор дня с тегами отклонений (слева) и рекомендации следующего шага (справа). Разбор дня · тренер Сильный ",
+        "html": "<article class=\"cat-item\" data-dc-id=\"ui05-v1-coach\">\n      <div class=\"cat-item-head\">\n        <div class=\"cat-item-title\"><span class=\"cat-var-num purple\">#UI-5.1</span><b>Карточка тренера (.bento-coach) — норма и режим восстановления</b></div>\n      </div>\n      <p class=\"cat-item-desc\">Двухколоночный блок: разбор дня с тегами отклонений (слева) и рекомендации следующего шага (справа).</p>\n      <div id=\"view-dashboard\" class=\"cat-stack\"><article class=\"panel bento-coach\" id=\"ui05CoachGood\"><div class=\"bento-coach-main\"><span class=\"eyebrow\">Разбор дня · тренер</span><h3>Сильный день. Цели закрыты.</h3><p>сон <b>7ч 42м</b> — 103% цели, пульс покоя на <b>2</b> ниже недельного среднего, активность <b>54 мин</b> при цели 30, шаги — <b>114%</b> цели. Нагрузка за день заметная — следующая интенсивная тренировка не раньше следующего дня.</p><div class=\"bento-coach-tags\"><span class=\"bento-coach-tag good\"><b>103%</b> сон к цели</span><span class=\"bento-coach-tag good\"><b>+24</b> мин активности</span><span class=\"bento-coach-tag good\"><b>114%</b> шаги к цели</span><span class=\"bento-coach-tag\"><b>156</b> нагрузка</span></div></div>\n    <div class=\"bento-coach-side\"><span class=\"eyebrow\"",
+        "rect": {
+          "x": 32,
+          "y": 1176.484375,
+          "width": 1205,
+          "height": 516.796875
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1797586967604,
+      "sentAt": 1797587015609,
+      "resolvedAt": 1797587043181,
+      "resolution": "Добавили классы .cat-* для .bento-next-icon в карточке тренера: гантель окрашивается в розовый .cat-strength (#f74f9e), бег — в оранжевый .cat-running (#fe9a00), ходьба — в фиолетовый .cat-walking (#b48cff) и т.д. по палитре тренировок."
+    }
+  ]
+}

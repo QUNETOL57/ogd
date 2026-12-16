@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>Статистика — Desktop 1440px</title>
+  <link rel="stylesheet" href="ogd-design.css">
+  <link rel="stylesheet" href="tweaks.css">
+</head>
+<body data-ogd-view="statistics">
+  <div id="app" class="app-shell">
+    <aside class="sidebar" data-dc-id="sidebar">
+      <a class="brand" href="#" aria-label="openGym dashboard" data-dc-id="brand-logo">
+        <span class="brand-logo">
+          <span class="logo-line">
+            <svg viewBox="80 169 352 174" aria-hidden="true"><path d="M80 242h352v28H80zM80 199h36v114H80zM131 169h47v174h-47zM334 169h47v174h-47zM396 199h36v114h-36z"/></svg>
+            <span class="logo-word">open<span>Gym</span></span>
+          </span>
+          <span class="logo-caption">dashboard</span>
+        </span>
+      </a>
+      <div class="side-label">РАЗДЕЛЫ</div>
+      <nav class="nav" data-dc-id="main-nav">
+        <button class="nav-item" data-view="dashboard" data-dc-id="nav-dashboard"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>Обзор</button>
+        <button class="nav-item active" data-view="statistics" data-dc-id="nav-statistics"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20V7"/></svg></span>Статистика</button>
+        <button class="nav-item" data-view="workouts" data-dc-id="nav-workouts"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/></svg></span>Тренировки</button>
+        <button class="nav-item" data-view="compare" data-dc-id="nav-compare"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 4 7l4 4M4 7h16"/><path d="m16 21 4-4-4-4M20 17H4"/></svg></span>Сравнение</button>
+        <button class="nav-item" data-view="settings" data-dc-id="nav-settings"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h5M13 6h7M4 12h11M19 12h1M4 18h3M11 18h9"/><circle cx="11" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg></span>Настройки</button>
+      </nav>
+      <div class="side-bottom" data-dc-id="user-profile-mini">
+        <div class="user-mini"><span class="avatar">Q</span><span><b>qunetol</b><small>Личный профиль</small></span></div>
+        <button class="text-btn" type="button">Выйти</button>
+      </div>
+    </aside>
+
+    <section class="main-area">
+      <header class="topbar" data-dc-id="mobile-topbar">
+        <div class="topbar-head">
+          <a class="topbar-brand" href="#" aria-label="openGym dashboard — обзор">
+            <span class="brand-logo">
+              <span class="logo-line"><svg viewBox="80 169 352 174" aria-hidden="true"><path d="M80 242h352v28H80zM80 199h36v114H80zM131 169h47v174h-47zM334 169h47v174h-47zM396 199h36v114h-36z"/></svg><span class="logo-word">open<span>Gym</span></span></span>
+              <span class="logo-caption">dashboard</span>
+            </span>
+          </a>
+          <div class="topbar-title"><span class="breadcrumb">ЗДОРОВЬЕ</span><h1>Статистика</h1></div>
+        </div>
+        <div class="top-actions"><button class="text-btn" id="logoutMobile" type="button">Выйти</button></div>
+      </header>
+            <section class="view" id="view-statistics" data-dc-id="view-statistics">
+        <div class="toolbar" data-dc-id="stats-toolbar"><div><h2>Ваше здоровье</h2><p class="muted" id="rangeCaption">—</p></div><div class="pills" id="periods" data-dc-id="stats-periods"><button data-period="day">День</button><button data-period="week">Неделя</button><button data-period="month">Месяц</button><button data-period="year">Год</button><button data-period="all" class="active">Всё время</button></div></div>
+        <div class="kpis" id="kpis" data-dc-id="stats-kpis"></div>
+
+        <div class="panel" data-dc-id="stats-activity">
+          <div class="panel-head"><div><h3>Шаги по дням и скользящее среднее (14 дн.)</h3><p class="muted">Дневные значения, среднее за 14 дней и цель 10 000 шагов</p></div><div class="legend"><span><i class="dot blue"></i>Шаги</span><span><i class="dot amber"></i>Среднее 14 дн.</span><span><i class="dot green"></i>Цель</span></div></div>
+          <div class="chart-box"><canvas id="activityChart"></canvas></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel" data-dc-id="stats-heatmap">
+            <div class="panel-head"><div><h3>Календарь за 12 месяцев</h3><p class="muted">Активность по дням</p></div><div class="pills" id="hmPills"><button data-hm="steps" class="active">Шаги</button><button data-hm="workouts">Тренировки</button></div></div>
+            <div class="heatmap-wrap"><canvas id="heatmapChart" style="height:126px"></canvas></div>
+          </div>
+          <div class="panel" data-dc-id="stats-weekday">
+            <div class="panel-head"><div><h3>Профиль недели (Пн–Вс)</h3><p class="muted">Средние шаги и тренировки по дням недели</p></div><div class="legend"><span><i class="dot blue"></i>Ср. шаги</span><span><i class="dot green"></i>Тренировки</span></div></div>
+            <div class="chart-box" style="height:126px"><canvas id="weekdayChart"></canvas></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel" data-dc-id="stats-sports">
+            <div class="panel-head"><div><h3>Тренировки по видам спорта</h3><p class="muted">Количество занятий и суммарное время</p></div><span class="unit" id="sportSub"></span></div>
+            <div id="sportBreakdown" class="sport-breakdown"></div>
+          </div>
+          <div class="panel" data-dc-id="stats-monthly">
+            <div class="panel-head"><div><h3>Тренировки по месяцам</h3><p class="muted">Распределение по видам спорта</p></div><div id="monthlyWorkoutLegend" class="legend"></div></div>
+            <div class="chart-box short"><canvas id="monthlyWorkoutsChart"></canvas></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel" data-dc-id="stats-swim">
+            <div class="panel-head"><div><h3>Плавание</h3><p class="muted" id="swimSub">Дистанция и пульс по заплывам</p></div><div class="pills" id="swimPills"><button data-swim="dist" class="active">Дистанция и пульс</button><button data-swim="pace">Темп и гребки</button><button data-swim="swolf">SWOLF</button></div></div>
+            <div class="chart-box short"><canvas id="swimChart"></canvas></div>
+          </div>
+          <div class="panel" data-dc-id="stats-zones">
+            <div class="panel-head"><div><h3>Пульсовые зоны в тренировках</h3><p class="muted">Время по зонам, часы</p></div><div class="legend"><span><i class="dot lime"></i>Разминка</span><span><i class="dot green"></i>Жиросжиг.</span><span><i class="dot amber"></i>Аэробная</span><span><i class="dot red"></i>Анаэроб.+</span></div></div>
+            <div class="chart-box short"><canvas id="zonesChart"></canvas></div>
+          </div>
+        </div>
+
+        <div class="panel" data-dc-id="stats-snowboard">
+          <div class="panel-head"><div><h3>Сноуборд</h3><p class="muted" id="snowSub">Активное время на склоне и средний пульс по сессиям</p></div><div class="pills" id="snowPills"><button data-snow="time" class="active">Время и пульс</button><button data-snow="load">Нагрузка и эффект</button><button data-snow="zones">Интенсивность</button></div></div>
+          <div class="chart-box short"><canvas id="snowChart"></canvas></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel" data-dc-id="stats-sleep-stages">
+            <div class="panel-head"><div><h3>Сон: фазы и длительность</h3><p class="muted">Глубокий, REM и лёгкий сон по дням</p></div><div class="legend"><span><i class="dot purple"></i>Глубокий</span><span><i class="dot lime"></i>REM</span><span><i class="dot blue"></i>Лёгкий</span><span><i class="dot amber"></i>Ср. 14 дн.</span></div></div>
+            <div class="chart-box short"><canvas id="sleepStagesChart"></canvas></div>
+          </div>
+          <div class="panel" data-dc-id="stats-sleep-schedule">
+            <div class="panel-head"><div><h3>Режим сна: отбой и подъём</h3><p class="muted">Время засыпания и пробуждения</p></div><div class="legend"><span><i class="dot purple"></i>Засыпание</span><span><i class="dot amber"></i>Пробуждение</span></div></div>
+            <div class="chart-box short"><canvas id="sleepScheduleChart"></canvas></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel" data-dc-id="stats-hr">
+            <div class="panel-head"><div><h3>Пульс: покой, средний и разброс</h3><p class="muted">Частота сердечных сокращений по дням</p></div><div class="legend"><span><i class="dot red"></i>Средний</span><span><i class="dot green"></i>В покое (RHR)</span></div></div>
+            <div class="chart-box short"><canvas id="hrChart"></canvas></div>
+          </div>
+          <div class="panel" data-dc-id="stats-stress">
+            <div class="panel-head"><div><h3>Стресс и SpO₂</h3><p class="muted">Средние значения за день</p></div><div class="legend"><span><i class="dot amber"></i>Стресс</span><span><i class="dot lime"></i>SpO₂, %</span></div></div>
+            <div class="chart-box short"><canvas id="stressChart"></canvas></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel" data-dc-id="stats-cal">
+            <div class="panel-head"><div><h3>Активные калории и нагрузка</h3><p class="muted">Калории за день и тренировочная нагрузка</p></div><div class="legend"><span><i class="dot amber"></i>Калории, ккал</span><span><i class="dot blue"></i>Нагрузка</span></div></div>
+            <div class="chart-box short"><canvas id="calChart"></canvas></div>
+          </div>
+          <div class="panel" data-dc-id="stats-weight">
+            <div class="panel-head"><div><h3>Вес</h3><p class="muted">Измерения веса</p></div><div class="legend"><span><i class="dot green"></i>Вес, кг</span></div></div>
+            <div class="chart-box short"><canvas id="weightChart"></canvas></div>
+          </div>
+        </div>
+
+        <div class="panel" data-dc-id="stats-records">
+          <div class="panel-head"><div><h3>Рекорды периода</h3><p class="muted">Лучшие результаты за выбранный период</p></div></div>
+          <div id="records" class="rec-grid"></div>
+        </div>
+
+        <div class="panel" data-dc-id="stats-wo-table">
+          <div class="panel-head"><div><h3>Последние тренировки</h3><p class="muted">Детали последних занятий</p></div><div class="pills" id="woFilter"><button data-cat="all" class="active">Все</button><button data-cat="swimming">Плавание</button><button data-cat="tennis">Теннис</button><button data-cat="snowboarding">Сноуборд</button><button data-cat="other">Зал / бег</button></div></div>
+          <div class="wo-wrap"><table class="wo-tbl" id="woTable"></table></div>
+        </div>
+      </section>
+      <footer data-dc-id="app-footer">openGym dashboard <span>Ваши данные изолированы и доступны только вашему аккаунту.</span></footer>
+    </section>
+  </div>
+  <div id="tip" class="tip"></div>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="ogd-charts.js" defer></script>
+</body>
+</html>

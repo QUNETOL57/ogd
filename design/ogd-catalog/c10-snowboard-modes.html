@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>C-10 · Сноуборд (3 режима графика)</title>
+  <link rel="stylesheet" href="ogd-design.css">
+  <link rel="stylesheet" href="tweaks.css">
+</head>
+<body data-ogd-view="catalog">
+  <main class="cat-page" data-dc-id="catalog-c10-snowboard-modes">
+    <header class="cat-header" data-dc-id="cat-header">
+      <div class="cat-header-main">
+        <span class="cat-id-pill">C-10</span>
+        <h1>Сноуборд (3 режима графика)</h1>
+        <p>Три режима графика #snowChart (app.js → renderSnowboard): время/пульс, нагрузка/эффект, зоны.</p>
+      </div>
+      <div class="cat-meta-pills"><span class="cat-code-pill">renderSnowboard()</span><span class="cat-code-pill">#snowPills</span><span class="cat-code-pill">&lt;canvas&gt;</span></div>
+    </header>
+    <div class="cat-stack"><article class="cat-item" data-dc-id="c10-v1-time">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num">#10.1</span><b>Режим 1: Время и пульс (mode=&#x27;time&#x27;)</b></div>
+      </div>
+      <p class="cat-item-desc">Активное время на склоне (#60a5fa) поверх общего времени с подъёмниками (#ffffff1a) + средний пульс (--red, правая ось 80–180).</p>
+      <div class="panel"><div class="panel-head"><div><h3>Сноуборд · Время и пульс</h3></div><div class="pills"><button class="active">Время и пульс</button><button>Нагрузка и эффект</button><button>Интенсивность</button></div></div><div class="chart-box short"><canvas id="snowTimeC"></canvas></div></div>
+      <div class="cat-props"><span class="cat-prop"><b>mode:</b> &#x27;time&#x27;</span><span class="cat-prop"><b>bars:</b> active + total</span><span class="cat-prop"><b>line:</b> avg_hr</span></div>
+    </article><article class="cat-item" data-dc-id="c10-v2-load">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num amber">#10.2</span><b>Режим 2: Нагрузка и эффект (mode=&#x27;load&#x27;)</b></div>
+      </div>
+      <p class="cat-item-desc">Столбцы тренировочной нагрузки (#9be700 alpha 0.58) и кривая аэробного эффекта (--amber, шкала 0.0–5.0).</p>
+      <div class="panel"><div class="panel-head"><div><h3>Сноуборд · Нагрузка и эффект</h3></div><div class="pills"><button>Время и пульс</button><button class="active">Нагрузка и эффект</button><button>Интенсивность</button></div></div><div class="chart-box short"><canvas id="snowLoadC"></canvas></div></div>
+      <div class="cat-props"><span class="cat-prop"><b>mode:</b> &#x27;load&#x27;</span><span class="cat-prop"><b>bars:</b> load</span><span class="cat-prop"><b>line:</b> train_effect 0..5</span></div>
+    </article><article class="cat-item" data-dc-id="c10-v3-zones">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num pink">#10.3</span><b>Режим 3: Интенсивность (mode=&#x27;zones&#x27;)</b></div>
+      </div>
+      <p class="cat-item-desc">Стековые столбцы минут по 5 пульсовым зонам за каждую сессию катания.</p>
+      <div class="panel"><div class="panel-head"><div><h3>Сноуборд · Интенсивность</h3></div><div class="pills"><button>Время и пульс</button><button>Нагрузка и эффект</button><button class="active">Интенсивность</button></div></div><div class="chart-box short"><canvas id="snowZonesC"></canvas></div></div>
+      <div class="cat-props"><span class="cat-prop"><b>mode:</b> &#x27;zones&#x27;</span><span class="cat-prop"><b>stack:</b> 5 HR zones (мин)</span></div>
+    </article></div>
+  </main>
+  <div id="tip" class="tip"></div>
+  <div id="toast" class="toast" role="status"></div>
+  <script>
+window.OGD_RENDER_CATALOG = function() {
+
+  const wos = window.OGD_DATA.allWorkouts;
+  [['snowTimeC', 'time'], ['snowLoadC', 'load'], ['snowZonesC', 'zones']].forEach(([cid, mode]) => {
+    const el = document.getElementById(cid);
+    el.id = 'snowChart';
+    state.snowChartMode = mode;
+    renderSnowboard(wos);
+    el.id = cid;
+  });
+
+};
+</script>
+  <script src="ogd-charts.js" defer></script>
+</body>
+</html>
