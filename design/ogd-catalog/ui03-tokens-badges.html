@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>UI-03 · Токены, бейджи, дельты и иконки спорта</title>
+  <link rel="stylesheet" href="ogd-design.css">
+  <link rel="stylesheet" href="tweaks.css">
+</head>
+<body data-ogd-view="catalog">
+  <main class="cat-page" data-dc-id="catalog-ui03-tokens-badges">
+    <header class="cat-header" data-dc-id="cat-header">
+      <div class="cat-header-main">
+        <span class="cat-id-pill">UI-03</span>
+        <h1>Токены, бейджи, дельты и иконки спорта</h1>
+        <p>Система дизайн-токенов, статусных бейджей, цветовых дельт, иконок 9 видов спорта и логотипов.</p>
+      </div>
+      <div class="cat-meta-pills"><span class="cat-code-pill">:root</span><span class="cat-code-pill">.bento-badge</span><span class="cat-code-pill">.sport-icon</span><span class="cat-code-pill">.bento-delta</span></div>
+    </header>
+    <div class="cat-stack"><article class="cat-item" data-dc-id="ui03-v1-tokens">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num">#UI-3.1</span><b>Палитра и CSS-токены (:root &amp; #view-dashboard)</b></div>
+      </div>
+      <p class="cat-item-desc">Плоские контрастные поверхности (#000 / #0e0e0e / #191919), основной акцент --pink (#f74f9e) и рост --b-steps (#8be63f).</p>
+      <div class="cat-swatch-grid"><div class="cat-swatch"><div class="cat-swatch-chip" style="background:#000000"></div><b>--background</b><small>#000000</small></div><div class="cat-swatch"><div class="cat-swatch-chip" style="background:#0e0e0e"></div><b>--card</b><small>#0e0e0e</small></div><div class="cat-swatch"><div class="cat-swatch-chip" style="background:#191919"></div><b>--border</b><small>#191919</small></div><div class="cat-swatch"><div class="cat-swatch-chip" style="background:#d4d4d4"></div><b>--foreground</b><small>#d4d4d4</small></div><div class="cat-swatch"><div class="cat-swatch-chip" style="background:#9a9a9a"></div><b>--muted</b><small>#9a9a9a</small></div><div class="cat-swatch"><div class="cat-swatch-chip" style="background:#f74f9e"></div><b>--pink (accent)</b><small>#f74f9e</small></div><div class="cat-swatch"><div class="cat-swatch-chip" style="background:#00ceb3"></div><b>--green / --cyan</b><small>#00ceb3</small></div><div class="cat-swatch"><div class="cat-swatch-chip" style="background:#fe9a00"></div><b>--amber</b><small>#fe9a00</small></div><div class="cat-swatch"><div class="cat-swatch-chip" style="background:#b48cff"></div><b>--purple</b><small>#b48cff</small></div><div class="cat-swatch"><div class="cat-swatch-chip" style="background:#fb414a"></div><b>--red</b><small>#fb414a</small></div><div class="cat-swatch"><div class="cat-swatch-chip" style="background:#9be700"></div><b>--lime (growth)</b><small>#9be700</small></div><div class="cat-swatch"><div class="cat-swatch-chip" style="background:#8be63f"></div><b>--b-steps</b><small>#8be63f</small></div><div class="cat-swatch"><div class="cat-swatch-chip" style="background:#ff6b16"></div><b>--b-calories</b><small>#ff6b16</small></div><div class="cat-swatch"><div class="cat-swatch-chip" style="background:#39c8ec"></div><b>--b-intensity</b><small>#39c8ec</small></div><div class="cat-swatch"><div class="cat-swatch-chip" style="background:#8066f4"></div><b>--b-sleep</b><small>#8066f4</small></div></div>
+      <div class="cat-props"><span class="cat-prop"><b>file:</b> ogd-design.css</span><span class="cat-prop"><b>accent:</b> --pink</span><span class="cat-prop"><b>growth:</b> --b-steps</span></div>
+    </article><article class="cat-item" data-dc-id="ui03-v2-badges">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num pink">#UI-3.2</span><b>Бейджи, теги источников и дельты</b></div>
+      </div>
+      <p class="cat-item-desc">Статусы .bento-badge, .gym-cmp-badge, .gym-tag, .wo-pill-stat и направленные дельты .bento-delta / .wo-swim-delta.</p>
+      <div class="cat-stack">
+      <div class="actions" id="view-dashboard" style="gap:8px">
+        <span class="bento-badge">Нейтральный</span>
+        <span class="bento-badge good">В форме (good)</span>
+        <span class="bento-badge warn">Средне (warn)</span>
+        <span class="bento-badge bad">Восстановление (bad)</span>
+        <span class="bento-badge pink">Open Gym + Mi Fitness</span>
+        <span class="gym-cmp-badge good">PR по объёму и 1ПМ</span>
+        <span class="gym-cmp-badge warn">лёгкий спад</span>
+        <span class="gym-cmp-badge bad">ниже прошлого</span>
+      </div>
+      <div class="actions" style="gap:8px">
+        <span class="gym-tag">Open Gym</span>
+        <span class="gym-tag miband">Mi Fitness ×2</span>
+        <span class="wo-pill-stat">Средн. <b>138</b></span>
+        <span class="unit">Open Gym</span>
+        <span class="tz-tag">Europe/Moscow</span>
+      </div>
+      <div class="actions" id="view-dashboard" style="gap:14px">
+        <span class="bento-delta good">↑ 14%</span>
+        <span class="bento-delta bad">↓ 8%</span>
+        <span class="bento-delta flat">→ 0</span>
+        <span class="gym-cmp-delta good">↑ 12,4%</span>
+        <span class="wo-swim-delta good">↓ 0:04 отрезок</span>
+        <span class="wo-swim-delta bad">↑ 3 SWOLF</span>
+      </div>
+    </div>
+      <div class="cat-props"><span class="cat-prop"><b>variants:</b> good / warn / bad / pink / flat</span></div>
+    </article><article class="cat-item" data-dc-id="ui03-v3-sports">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num amber">#UI-3.3</span><b>Иконки спорта (.sport-icon.cat-* и маркеры графика)</b></div>
+      </div>
+      <p class="cat-item-desc">Все 9 спортивных категорий с цветовой кодировкой и компактным маркером для графика пульса.</p>
+      <div class="cat-grid-3"><div class="panel" style="padding:12px;display:flex;align-items:center;gap:12px"><span class="sport-icon cat-swimming"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="16" cy="6.5" r="2"/><path d="M4.5 13.5l4.5-3 4 2.5 3.5-2.8 3.5 1.8"/><path d="M3 17.2c1.5 1.1 3 1.1 4.5 0s3-1.1 4.5 0 3 1.1 4.5 0 3-1.1 4.5 0"/><path d="M3 20.4c1.5 1.1 3 1.1 4.5 0s3-1.1 4.5 0 3 1.1 4.5 0 3-1.1 4.5 0"/></svg></span><div style="min-width:0;flex:1"><b style="display:block;font-size:13px">Плавание</b><small class="tiny muted" style="font-family:monospace">.cat-swimming · #00ceb3</small></div><span class="bento-hr-sport" style="color:#00ceb3;background:#00ceb322;width:24px;height:24px;border-radius:6px;display:grid;place-items:center"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="16" cy="6.5" r="2"/><path d="M4.5 13.5l4.5-3 4 2.5 3.5-2.8 3.5 1.8"/><path d="M3 17.2c1.5 1.1 3 1.1 4.5 0s3-1.1 4.5 0 3 1.1 4.5 0 3-1.1 4.5 0"/><path d="M3 20.4c1.5 1.1 3 1.1 4.5 0s3-1.1 4.5 0 3 1.1 4.5 0 3-1.1 4.5 0"/></svg></span></div><div class="panel" style="padding:12px;display:flex;align-items:center;gap:12px"><span class="sport-icon cat-tennis"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="14" cy="9" rx="5" ry="6" transform="rotate(45 14 9)"/><path d="M11 9h6M14 6v6M9.8 13.2L4.5 18.5M4 19l1.8-1.8"/><circle cx="19" cy="18.5" r="2.2"/></svg></span><div style="min-width:0;flex:1"><b style="display:block;font-size:13px">Теннис</b><small class="tiny muted" style="font-family:monospace">.cat-tennis · #9be700</small></div><span class="bento-hr-sport" style="color:#9be700;background:#9be70022;width:24px;height:24px;border-radius:6px;display:grid;place-items:center"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="14" cy="9" rx="5" ry="6" transform="rotate(45 14 9)"/><path d="M11 9h6M14 6v6M9.8 13.2L4.5 18.5M4 19l1.8-1.8"/><circle cx="19" cy="18.5" r="2.2"/></svg></span></div><div class="panel" style="padding:12px;display:flex;align-items:center;gap:12px"><span class="sport-icon cat-snowboarding"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="5.5" r="2"/><path d="M6.5 10.5l5-2 5 1M11.5 8.5l-1 4-2 4M10.5 12.5l3.5 2.5"/><path d="M5 17.8l13-3.8"/></svg></span><div style="min-width:0;flex:1"><b style="display:block;font-size:13px">Сноуборд</b><small class="tiny muted" style="font-family:monospace">.cat-snowboarding · #60a5fa</small></div><span class="bento-hr-sport" style="color:#60a5fa;background:#60a5fa22;width:24px;height:24px;border-radius:6px;display:grid;place-items:center"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="5.5" r="2"/><path d="M6.5 10.5l5-2 5 1M11.5 8.5l-1 4-2 4M10.5 12.5l3.5 2.5"/><path d="M5 17.8l13-3.8"/></svg></span></div><div class="panel" style="padding:12px;display:flex;align-items:center;gap:12px"><span class="sport-icon cat-running"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14.5" cy="5" r="2"/><path d="M7.5 10.5l3-2 2.5.2 2.8 2.8 2.7-1M13 8.7l-2 4.3 3.5 2.5-1 4.5M11 13l-3.5 3-3 .5"/></svg></span><div style="min-width:0;flex:1"><b style="display:block;font-size:13px">Бег</b><small class="tiny muted" style="font-family:monospace">.cat-running · #fe9a00</small></div><span class="bento-hr-sport" style="color:#fe9a00;background:#fe9a0022;width:24px;height:24px;border-radius:6px;display:grid;place-items:center"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14.5" cy="5" r="2"/><path d="M7.5 10.5l3-2 2.5.2 2.8 2.8 2.7-1M13 8.7l-2 4.3 3.5 2.5-1 4.5M11 13l-3.5 3-3 .5"/></svg></span></div><div class="panel" style="padding:12px;display:flex;align-items:center;gap:12px"><span class="sport-icon cat-walking"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 13.2c-1.4 0-2.3-1-2.3-2.9C5.2 7.8 6.4 6 7.8 6s2.3 1.8 2.3 4.3c0 1.9-.7 2.9-2.6 2.9zM6.3 15.3h2.6v1.2c0 .7-.6 1.3-1.3 1.3s-1.3-.6-1.3-1.3v-1.2z"/><path d="M16.2 16.5c-1.4 0-2.3-1-2.3-2.9 0-2.5 1.2-4.3 2.6-4.3s2.3 1.8 2.3 4.3c0 1.9-.7 2.9-2.6 2.9zM15 18.6h2.6v1.2c0 .7-.6 1.3-1.3 1.3s-1.3-.6-1.3-1.3v-1.2z"/></svg></span><div style="min-width:0;flex:1"><b style="display:block;font-size:13px">Ходьба</b><small class="tiny muted" style="font-family:monospace">.cat-walking · #b48cff</small></div><span class="bento-hr-sport" style="color:#b48cff;background:#b48cff22;width:24px;height:24px;border-radius:6px;display:grid;place-items:center"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 13.2c-1.4 0-2.3-1-2.3-2.9C5.2 7.8 6.4 6 7.8 6s2.3 1.8 2.3 4.3c0 1.9-.7 2.9-2.6 2.9zM6.3 15.3h2.6v1.2c0 .7-.6 1.3-1.3 1.3s-1.3-.6-1.3-1.3v-1.2z"/><path d="M16.2 16.5c-1.4 0-2.3-1-2.3-2.9 0-2.5 1.2-4.3 2.6-4.3s2.3 1.8 2.3 4.3c0 1.9-.7 2.9-2.6 2.9zM15 18.6h2.6v1.2c0 .7-.6 1.3-1.3 1.3s-1.3-.6-1.3-1.3v-1.2z"/></svg></span></div><div class="panel" style="padding:12px;display:flex;align-items:center;gap:12px"><span class="sport-icon cat-rope"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.2" r="1.8"/><path d="M12 7.5v5l-2.3 3.3M12 12.5l2.3 3.3M8.2 10.2h7.6"/><path d="M8.2 10.2C5.2 16.2 7.5 20.5 12 20.5s6.8-4.3 3.8-10.3"/></svg></span><div style="min-width:0;flex:1"><b style="display:block;font-size:13px">Скакалка</b><small class="tiny muted" style="font-family:monospace">.cat-rope · #fb7185</small></div><span class="bento-hr-sport" style="color:#fb7185;background:#fb718522;width:24px;height:24px;border-radius:6px;display:grid;place-items:center"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.2" r="1.8"/><path d="M12 7.5v5l-2.3 3.3M12 12.5l2.3 3.3M8.2 10.2h7.6"/><path d="M8.2 10.2C5.2 16.2 7.5 20.5 12 20.5s6.8-4.3 3.8-10.3"/></svg></span></div><div class="panel" style="padding:12px;display:flex;align-items:center;gap:12px"><span class="sport-icon cat-strength"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12h11"/><rect x="4" y="8" width="2.5" height="8" rx=".9"/><rect x="2" y="9.5" width="2" height="5" rx=".7"/><rect x="17.5" y="8" width="2.5" height="8" rx=".9"/><rect x="20" y="9.5" width="2" height="5" rx=".7"/></svg></span><div style="min-width:0;flex:1"><b style="display:block;font-size:13px">Силовая</b><small class="tiny muted" style="font-family:monospace">.cat-strength · #f74f9e</small></div><span class="bento-hr-sport" style="color:#f74f9e;background:#f74f9e22;width:24px;height:24px;border-radius:6px;display:grid;place-items:center"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12h11"/><rect x="4" y="8" width="2.5" height="8" rx=".9"/><rect x="2" y="9.5" width="2" height="5" rx=".7"/><rect x="17.5" y="8" width="2.5" height="8" rx=".9"/><rect x="20" y="9.5" width="2" height="5" rx=".7"/></svg></span></div><div class="panel" style="padding:12px;display:flex;align-items:center;gap:12px"><span class="sport-icon cat-cycling"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="16.5" r="3.5"/><circle cx="18" cy="16.5" r="3.5"/><path d="M6 16.5h5.5l4-6h-5l-4.5 6M10.5 10.5l1 6M15.5 10.5l2.5 6M8.2 9.2h2.8M14.5 8.5h2.5l-1.5 2"/></svg></span><div style="min-width:0;flex:1"><b style="display:block;font-size:13px">Велотренажёр</b><small class="tiny muted" style="font-family:monospace">.cat-cycling · #38bdf8</small></div><span class="bento-hr-sport" style="color:#38bdf8;background:#38bdf822;width:24px;height:24px;border-radius:6px;display:grid;place-items:center"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="16.5" r="3.5"/><circle cx="18" cy="16.5" r="3.5"/><path d="M6 16.5h5.5l4-6h-5l-4.5 6M10.5 10.5l1 6M15.5 10.5l2.5 6M8.2 9.2h2.8M14.5 8.5h2.5l-1.5 2"/></svg></span></div><div class="panel" style="padding:12px;display:flex;align-items:center;gap:12px"><span class="sport-icon cat-other"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3.5l2.5-6 4 12 2.5-6H21"/></svg></span><div style="min-width:0;flex:1"><b style="display:block;font-size:13px">Прочее</b><small class="tiny muted" style="font-family:monospace">.cat-other · #d4d4d4</small></div><span class="bento-hr-sport" style="color:#d4d4d4;background:#d4d4d422;width:24px;height:24px;border-radius:6px;display:grid;place-items:center"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3.5l2.5-6 4 12 2.5-6H21"/></svg></span></div></div>
+      <div class="cat-props"><span class="cat-prop"><b>count:</b> 9 categories</span><span class="cat-prop"><b>sizes:</b> 38px list / 48px hero / 20px chart</span></div>
+    </article><article class="cat-item" data-dc-id="ui03-v4-logos">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num purple">#UI-3.4</span><b>Логотипы (.auth-logo 30px / .brand-logo 18px)</b></div>
+      </div>
+      <p class="cat-item-desc">SVG-штанга #a3e635 + текстовый знак openGym dashboard.</p>
+      <div class="cat-grid-2">
+      <div class="panel" style="display:grid;place-items:center;padding:20px"><h1 class="auth-logo"><span class="logo-line"><svg viewBox="80 169 352 174" aria-hidden="true"><path d="M80 242h352v28H80zM80 199h36v114H80zM131 169h47v174h-47zM334 169h47v174h-47zM396 199h36v114h-36z"/></svg><span class="logo-word">open<span>Gym</span></span></span><span class="logo-caption">dashboard</span></h1></div>
+      <div class="panel" style="display:grid;place-items:center;padding:20px"><span class="brand-logo"><span class="logo-line"><svg viewBox="80 169 352 174" aria-hidden="true"><path d="M80 242h352v28H80zM80 199h36v114H80zM131 169h47v174h-47zM334 169h47v174h-47zM396 199h36v114h-36z"/></svg><span class="logo-word">open<span>Gym</span></span></span><span class="logo-caption">dashboard</span></span></div>
+    </div>
+      <div class="cat-props"><span class="cat-prop"><b>sizes:</b> 30px auth / 18px sidebar / 15px mobile</span></div>
+    </article></div>
+  </main>
+  <div id="tip" class="tip"></div>
+  <div id="toast" class="toast" role="status"></div>
+  
+  <script src="ogd-charts.js" defer></script>
+</body>
+</html>

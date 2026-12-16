@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>UI-08 &amp; UI-09 · Карточки тренировок, Силовое сравнение и Подходы</title>
+  <link rel="stylesheet" href="ogd-design.css">
+  <link rel="stylesheet" href="tweaks.css">
+</head>
+<body data-ogd-view="catalog">
+  <main class="cat-page" data-dc-id="catalog-ui08-workout-panels">
+    <header class="cat-header" data-dc-id="cat-header">
+      <div class="cat-header-main">
+        <span class="cat-id-pill">UI-08 &amp; UI-09</span>
+        <h1>Карточки тренировок, Силовое сравнение и Подходы</h1>
+        <p>Панель силового сравнения, специализированные панели плавания и сноуборда, карточки упражнений со всеми тегами подходов.</p>
+      </div>
+      <div class="cat-meta-pills"><span class="cat-code-pill">.gym-cmp-panel</span><span class="cat-code-pill">.wo-swim-avg</span><span class="cat-code-pill">.wo-ex-card</span><span class="cat-code-pill">.wo-set-row</span></div>
+    </header>
+    <div class="cat-stack"><article class="cat-item" data-dc-id="ui08-v1-gym-cmp">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num pink">#UI-8.1</span><b>Силовое сравнение (.gym-cmp-panel)</b></div>
+      </div>
+      <p class="cat-item-desc">Hero с общим тоннажем и спарклайном, карточки упражнений (PR / Рост / Спад / Первый раз), баланс по группам мышц и итоги.</p>
+      <div class="panel gym-cmp-panel" id="ui08GymCmp"></div>
+      <div class="cat-props"><span class="cat-prop"><b>fn:</b> gymComparisonHtml(w)</span><span class="cat-prop"><b>groups:</b> 6 muscle groups</span></div>
+    </article><article class="cat-item" data-dc-id="ui08-v2-swim-snow">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num">#UI-8.2</span><b>Панели Плавание (.wo-swim-avg) и Сноуборд (.wo-snow-avg)</b></div>
+      </div>
+      <p class="cat-item-desc">Hero-блок с крупной цифрой (среднее на 25м / оценка спусков), 4 метрики, сплит катания и сравнение с предыдущей тренировкой.</p>
+      <div class="cat-stack" id="ui08SportPanels"></div>
+      <div class="cat-props"><span class="cat-prop"><b>fns:</b> swimAveragesHtml() / snowboardPanelHtml()</span></div>
+    </article><article class="cat-item" data-dc-id="ui09-v1-ex-sets">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num amber">#UI-9.1</span><b>Карточка упражнения (.wo-ex-card), подходы (.wo-set-row) и справка (.wo-info-pop)</b></div>
+      </div>
+      <p class="cat-item-desc">Подходы с весом×повторениями, временем/скоростью, точным/оценочным ЧСС, пульсом отдыха, шагами и мини-графиком.</p>
+      <div class="cat-stack" id="ui09ExHost"></div>
+      <div class="cat-props"><span class="cat-prop"><b>classes:</b> .wo-ex-card / .wo-set-row / .wo-metric-chip / .wo-info-pop</span></div>
+    </article></div>
+  </main>
+  <div id="tip" class="tip"></div>
+  <div id="toast" class="toast" role="status"></div>
+  <script>
+window.OGD_RENDER_CATALOG = function() {
+
+  const { gymWorkout, swimWorkout, snowWorkout } = window.OGD_DATA;
+  document.getElementById('ui08GymCmp').innerHTML = gymComparisonHtml(gymWorkout);
+  document.getElementById('ui08SportPanels').innerHTML = swimAveragesHtml(swimWorkout) + snowboardPanelHtml(snowWorkout);
+
+  // Render full exercise cards + info popover via renderWorkoutPage into temp container
+  const tmp = document.createElement('div');
+  tmp.id = 'workoutPage';
+  tmp.style.display = 'none';
+  document.body.appendChild(tmp);
+  renderWorkoutPage(gymWorkout);
+  const exPanel = tmp.querySelector('.wo-ex-panel');
+  const pop = exPanel.querySelector('.wo-info-pop');
+  if (pop) pop.hidden = false;
+  document.getElementById('ui09ExHost').appendChild(exPanel);
+  tmp.remove();
+  renderWorkoutExCharts(gymWorkout);
+
+};
+</script>
+  <script src="ogd-charts.js" defer></script>
+</body>
+</html>

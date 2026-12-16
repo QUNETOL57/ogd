@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>Тренировки — Phone 390px</title>
+  <link rel="stylesheet" href="ogd-design.css">
+  <link rel="stylesheet" href="tweaks.css">
+</head>
+<body data-ogd-view="workouts">
+  <div id="app" class="app-shell">
+    <aside class="sidebar" data-dc-id="sidebar">
+      <a class="brand" href="#" aria-label="openGym dashboard" data-dc-id="brand-logo">
+        <span class="brand-logo">
+          <span class="logo-line">
+            <svg viewBox="80 169 352 174" aria-hidden="true"><path d="M80 242h352v28H80zM80 199h36v114H80zM131 169h47v174h-47zM334 169h47v174h-47zM396 199h36v114h-36z"/></svg>
+            <span class="logo-word">open<span>Gym</span></span>
+          </span>
+          <span class="logo-caption">dashboard</span>
+        </span>
+      </a>
+      <div class="side-label">РАЗДЕЛЫ</div>
+      <nav class="nav" data-dc-id="main-nav">
+        <button class="nav-item" data-view="dashboard" data-dc-id="nav-dashboard"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>Обзор</button>
+        <button class="nav-item" data-view="statistics" data-dc-id="nav-statistics"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20V7"/></svg></span>Статистика</button>
+        <button class="nav-item active" data-view="workouts" data-dc-id="nav-workouts"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/></svg></span>Тренировки</button>
+        <button class="nav-item" data-view="compare" data-dc-id="nav-compare"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 4 7l4 4M4 7h16"/><path d="m16 21 4-4-4-4M20 17H4"/></svg></span>Сравнение</button>
+        <button class="nav-item" data-view="settings" data-dc-id="nav-settings"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h5M13 6h7M4 12h11M19 12h1M4 18h3M11 18h9"/><circle cx="11" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg></span>Настройки</button>
+      </nav>
+      <div class="side-bottom" data-dc-id="user-profile-mini">
+        <div class="user-mini"><span class="avatar">Q</span><span><b>qunetol</b><small>Личный профиль</small></span></div>
+        <button class="text-btn" type="button">Выйти</button>
+      </div>
+    </aside>
+
+    <section class="main-area">
+      <header class="topbar" data-dc-id="mobile-topbar">
+        <div class="topbar-head">
+          <a class="topbar-brand" href="#" aria-label="openGym dashboard — обзор">
+            <span class="brand-logo">
+              <span class="logo-line"><svg viewBox="80 169 352 174" aria-hidden="true"><path d="M80 242h352v28H80zM80 199h36v114H80zM131 169h47v174h-47zM334 169h47v174h-47zM396 199h36v114h-36z"/></svg><span class="logo-word">open<span>Gym</span></span></span>
+              <span class="logo-caption">dashboard</span>
+            </span>
+          </a>
+          <div class="topbar-title"><span class="breadcrumb">ЗДОРОВЬЕ</span><h1>Тренировки</h1></div>
+        </div>
+        <div class="top-actions"><button class="text-btn" id="logoutMobile" type="button">Выйти</button></div>
+      </header>
+            <section class="view" id="view-workouts" data-dc-id="view-workouts">
+        <div class="toolbar" data-dc-id="workouts-toolbar">
+          <div><h2>История тренировок</h2><p class="muted">Детали тренировок и связанные занятия Open Gym</p></div>
+          <div class="actions wo-toolbar-actions">
+            <button class="filter-chip" id="woDayChip" type="button" hidden></button>
+            <button class="btn outline active" id="woFiltersToggle" type="button" aria-expanded="true">Фильтры<span class="filter-count" id="woFiltersCount" hidden>0</span></button>
+          </div>
+        </div>
+        <div class="panel filter-panel" id="woFilterPanel" data-dc-id="workouts-filter-panel">
+          <div class="filter-row">
+            <div class="filter-group"><span class="filter-label">Период</span><div class="multi-select" id="woPeriodSelect"><button class="multi-select-toggle" id="woPeriodToggle" type="button" aria-expanded="false" aria-haspopup="listbox"><span id="woPeriodSummary">Год</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="multi-select-menu" id="woPeriodMenu" hidden><div class="multi-select-options" id="woPeriodOptions"></div></div></div></div>
+            <div class="filter-group filter-grow"><span class="filter-label">Вид спорта</span><div class="multi-select" id="woSportSelect"><button class="multi-select-toggle" id="woSportToggle" type="button" aria-expanded="false" aria-haspopup="listbox"><span id="woSportSummary">Все виды спорта</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="multi-select-menu" id="woSportMenu" hidden><input id="woSportSearch" type="search" placeholder="Поиск вида спорта" autocomplete="off"><div class="multi-select-options" id="woSportOptions"></div></div></div></div>
+            <div class="filter-group"><span class="filter-label">Система</span><div class="system-tags" id="woSystemFilters"></div></div>
+            <button class="text-btn" id="woFiltersReset" type="button">Сбросить</button>
+          </div>
+        </div>
+        <div class="panel" id="woHeatPanel" data-dc-id="workouts-heatmap">
+          <div class="panel-head"><div><h3>Активность по дням</h3><p class="muted" id="woHeatSub">Нажмите на день, чтобы отфильтровать тренировки</p></div></div>
+          <div class="heatmap-wrap wo-heatmap-wrap"><canvas id="workoutHeatmapChart" style="height:126px"></canvas></div>
+        </div>
+        <div class="panel" data-dc-id="workouts-list-panel">
+          <div class="panel-head"><div><h3>Тренировки</h3><p class="muted" id="woListSub">—</p></div></div>
+          <div id="workoutList" class="workout-list"></div>
+        </div>
+      </section>
+      <footer data-dc-id="app-footer">openGym dashboard <span>Ваши данные изолированы и доступны только вашему аккаунту.</span></footer>
+    </section>
+  </div>
+  <div id="tip" class="tip"></div>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="ogd-charts.js" defer></script>
+</body>
+</html>
