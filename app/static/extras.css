@@ -562,11 +562,11 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .sleep-empty{padding:26px;text-align:center;color:var(--muted);font-size:12px}
 
 /* ---------- Сводка дня: бенто + тренер ---------- */
-#view-dashboard{--b-steps:#8be63f;--b-calories:#ff6b16;--b-intensity:#39c8ec;--b-hr:#f34c68;--b-sleep:#8066f4;--b-rhr:#00ceb3;--b-deep:#8066f4;--b-rem:#9be700;--b-light:#f74f9e}
+#view-dashboard{--b-steps:#8be63f;--b-calories:#ff6b16;--b-intensity:#39c8ec;--b-hr:#f34c68;--b-sleep:#8066f4;--b-rhr:var(--red);--b-deep:var(--purple);--b-rem:#7c5fd3;--b-light:#625885}
 #view-dashboard .bento-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}
 #view-dashboard .bento-grid>*{min-width:0}
 #view-dashboard .bento-readiness{grid-column:span 4;display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;padding:18px 20px}
-#view-dashboard .bento-stat{grid-column:span 2;display:flex;flex-direction:column;gap:7px;padding:16px}
+#view-dashboard .bento-stat{grid-column:span 2;display:flex;flex-direction:column;gap:7px;padding:15px;min-width:0;overflow:hidden}
 #view-dashboard .bento-hr{grid-column:span 7}
 #view-dashboard .bento-sleep{grid-column:span 5}
 #view-dashboard .bento-week{grid-column:span 7}
@@ -579,12 +579,12 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 #view-dashboard .bento-card-head p{font-size:11px}
 
 #view-dashboard .bento-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;background:#191919;color:var(--muted);font-size:10px;font-weight:650;letter-spacing:.01em;white-space:nowrap}
-#view-dashboard .bento-badge.good{background:#00ceb31f;color:#58e2cf}
+#view-dashboard .bento-badge.good{background:#8be63f1f;color:var(--b-steps)}
 #view-dashboard .bento-badge.warn{background:#fe9a001f;color:#ffb64d}
 #view-dashboard .bento-badge.bad{background:#fb414a1f;color:#ff7a81}
-#view-dashboard .bento-badge.pink{background:#f74f9e24;color:var(--blue)}
+#view-dashboard .bento-badge.pink{background:#f74f9e24;color:var(--pink)}
 #view-dashboard .bento-delta{display:inline-flex;align-items:center;gap:3px;color:var(--muted);font-size:10.5px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
-#view-dashboard .bento-delta.good{color:#58e2cf}
+#view-dashboard .bento-delta.good{color:var(--b-steps)}
 #view-dashboard .bento-delta.bad{color:#ff7a81}
 #view-dashboard .bento-delta.flat{color:#5c5c5c}
 #view-dashboard .bento-mini-track{display:block;height:5px;border-radius:99px;background:#1b1b1b;overflow:hidden}
@@ -608,8 +608,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 #view-dashboard .bento-stat-label{color:var(--muted);font-size:10.5px;font-weight:600;white-space:nowrap}
 #view-dashboard .bento-stat-value{color:var(--foreground);font-size:26px;font-weight:700;line-height:1.05;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
 #view-dashboard .bento-stat-value small{color:var(--muted);font-size:10.5px;font-weight:550;letter-spacing:0;margin-left:2px}
-#view-dashboard .bento-stat-spark{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-top:auto}
-#view-dashboard .bento-stat-spark .bento-spark{width:92px;height:27px;flex:none;opacity:.95}
+#view-dashboard .bento-stat-spark{display:flex;align-items:flex-end;justify-content:space-between;gap:6px;margin-top:auto}
+#view-dashboard .bento-stat-spark .bento-spark{width:74px;height:26px;flex:none;opacity:.95}
 #view-dashboard .bento-stat-goal{color:var(--muted);font-size:10px;white-space:nowrap}
 #view-dashboard .bento-stat-goal b{color:var(--body);font-weight:600}
 #view-dashboard .bento-stat .bento-mini-track{margin-top:1px}
@@ -618,7 +618,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .bento-chart-svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}
 .bento-chart-svg .b-grid{stroke:#1a1a1a;stroke-width:1}
 .bento-chart-svg .b-axis{fill:#777;font-size:10px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
-.bento-chart-svg .b-axis-today{fill:var(--blue);font-weight:700}
+.bento-chart-svg .b-axis-today{fill:var(--pink);font-weight:700}
 .bento-chart-svg .b-goal{stroke:#ffffff57;stroke-width:1;stroke-dasharray:4 5}
 .bento-chart-svg .b-goal-label{fill:#9a9a9a;font-size:9.5px;font-weight:600}
 .bento-chart-svg .b-avg{stroke:#f74f9e99;stroke-width:1;stroke-dasharray:2 4}
@@ -672,7 +672,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 #view-dashboard .bento-sleep-week span.goal i{box-shadow:inset 0 -2px 0 #ffffff47}
 #view-dashboard .bento-sleep-week-labels{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:5px}
 #view-dashboard .bento-sleep-week-labels small{color:#5c5c5c;font-size:9px;text-align:center}
-#view-dashboard .bento-sleep-week-labels small.today{color:var(--blue);font-weight:700}
+#view-dashboard .bento-sleep-week-labels small.today{color:var(--pink);font-weight:700}
 
 #view-dashboard .bento-chart-legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:10px}
 #view-dashboard .bento-chart-legend span{display:inline-flex;align-items:center;gap:5px}
@@ -690,7 +690,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 #view-dashboard .bento-goal-row .pct{font-size:10.5px;font-weight:650;font-variant-numeric:tabular-nums}
 #view-dashboard .bento-goal-row .val{grid-column:1/-1;color:var(--muted);font-size:10.5px;font-variant-numeric:tabular-nums}
 #view-dashboard .bento-goal-row .bento-mini-track{grid-column:1/-1;height:6px}
-#view-dashboard .bento-goal-row.good .pct{color:#58e2cf}
+#view-dashboard .bento-goal-row.good .pct{color:var(--b-steps)}
 #view-dashboard .bento-goal-row.warn .pct{color:#ffb64d}
 #view-dashboard .bento-goal-row.bad .pct{color:#ff7a81}
 #view-dashboard .bento-streak{margin-top:16px;padding-top:13px;border-top:1px solid var(--border)}
@@ -698,7 +698,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 #view-dashboard .bento-streak-days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 #view-dashboard .bento-streak-day{display:grid;justify-items:center;gap:4px}
 #view-dashboard .bento-streak-day i{width:100%;height:6px;border-radius:99px;background:#1c1c1c}
-#view-dashboard .bento-streak-day.on i{background:var(--blue)}
+#view-dashboard .bento-streak-day.on i{background:var(--pink)}
 #view-dashboard .bento-streak-day small{color:#5c5c5c;font-size:9px}
 #view-dashboard .bento-streak-day.on small{color:var(--body)}
 #view-dashboard .bento-goal-callout{display:flex;align-items:flex-start;gap:8px;margin-top:14px;padding:9px 11px;border-radius:9px;background:#00ceb312;border:1px solid #00ceb329;color:#9fe9de;font-size:11px;line-height:1.45}
@@ -712,17 +712,26 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 #view-dashboard .bento-coach-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 #view-dashboard .bento-coach-tag{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;background:#151515;color:var(--muted);font-size:10px;font-weight:600}
 #view-dashboard .bento-coach-tag b{color:var(--body);font-weight:700;font-variant-numeric:tabular-nums}
-#view-dashboard .bento-coach-tag.good b{color:#58e2cf}
+#view-dashboard .bento-coach-tag.good b{color:var(--b-steps)}
 #view-dashboard .bento-coach-tag.warn b{color:#ffb64d}
 #view-dashboard .bento-coach-side{display:grid;align-content:center;gap:11px;padding:20px 22px;border-left:1px solid var(--border);background:var(--card)}
 #view-dashboard .bento-coach-side .eyebrow{color:var(--muted)}
 #view-dashboard .bento-next{display:flex;align-items:flex-start;gap:10px}
 #view-dashboard .bento-next+.bento-next{padding-top:10px;border-top:1px solid var(--border)}
-#view-dashboard .bento-next-icon{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:9px;background:#141414;border:1px solid var(--border);color:var(--green)}
+#view-dashboard .bento-next-icon{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:9px;background:#141414;border:1px solid transparent;color:var(--green)}
+#view-dashboard .bento-next-icon.cat-swimming{color:#00ceb3;background:#00ceb320}
+#view-dashboard .bento-next-icon.cat-tennis{color:#9be700;background:#9be70020}
+#view-dashboard .bento-next-icon.cat-snowboarding{color:#60a5fa;background:#60a5fa22}
+#view-dashboard .bento-next-icon.cat-running{color:#fe9a00;background:#fe9a0022}
+#view-dashboard .bento-next-icon.cat-walking{color:#b48cff;background:#b48cff22}
+#view-dashboard .bento-next-icon.cat-rope{color:#fb7185;background:#fb718522}
+#view-dashboard .bento-next-icon.cat-strength{color:#f74f9e;background:#f74f9e24}
+#view-dashboard .bento-next-icon.cat-cycling{color:#38bdf8;background:#38bdf822}
+#view-dashboard .bento-next-icon.cat-other{color:#d4d4d4;background:#ffffff14}
 #view-dashboard .bento-next-icon svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #view-dashboard .bento-next b{display:block;color:var(--foreground);font-size:12.5px;font-weight:650;line-height:1.35}
 #view-dashboard .bento-next small{display:block;margin-top:2px;color:var(--muted);font-size:10.5px;line-height:1.45}
-#view-dashboard .bento-coach-link{border:0;background:none;padding:0;text-align:left;color:var(--blue);font-size:10.5px;font-weight:650;cursor:pointer}
+#view-dashboard .bento-coach-link{border:0;background:none;padding:0;text-align:left;color:var(--pink);font-size:10.5px;font-weight:650;cursor:pointer}
 
 #view-dashboard .bento-prog-scroll{overflow-x:auto;margin:0 -4px;padding:0 4px 2px;scrollbar-width:thin;scrollbar-color:#333 #0b0b0b}
 #view-dashboard .bento-prog-table{display:grid;min-width:760px}
@@ -736,17 +745,18 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 #view-dashboard .bento-prog-row .status{justify-self:start}
 #view-dashboard .bento-prog-row .status .bento-badge{padding:2px 7px;font-size:9px}
 
-#view-dashboard .bento-wo-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:14px}
+#view-dashboard .bento-wo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:14px}
 #view-dashboard .bento-wo-grid.single{grid-template-columns:1fr}
-#view-dashboard .bento-wo-block{display:grid;gap:13px;padding:15px;border:1px solid var(--border);border-radius:12px;background:#111;min-width:0}
+#view-dashboard .bento-wo-block{display:grid;align-content:start;gap:13px;padding:15px;border:1px solid var(--border);border-radius:12px;background:#111;min-width:0}
 #view-dashboard .bento-wo-block.primary{border-color:var(--border);background:#111}
-#view-dashboard .bento-wo-head{display:flex;align-items:center;gap:11px;min-width:0}
-#view-dashboard .bento-wo-icon{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:12px;background:#f74f9e24;color:var(--blue)}
+#view-dashboard .bento-wo-block .source-tags{margin-top:0}
+#view-dashboard .bento-wo-head{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:start;gap:2px 11px;min-width:0}
+#view-dashboard .bento-wo-icon{grid-row:1 / span 2;align-self:center;display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:12px;background:#f74f9e24;color:var(--pink)}
 #view-dashboard .bento-wo-icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-#view-dashboard .bento-wo-head-text{min-width:0;display:grid;gap:2px}
-#view-dashboard .bento-wo-head-text h4{color:var(--foreground);font-size:15px;font-weight:650;letter-spacing:-.015em}
-#view-dashboard .bento-wo-head-text p{color:var(--muted);font-size:11px}
-#view-dashboard .bento-wo-open{margin-left:auto;flex:none;border:0;background:none;padding:0;color:var(--blue);font-size:11px;font-weight:650;white-space:nowrap;cursor:pointer}
+#view-dashboard .bento-wo-head-text{display:contents;min-width:0}
+#view-dashboard .bento-wo-head-text h4{grid-column:2;grid-row:1;margin:0;align-self:center;color:var(--foreground);font-size:15px;font-weight:650;letter-spacing:-.015em}
+#view-dashboard .bento-wo-head-text p{grid-column:2 / -1;grid-row:2;margin:0;color:var(--muted);font-size:11px}
+#view-dashboard .bento-wo-open{grid-column:3;grid-row:1;align-self:center;margin-left:0;flex:none;border:0;background:none;padding:0;color:var(--pink);font-size:11px;font-weight:650;white-space:nowrap;cursor:pointer}
 #view-dashboard .bento-wo-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 12px}
 #view-dashboard .bento-wo-metric{display:grid;gap:1px;min-width:0}
 #view-dashboard .bento-wo-metric span{color:var(--muted);font-size:9.5px}
@@ -805,6 +815,17 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   #view-dashboard .bento-prog-row .bento-prog-cell:nth-child(3),#view-dashboard .bento-prog-row .bento-prog-cell:nth-child(4),#view-dashboard .bento-prog-row>span:nth-child(6){display:none}
   #view-dashboard .bento-prog-row>.bento-delta{grid-column:1;grid-row:2}
   #view-dashboard .bento-prog-row .status{grid-column:2;grid-row:2;justify-self:end}
+}
+@media(max-width:520px){
+  #view-dashboard .bento-stat{padding:12px;gap:6px}
+  #view-dashboard .bento-stat-top{flex-wrap:nowrap;gap:4px}
+  #view-dashboard .bento-stat-label{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:10px}
+  #view-dashboard .bento-stat-top .bento-delta-unit{display:none}
+  #view-dashboard .bento-stat-value{font-size:21px;white-space:nowrap}
+  #view-dashboard .bento-stat-spark{flex-direction:row;align-items:flex-end;justify-content:space-between;gap:6px}
+  #view-dashboard .bento-stat-spark .bento-spark{flex:none;width:74px;height:24px}
+  #view-dashboard .bento-stat-goal{white-space:nowrap;font-size:10px}
+  #view-dashboard .bento-goal-suffix{display:none}
 }
 .goals-week-label{margin-top:2px}
 #view-dashboard .bento-stat-label{display:flex;align-items:center;gap:5px}
