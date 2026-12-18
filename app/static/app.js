@@ -1580,9 +1580,10 @@ function renderWorkoutHeatmap(){
   const cols=(cells.length?cells[cells.length-1].col:1)+1;
   const gap=2,left=22,top=20;
   const canvas=$('#workoutHeatmapChart');if(!canvas)return;
-  const containerW=Math.max(240,(canvas.parentElement.clientWidth||320)-4);
   const narrow=window.matchMedia('(max-width:960px)').matches;
-  const size=Math.max(narrow?16:3,Math.min(narrow?20:30,(containerW-left)/Math.max(1,cols)-gap));
+  const fallbackW=Math.max(320,(document.documentElement?.clientWidth||1440)-(narrow?56:320));
+  const containerW=Math.max(240,(canvas.parentElement.clientWidth||fallbackW)-4);
+  const size=Math.max(narrow?16:14,Math.min(narrow?20:30,(containerW-left)/Math.max(1,cols)-gap));
   const gridW=left+cols*(size+gap)-gap;
   const canvasW=gridW>containerW?gridW+4:containerW;
   canvas.style.height=Math.round(top+7*(size+gap)+4)+'px';
@@ -2872,4 +2873,5 @@ $('#woFilter').addEventListener('click',e=>{const btn=e.target.closest('button[d
 document.addEventListener('click',e=>{let changed=false;if(state.woSportMenuOpen&&!e.target.closest('#woSportSelect')){state.woSportMenuOpen=false;changed=true}if(state.woPeriodMenuOpen&&!e.target.closest('#woPeriodSelect')){state.woPeriodMenuOpen=false;changed=true}if(changed)renderWorkoutFilters()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(state.woSportMenuOpen||state.woPeriodMenuOpen)){state.woSportMenuOpen=false;state.woPeriodMenuOpen=false;renderWorkoutFilters()}});
 document.addEventListener('click',e=>{const open=e.target.closest('.bento-wo-open');if(open){e.preventDefault();openWorkout(open.dataset.id,true)}});
+if(typeof ResizeObserver==='function'){const hp=$('#woHeatPanel');let lastW=hp?hp.clientWidth:0;if(hp)new ResizeObserver(()=>{if(state.view==='workouts'&&!['week','day'].includes(state.woPeriod)&&hp.clientWidth>0&&hp.clientWidth!==lastW){lastW=hp.clientWidth;renderWorkoutHeatmap()}}).observe(hp)}
 boot();

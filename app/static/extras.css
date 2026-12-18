@@ -1,4 +1,4 @@
-.heat-cell.workout{outline:2px solid var(--blue);outline-offset:0}.workout-key{display:inline-block;width:9px;height:9px;border:2px solid var(--blue);border-radius:2px}.ex-en{color:var(--muted);font-weight:400;font-size:11px}
+.heat-cell.workout{outline:2px solid var(--pink);outline-offset:0}.workout-key{display:inline-block;width:9px;height:9px;border:2px solid var(--pink);border-radius:2px}.ex-en{color:var(--muted);font-weight:400;font-size:11px}
 .actions{flex-wrap:wrap}
 .gym-state{display:grid;gap:3px;padding:10px;border:1px solid #23d18b44;background:#23d18b0d;border-radius:8px}
 .gym-connected{display:flex;align-items:center;gap:7px;color:#23d18b;font-size:12px;font-weight:600}
@@ -90,7 +90,7 @@ input[type=file]:focus-visible{outline:none;border-color:var(--blue);box-shadow:
   .topbar-head>div{min-width:0}
   .topbar-brand{display:inline-flex;flex:none;align-items:center}
   .topbar-brand .brand-logo{--logo-size:15px;gap:2px}
-  .topbar-brand .logo-caption{font-size:8px;color:var(--blue)}
+  .topbar-brand .logo-caption{font-size:8px;color:var(--pink)}
   .topbar-title{display:none}
   .topbar-title h1{font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .breadcrumb{font-size:9px}
@@ -460,7 +460,8 @@ input[type=file]:focus-visible{outline:none;border-color:var(--blue);box-shadow:
 *::-webkit-scrollbar{width:8px;height:8px}
 *::-webkit-scrollbar-track{background:#0b0b0b;border-radius:99px}
 *::-webkit-scrollbar-thumb{background:#3a3a3a;border-radius:99px;border:2px solid #0b0b0b}
-*::-webkit-scrollbar-thumb:hover{background:var(--blue)}
+*::-webkit-scrollbar-thumb:hover{background:var(--pink)}
+#view-workouts .panel{min-width:0}
 .filter-panel{padding:12px 14px}
 .filter-row{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
 .filter-group{display:grid;gap:6px;min-width:0}
@@ -480,13 +481,13 @@ input[type=file]:focus-visible{outline:none;border-color:var(--blue);box-shadow:
 .sport-option .sport-icon{width:26px;height:26px;border-radius:7px;flex:none}
 .sport-option .sport-icon svg{width:16px;height:16px}
 .sport-option-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sport-option-check{opacity:0;color:var(--blue);font-weight:700}
+.sport-option-check{opacity:0;color:var(--pink);font-weight:700}
 .sport-option.active .sport-option-check{opacity:1}
 #woPeriodSelect{min-width:170px}
 .period-option{display:flex;align-items:center;justify-content:space-between;gap:9px;width:100%;border:0;border-radius:7px;background:transparent;color:var(--muted);padding:8px 9px;text-align:left;font-size:12px}
 .period-option:hover{background:#161616;color:var(--foreground)}
 .period-option.active{background:#f74f9e14;color:var(--foreground)}
-.period-option-check{opacity:0;color:var(--blue);font-weight:700}
+.period-option-check{opacity:0;color:var(--pink);font-weight:700}
 .period-option.active .period-option-check{opacity:1}
 .system-tags{display:flex;flex-wrap:wrap;gap:6px}
 .system-tag{border:1px solid transparent;border-radius:6px;padding:5px 9px;font-size:11px;font-weight:650;background:#111;color:var(--muted);opacity:.7}
@@ -495,13 +496,13 @@ input[type=file]:focus-visible{outline:none;border-color:var(--blue);box-shadow:
 .system-tag.active{opacity:1;border-color:currentColor;box-shadow:0 0 0 1px currentColor inset}
 .filter-label{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .filter-pills{flex-wrap:wrap}
-.filter-pills button.active{background:var(--blue);color:#000}
+.filter-pills button.active{background:var(--pink);color:#000}
 .filter-pills button[data-system="opengym"].active{background:#9be700;color:#000}
 .filter-pills button[data-system="xiaomi"].active{background:#ff6900;color:#000}
-.filter-count{display:inline-grid;place-items:center;min-width:16px;height:16px;margin-left:6px;padding:0 4px;border-radius:999px;background:var(--blue);color:#000;font-size:10px;font-weight:700}
+.filter-count{display:inline-grid;place-items:center;min-width:16px;height:16px;margin-left:6px;padding:0 4px;border-radius:999px;background:var(--pink);color:#000;font-size:10px;font-weight:700}
 .filter-chip{border:1px solid var(--border);background:#111;color:var(--foreground);border-radius:999px;padding:6px 10px;font-size:11px;font-weight:600}
-.filter-chip:hover{border-color:var(--blue);color:var(--blue)}
-#woFiltersToggle.active{border-color:var(--blue);color:var(--blue)}
+.filter-chip:hover{border-color:var(--pink);color:var(--pink)}
+#woFiltersToggle.active{border-color:var(--pink);color:var(--pink)}
 .wo-toolbar-actions{flex-wrap:wrap;justify-content:flex-end}
 @media(max-width:960px){
   .filter-row{flex-direction:column;align-items:stretch;gap:12px}
