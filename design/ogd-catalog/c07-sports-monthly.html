@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>C-07 &amp; C-08 · Виды спорта, Месяцы и Зоны</title>
+  <link rel="stylesheet" href="ogd-design.css">
+  <link rel="stylesheet" href="tweaks.css">
+</head>
+<body data-ogd-view="catalog">
+  <main class="cat-page" data-dc-id="catalog-c07-sports-monthly">
+    <header class="cat-header" data-dc-id="cat-header">
+      <div class="cat-header-main">
+        <span class="cat-id-pill">C-07 &amp; C-08</span>
+        <h1>Виды спорта, Месяцы и Зоны</h1>
+        <p>Разбивка по видам спорта (renderSports), помесячный стек (renderMonthlyWorkouts) и часы по пульсовым зонам (renderZones).</p>
+      </div>
+      <div class="cat-meta-pills"><span class="cat-code-pill">renderSports()</span><span class="cat-code-pill">renderMonthlyWorkouts()</span><span class="cat-code-pill">renderZones()</span></div>
+    </header>
+    <div class="cat-grid-2"><article class="cat-item" data-dc-id="c07-v1-sports">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num">#7.1</span><b>Тренировки по видам спорта (#sportBreakdown)</b></div>
+      </div>
+      <p class="cat-item-desc">Горизонтальные бары HTML/CSS: количество занятий и суммарные часы, раскрашенные через sportColor().</p>
+      <div class="panel"><div class="panel-head"><div><h3>Тренировки по видам спорта</h3></div><span class="unit" id="sportSub"></span></div><div id="sportBreakdown" class="sport-breakdown"></div></div>
+      <div class="cat-props"><span class="cat-prop"><b>fn:</b> renderSports(wos)</span><span class="cat-prop"><b>layout:</b> CSS grid</span><span class="cat-prop"><b>class:</b> .sport-row</span></div>
+    </article><article class="cat-item" data-dc-id="c08-v1-monthly">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num pink">#8.1</span><b>Тренировки по месяцам (#monthlyWorkoutsChart)</b></div>
+      </div>
+      <p class="cat-item-desc">Стековые столбцы за 12 месяцев по 4 группам: Плавание (--pink), Теннис (--green), Сноуборд (#9be700), Прочее (--amber).</p>
+      <div class="panel"><div class="panel-head"><div><h3>Тренировки по месяцам</h3></div><div id="monthlyWorkoutLegend" class="legend"></div></div><div class="chart-box short"><canvas id="monthlyWorkoutsChart"></canvas></div></div>
+      <div class="cat-props"><span class="cat-prop"><b>fn:</b> renderMonthlyWorkouts()</span><span class="cat-prop"><b>groups:</b> 4 stacked</span></div>
+    </article></div><article class="cat-item" data-dc-id="c08-v2-zones">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num amber">#8.2</span><b>Пульсовые зоны по видам спорта (#zonesChart)</b></div>
+      </div>
+      <p class="cat-item-desc">Стековые столбцы суммарного времени (часы) в 4 группах зон: Разминка (#9be700), Жиросжиг. (#00ceb3), Аэробная (#fe9a00), Анаэроб.+ (#fb414a).</p>
+      <div class="panel"><div class="panel-head"><div><h3>Пульсовые зоны в тренировках</h3></div><div class="legend"><span><i class="dot lime"></i>Разминка</span><span><i class="dot green"></i>Жиросжиг.</span><span><i class="dot amber"></i>Аэробная</span><span><i class="dot red"></i>Анаэроб.+</span></div></div><div class="chart-box short"><canvas id="zonesChart"></canvas></div></div>
+      <div class="cat-props"><span class="cat-prop"><b>fn:</b> renderZones(wos)</span><span class="cat-prop"><b>unit:</b> часы</span></div>
+    </article>
+  </main>
+  <div id="tip" class="tip"></div>
+  <div id="toast" class="toast" role="status"></div>
+  <script>
+window.OGD_RENDER_CATALOG = function() {
+
+  const { allWorkouts } = window.OGD_DATA;
+  renderSports(allWorkouts);
+  renderMonthlyWorkouts();
+  renderZones(allWorkouts);
+
+};
+</script>
+  <script src="ogd-charts.js" defer></script>
+</body>
+</html>

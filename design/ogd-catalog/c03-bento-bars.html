@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>C-03 · Bento Bars, Зоны и Сон (вариации)</title>
+  <link rel="stylesheet" href="ogd-design.css">
+  <link rel="stylesheet" href="tweaks.css">
+</head>
+<body data-ogd-view="catalog">
+  <main class="cat-page" data-dc-id="catalog-c03-bento-bars">
+    <header class="cat-header" data-dc-id="cat-header">
+      <div class="cat-header-main">
+        <span class="cat-id-pill">C-03</span>
+        <h1>Bento Bars, Зоны и Сон (вариации)</h1>
+        <p>Парные столбцы шагов (bentoBarsChart), полосы пульсовых зон и фаз сна.</p>
+      </div>
+      <div class="cat-meta-pills"><span class="cat-code-pill">bentoBarsChart()</span><span class="cat-code-pill">bentoZoneBar()</span><span class="cat-code-pill">#bentoSleepWeek</span></div>
+    </header>
+    <div class="cat-grid-2"><article class="cat-item" data-dc-id="c03-v1-weekbars">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num">#3.1</span><b>bentoBarsChart — Шаги за неделю (#bentoWeekChart)</b></div>
+      </div>
+      <p class="cat-item-desc">Парные столбцы: прошлая неделя (#262626) и текущая неделя (цель #8be63f / ниже цели #4a4a4a / сегодня --pink). Пунктиры цели и среднего.</p>
+      <div class="panel" id="view-dashboard" style="padding:18px"><div class="panel-head bento-card-head"><div><h3>Шаги: текущая неделя</h3></div><div class="bento-chart-legend"><span><i style="background:var(--b-steps)"></i>цель</span><span><i style="background:#4a4a4a"></i>ниже цели</span><span><i style="background:var(--pink)"></i>сегодня</span><span><i style="background:#262626"></i>прошлая неделя</span></div></div><div class="bento-chart-host" id="c03WeekBars"></div></div>
+      <div class="cat-props"><span class="cat-prop"><b>fn:</b> bentoBarsChart()</span><span class="cat-prop"><b>goal:</b> 10 000</span><span class="cat-prop"><b>prev:</b> #262626</span></div>
+    </article><article class="cat-item" data-dc-id="c03-v2-zones">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num pink">#3.2</span><b>Пульсовые зоны: bentoZoneBar (8px) и wo-zones-bar (13px)</b></div>
+      </div>
+      <p class="cat-item-desc">Пропорциональные сегменты по 5 зонам ЧСС + детальный список с минутами и долями.</p>
+      <div class="panel" id="c03ZonesHost"></div>
+      <div class="cat-props"><span class="cat-prop"><b>colors:</b> 5 zones</span><span class="cat-prop"><b>heights:</b> 8px bento / 13px detail</span></div>
+    </article></div><div class="cat-grid-2"><article class="cat-item" data-dc-id="c03-v3-sleep-stages">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num purple">#3.3</span><b>Полоса фаз сна (#bentoSleepStages) и фоллбэк без фаз</b></div>
+      </div>
+      <p class="cat-item-desc">Сравнение: детальные фазы (Глубокий #b48cff, REM #7c5fd3, Лёгкий #625885) против режима без фаз (--b-sleep).</p>
+      <div class="panel" id="c03SleepStagesHost"></div>
+      <div class="cat-props"><span class="cat-prop"><b>height:</b> 12px</span><span class="cat-prop"><b>tokens:</b> --b-deep / --b-rem / --b-light</span></div>
+    </article><article class="cat-item" data-dc-id="c03-v4-sleep-week">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num amber">#3.4</span><b>Столбцы сна за 7 дней (#bentoSleepWeek)</b></div>
+      </div>
+      <p class="cat-item-desc">Состояния дня: обычный (#3e3d55), сегодня (--b-sleep), цель выполнена (белая нижняя кромка), нет данных.</p>
+      <div class="panel" id="view-dashboard" style="padding:18px"><div class="bento-sleep-week" id="c03SleepWeek"></div><div class="bento-sleep-week-labels" id="c03SleepLabels"></div></div>
+      <div class="cat-props"><span class="cat-prop"><b>scale:</b> 360..560 мин</span><span class="cat-prop"><b>today:</b> .today</span><span class="cat-prop"><b>goal:</b> inset bottom bar</span></div>
+    </article></div>
+  </main>
+  <div id="tip" class="tip"></div>
+  <div id="toast" class="toast" role="status"></div>
+  <script>
+window.OGD_RENDER_CATALOG = function() {
+
+  bentoBarsChart('c03WeekBars', [
+    { label: 'пн', value: 10840, prev: 9120, color: 'var(--b-steps)' },
+    { label: 'вт', value: 8420, prev: 10200, color: '#4a4a4a' },
+    { label: 'ср', value: 11250, prev: 8800, color: 'var(--b-steps)' },
+    { label: 'чт', value: 7600, prev: 9400, color: '#4a4a4a' },
+    { label: 'пт', value: 10450, prev: 11100, color: 'var(--b-steps)' },
+    { label: 'сб', value: 12900, prev: 10300, color: 'var(--b-steps)' },
+    { label: 'вс', value: 11420, prev: 9600, today: true, color: 'var(--pink)' },
+  ], { goal: 10000, goalLabel: '10к', avg: 9788, height: 200, yFmt: v => `${Math.round(v/1000)}к` });
+
+  const z = [18, 22, 16, 6, 2], zTot = 64;
+  const zNames = ['Разминка', 'Жиросжигание', 'Аэробная', 'Анаэробная', 'Максимум'];
+  document.getElementById('c03ZonesHost').innerHTML = `
+    <div class="tiny muted" style="margin-bottom:6px">Вариант А · Bento (8px)</div>
+    <div class="bento-zone-bar">${bentoZoneBar(z)}</div>
+    <div class="bento-zone-legend" style="margin-bottom:14px">${bentoZoneLegend(z)}</div>
+    <div class="tiny muted" style="margin-bottom:6px">Вариант Б · Детали тренировки (13px + разбивка)</div>
+    <div class="wo-zones-bar">${z.map((m,i)=>`<span style="width:${(m/zTot*100).toFixed(1)}%;background:${BENTO_ZONE_COLORS[i]}"></span>`).join('')}</div>
+    <div class="wo-zone-list">${z.map((m,i)=>`<div class="wo-zone-row"><span class="wo-zone-dot" style="background:${BENTO_ZONE_COLORS[i]}"></span><span>${zNames[i]}</span><div class="wo-zone-track"><i style="width:${Math.round(m/22*100)}%;background:${BENTO_ZONE_COLORS[i]}"></i></div><span class="wo-zone-min">${m} мин</span><span class="wo-zone-pct">${Math.round(m/zTot*100)}%</span></div>`).join('')}</div>`;
+
+  document.getElementById('c03SleepStagesHost').innerHTML = `
+    <div class="tiny muted" style="margin-bottom:6px">С разбивкой на фазы (7 ч 42 м)</div>
+    <div class="bento-zone-bar" style="height:12px;margin-bottom:14px"><i style="width:21%;background:#b48cff"></i><i style="width:23%;background:#7c5fd3"></i><i style="width:56%;background:#625885"></i></div>
+    <div class="tiny muted" style="margin-bottom:6px">Фоллбэк без фаз (только общая длительность)</div>
+    <div class="bento-zone-bar" style="height:12px"><i style="width:100%;background:#8066f4"></i></div>`;
+
+  const wSleep = [
+    { d: 'пн', m: 430, goal: false, today: false },
+    { d: 'вт', m: 465, goal: true, today: false },
+    { d: 'ср', m: 410, goal: false, today: false },
+    { d: 'чт', m: 485, goal: true, today: false },
+    { d: 'пт', m: 0, goal: false, today: false },
+    { d: 'сб', m: 495, goal: true, today: false },
+    { d: 'вс', m: 462, goal: true, today: true },
+  ];
+  document.getElementById('c03SleepWeek').innerHTML = wSleep.map(x => {
+    const h = x.m > 0 ? bentoClamp((x.m - 360) / 200 * 100, 12, 100) : 4;
+    return `<span class="${x.today?'today':''} ${x.goal?'goal':''}"><i style="height:${h}%"></i></span>`;
+  }).join('');
+  document.getElementById('c03SleepLabels').innerHTML = wSleep.map(x => `<small class="${x.today?'today':''}">${x.d}</small>`).join('');
+
+};
+</script>
+  <script src="ogd-charts.js" defer></script>
+</body>
+</html>

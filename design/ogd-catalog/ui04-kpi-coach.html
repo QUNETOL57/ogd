@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>UI-04 &amp; UI-05 · KPI-карточки, Рекорды и Тренер</title>
+  <link rel="stylesheet" href="ogd-design.css">
+  <link rel="stylesheet" href="tweaks.css">
+</head>
+<body data-ogd-view="catalog">
+  <main class="cat-page" data-dc-id="catalog-ui04-kpi-coach">
+    <header class="cat-header" data-dc-id="cat-header">
+      <div class="cat-header-main">
+        <span class="cat-id-pill">UI-04 &amp; UI-05</span>
+        <h1>KPI-карточки, Рекорды и Тренер</h1>
+        <p>Индекс готовности, мини-плитки KPI, сводные KPI Статистики, рекорды периода и разбор тренера в 2 состояниях.</p>
+      </div>
+      <div class="cat-meta-pills"><span class="cat-code-pill">.bento-readiness</span><span class="cat-code-pill">.bento-stat</span><span class="cat-code-pill">.kpi</span><span class="cat-code-pill">.rec</span><span class="cat-code-pill">.bento-coach</span></div>
+    </header>
+    <div class="cat-stack"><article class="cat-item" data-dc-id="ui04-v1-readiness">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num pink">#UI-4.1</span><b>Карточка готовности дня (.bento-readiness)</b></div>
+      </div>
+      <p class="cat-item-desc">Кольцо индекса 0–100 + статус + 3 компонентных бара (Сон 40%, Восстановление 35%, Баланс нагрузки 25%).</p>
+      <div id="view-dashboard"><article class="panel bento-readiness" id="ui04ReadyHost"></article></div>
+      <div class="cat-props"><span class="cat-prop"><b>fn:</b> renderBentoReadiness()</span><span class="cat-prop"><b>weights:</b> 40% / 35% / 25%</span></div>
+    </article><article class="cat-item" data-dc-id="ui04-v2-bento-stats">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num">#UI-4.2</span><b>4 мини-KPI плитки Обзора (.bento-stat)</b></div>
+      </div>
+      <p class="cat-item-desc">Шаги, Калории, Сон, Пульс покоя: иконка, дельта к пред. 7 дням, спарклайн, % цели и мини-прогресс.</p>
+      <div id="view-dashboard"><div class="bento-grid" id="ui04StatsHost"></div></div>
+      <div class="cat-props"><span class="cat-prop"><b>fn:</b> renderBentoStats()</span><span class="cat-prop"><b>span:</b> 2 cols each</span></div>
+    </article><article class="cat-item" data-dc-id="ui04-v3-stats-kpis">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num amber">#UI-4.3</span><b>5 KPI-карточек Статистики (.kpis / .kpi) и Рекорды периода (.rec-grid)</b></div>
+      </div>
+      <p class="cat-item-desc">Сетка 5 карточек сводной статистики + 6 карточек рекордов.</p>
+      <div class="cat-stack"><div class="kpis" id="ui04KpiHost"></div><div id="ui04RecHost" class="rec-grid"></div></div>
+      <div class="cat-props"><span class="cat-prop"><b>fns:</b> renderKpis() / renderRecords()</span></div>
+    </article><article class="cat-item" data-dc-id="ui05-v1-coach">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num purple">#UI-5.1</span><b>Карточка тренера (.bento-coach) — норма и режим восстановления</b></div>
+      </div>
+      <p class="cat-item-desc">Двухколоночный блок: разбор дня с тегами отклонений (слева) и рекомендации следующего шага (справа).</p>
+      <div id="view-dashboard" class="cat-stack"><article class="panel bento-coach" id="ui05CoachGood"></article><article class="panel bento-coach" id="ui05CoachRest"></article></div>
+      <div class="cat-props"><span class="cat-prop"><b>fn:</b> renderBentoCoach()</span><span class="cat-prop"><b>grid:</b> 1.55fr / 0.75fr</span></div>
+    </article></div>
+  </main>
+  <div id="tip" class="tip"></div>
+  <div id="toast" class="toast" role="status"></div>
+  <script>
+window.OGD_RENDER_CATALOG = function() {
+
+  const { daily, allWorkouts } = window.OGD_DATA;
+  const day = daily[daily.length - 1];
+  const goals = state.user.goals;
+  const weekDates = dayRange(day.date, 7), prevDates = dayRange(day.date, 7, -7);
+  const byDay = new Map(daily.map(r => [r.date, r]));
+  const weekRows = weekDates.map(d => byDay.get(d)).filter(Boolean);
+  const priorRows = dayRange(day.date, 7, -1).map(d => byDay.get(d)).filter(Boolean);
+  const r = bentoReadiness(day, weekRows, goals);
+
+  // Readiness
+  const rHost = document.getElementById('ui04ReadyHost');
+  rHost.id = 'bentoReadiness'; renderBentoReadiness(day, weekRows, goals, r); rHost.id = 'ui04ReadyHost';
+
+  // 4 Bento Stat tiles
+  document.getElementById('ui04StatsHost').innerHTML = `
+    <div class="panel bento-stat" style="grid-column:span 3" id="bentoStatSteps"></div>
+    <div class="panel bento-stat" style="grid-column:span 3" id="bentoStatCalories"></div>
+    <div class="panel bento-stat" style="grid-column:span 3" id="bentoStatSleep"></div>
+    <div class="panel bento-stat" style="grid-column:span 3" id="bentoStatRhr"></div>`;
+  renderBentoStats(day, weekDates, priorRows, goals, r);
+
+  // Statistics KPIs & Records
+  const kHost = document.getElementById('ui04KpiHost');
+  kHost.id = 'kpis'; renderKpis(daily, allWorkouts); kHost.id = 'ui04KpiHost';
+  const recHost = document.getElementById('ui04RecHost');
+  recHost.id = 'records'; renderRecords(daily, allWorkouts); recHost.id = 'ui04RecHost';
+
+  // Coach good vs rest
+  const wos = allWorkouts.filter(w => isoDate(w.start_ts) === day.date);
+  const cg = document.getElementById('ui05CoachGood');
+  cg.id = 'bentoCoach'; renderBentoCoach(day, wos, weekRows, goals, r); cg.id = 'ui05CoachGood';
+
+  const tiredDay = { ...day, sleep_min: 310, steps: 4200, rhr: 63, intensity: 10 };
+  const cr = document.getElementById('ui05CoachRest');
+  cr.id = 'bentoCoach'; renderBentoCoach(tiredDay, [], weekRows, goals, { score: 54, sleepScore: 69, recovery: 50, loadScore: 45 }); cr.id = 'ui05CoachRest';
+
+};
+</script>
+  <script src="ogd-charts.js" defer></script>
+</body>
+</html>

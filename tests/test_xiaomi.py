@@ -124,6 +124,31 @@ class WorkoutRowsTest(unittest.TestCase):
         )
         self.assertEqual(workout_rows(result)[0]["kind"], "pool_swimming")
 
+    def test_names_snowboarding_and_other_export_codes(self):
+        expected = {
+            2: "outdoor_walking",
+            3: "indoor_running",
+            7: "indoor_riding",
+            14: "rope_skipping",
+            303: "core_training",
+            311: "physical_training",
+            320: "upper_limb_training",
+            708: "snowboarding",
+        }
+        result = SimpleNamespace(
+            records=[
+                record(
+                    start_epoch_s=1797240649 + idx, end_epoch_s=1797256509 + idx, duration_s=100,
+                    sport=None, source_sport_code=code, distance_m=None,
+                    active_kcal=100, avg_hr_bpm=110, max_hr_bpm=140,
+                )
+                for idx, code in enumerate(expected)
+            ],
+            raw=[{"did": "2100313149", "sport_type": code} for code in expected],
+        )
+        mapped = {row["raw"]["sport_type"]: row["kind"] for row in workout_rows(result)}
+        self.assertEqual(mapped, expected)
+
     def test_key_is_stable_for_the_same_workout(self):
         first = {"start_ts": 100, "kind": "running", "raw": {"did": "abc"}}
         second = {"start_ts": 100, "kind": "tennis", "raw": {"did": "abc"}}

@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#000000">
   <title>openGym dashboard</title>
-  <link rel="stylesheet" href="/styles.css?v=87">
-  <link rel="stylesheet" href="/extras.css?v=87">
+  <link rel="stylesheet" href="/styles.css?v=88">
+  <link rel="stylesheet" href="/extras.css?v=88">
 </head>
 <body>
   <main id="auth" class="auth-wrap" hidden>
@@ -104,7 +104,7 @@
           <article class="panel bento-week">
             <div class="panel-head bento-card-head">
               <div><h3>Шаги: текущая неделя</h3><p class="muted">Дневные значения, цель и среднее предыдущей недели</p></div>
-              <div class="bento-chart-legend"><span><i style="background:var(--b-steps)"></i>цель</span><span><i style="background:#3a3a3a"></i>ниже цели</span><span><i class="ghost"></i>прошлая неделя</span></div>
+              <div class="bento-chart-legend"><span><i style="background:var(--b-steps)"></i>цель</span><span><i style="background:#4a4a4a"></i>ниже цели</span><span><i style="background:var(--pink)"></i>сегодня</span><span><i style="background:#262626"></i>прошлая неделя</span></div>
             </div>
             <div class="bento-chart-host" id="bentoWeekChart"></div>
             <div class="bento-week-insights" id="bentoWeekInsights"></div>
@@ -134,7 +134,7 @@
           <article class="panel bento-workouts">
             <div class="panel-head bento-card-head">
               <div><h3>Тренировки за день</h3><p class="muted" id="bentoWoCaption">—</p></div>
-              <span class="bento-badge pink" id="bentoWoBadge">Open Gym + Mi Fitness</span>
+              <div class="source-tags" id="bentoWoBadge"><span class="gym-tag">Open Gym</span><span class="gym-tag miband">Mi Fitness</span></div>
             </div>
             <div class="bento-wo-grid" id="bentoWoGrid"></div>
             <div class="bento-wo-summary" id="bentoWoSummary"></div>
@@ -182,6 +182,11 @@
             <div class="panel-head"><div><h3>Пульсовые зоны в тренировках</h3><p class="muted">Время по зонам, часы</p></div><div class="legend"><span><i class="dot lime"></i>Разминка</span><span><i class="dot green"></i>Жиросжиг.</span><span><i class="dot amber"></i>Аэробная</span><span><i class="dot red"></i>Анаэроб.+</span></div></div>
             <div class="chart-box short"><canvas id="zonesChart"></canvas></div>
           </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><div><h3>Сноуборд</h3><p class="muted" id="snowSub">Активное время на склоне и средний пульс по сессиям</p></div><div class="pills" id="snowPills"><button data-snow="time" class="active">Время и пульс</button><button data-snow="load">Нагрузка и эффект</button><button data-snow="zones">Интенсивность</button></div></div>
+          <div class="chart-box short"><canvas id="snowChart"></canvas></div>
         </div>
 
         <div class="grid-2">
@@ -271,15 +276,27 @@
                   <p class="tiny muted">Загружено: <span id="xiaomiCounts">0</span></p>
                   <p class="tiny muted" id="xiaomiError" hidden></p>
                 </div>
+                <div class="xiaomi-window">
+                  <div class="xiaomi-window-head"><span>Глубина синхронизации</span><b id="xiaomiWindowBadge">3 дн.</b></div>
+                  <div class="pills xiaomi-days-pills" id="xiaomiDaysPills">
+                    <button type="button" data-days="3">3 дн</button>
+                    <button type="button" data-days="7">7 дн</button>
+                    <button type="button" data-days="14">14 дн</button>
+                    <button type="button" data-days="30">30 дн</button>
+                    <button type="button" data-days="90">90 дн</button>
+                    <button type="button" data-days="365">Год</button>
+                    <button type="button" data-days="custom" title="Своё значение">…</button>
+                  </div>
+                  <form class="xiaomi-custom-days" id="xiaomiSyncDaysForm" hidden><input name="days" id="xiaomiSyncDays" type="number" min="1" max="365" placeholder="Дней (1–365)" required><button class="btn outline" type="submit">Ок</button></form>
+                </div>
                 <div class="actions"><button class="btn outline" type="button" id="xiaomiSync">Синхронизировать</button><button class="btn outline" type="button" id="xiaomiRelogin">Обновить вход</button><button class="text-btn danger-text" type="button" id="xiaomiDisconnect">Отключить</button></div>
               </div>
               <div id="xiaomiDisconnected">
                 <div class="actions"><button class="btn primary" type="button" id="xiaomiConnect">Подключить Mi Fitness</button></div>
-                <p class="tiny muted">Понадобится телефон с Mi Fitness. Вход подтверждается по QR-коду; сессия хранится в зашифрованном виде.</p>
+                <p class="tiny muted">Понадобится аккаунт Xiaomi / Mi Fitness. Вход подтверждается по ссылке; сессия хранится в зашифрованном виде.</p>
               </div>
               <div class="xiaomi-login" id="xiaomiLogin" hidden>
-                <p class="muted tiny">Откройте ссылку на телефоне или отсканируйте QR-код в Mi Fitness.</p>
-                <div class="xiaomi-qr"><img id="xiaomiQr" alt="QR-код для входа в Mi Fitness"></div>
+                <p class="muted tiny">Откройте ссылку и подтвердите вход в аккаунт Xiaomi.</p>
                 <p class="tiny"><a id="xiaomiLoginLink" href="#" target="_blank" rel="noopener">Подтвердить вход в Xiaomi</a></p>
                 <button class="text-btn" type="button" id="xiaomiCancel">Отмена</button>
               </div>
@@ -316,6 +333,6 @@
   <dialog id="importDialog" class="dialog"><form id="importForm"><button class="dialog-close" type="button" data-close>×</button><div class="eyebrow">ИМПОРТ ДАННЫХ</div><h2>Архив данных</h2><p class="muted">Выберите ZIP и введите пароль архива. Файл не распаковывается в общую папку.</p><label>ZIP-файл<input name="file" type="file" accept=".zip,application/zip" required></label><label>Пароль архива<input name="password" type="password" autocomplete="off" required></label><div class="dialog-actions"><button class="btn outline" type="button" data-close>Отмена</button><button class="btn primary" type="submit">Импортировать</button></div><p class="error" id="importError"></p></form></dialog>
   <div id="tip" class="tip"></div>
   <div id="toast" class="toast" role="status"></div>
-  <script src="/app.js?v=87" defer></script>
+  <script src="/app.js?v=88" defer></script>
 </body>
 </html>

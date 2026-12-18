@@ -1,0 +1,258 @@
+{
+  "version": 1,
+  "title": "openGym — Каталог графиков и UI-элементов (с вариациями)",
+  "kind": "one-pager",
+  "description": "Полный пронумерованный каталог всех графиков (C-01..C-15) и UI-элементов (UI-01..UI-10) openGym с их вариациями, состояниями и классами для переиспользования.",
+  "artboards": [
+    {
+      "id": "c01-bento-line",
+      "title": "C-01 · Bento Line Chart (5 вариаций)",
+      "file": "c01-bento-line.html",
+      "width": 1280,
+      "height": 1180,
+      "group": "01 · Графики и визуализации (C-01 — C-15)",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "id": "c02-sparklines",
+      "title": "C-02 · Sparklines & Rings (вариации)",
+      "file": "c02-sparklines.html",
+      "width": 1280,
+      "height": 1020,
+      "group": "01 · Графики и визуализации (C-01 — C-15)",
+      "x": 1360,
+      "y": 0
+    },
+    {
+      "id": "c03-bento-bars",
+      "title": "C-03 · Bento Bars, Зоны и Сон (вариации)",
+      "file": "c03-bento-bars.html",
+      "width": 1280,
+      "height": 1020,
+      "group": "01 · Графики и визуализации (C-01 — C-15)",
+      "x": 2720,
+      "y": 0
+    },
+    {
+      "id": "c04-steps-weekday",
+      "title": "C-04 & C-05 · Шаги 14дн и Профиль недели",
+      "file": "c04-steps-weekday.html",
+      "width": 1280,
+      "height": 960,
+      "group": "01 · Графики и визуализации (C-01 — C-15)",
+      "x": 0,
+      "y": 1260
+    },
+    {
+      "id": "c06-heatmaps",
+      "title": "C-06 · Тепловые карты активности (3 вариации)",
+      "file": "c06-heatmaps.html",
+      "width": 1280,
+      "height": 960,
+      "group": "01 · Графики и визуализации (C-01 — C-15)",
+      "x": 1360,
+      "y": 1260
+    },
+    {
+      "id": "c07-sports-monthly",
+      "title": "C-07 & C-08 · Виды спорта, Месяцы и Зоны",
+      "file": "c07-sports-monthly.html",
+      "width": 1280,
+      "height": 1060,
+      "group": "01 · Графики и визуализации (C-01 — C-15)",
+      "x": 2720,
+      "y": 1260
+    },
+    {
+      "id": "c09-swim-modes",
+      "title": "C-09 · Плавание (3 режима графика)",
+      "file": "c09-swim-modes.html",
+      "width": 1280,
+      "height": 1120,
+      "group": "01 · Графики и визуализации (C-01 — C-15)",
+      "x": 0,
+      "y": 2400
+    },
+    {
+      "id": "c10-snowboard-modes",
+      "title": "C-10 · Сноуборд (3 режима графика)",
+      "file": "c10-snowboard-modes.html",
+      "width": 1280,
+      "height": 1120,
+      "group": "01 · Графики и визуализации (C-01 — C-15)",
+      "x": 1360,
+      "y": 2400
+    },
+    {
+      "id": "c11-sleep-charts",
+      "title": "C-11 & C-12 · Сон: фазы и режим сна",
+      "file": "c11-sleep-charts.html",
+      "width": 1280,
+      "height": 960,
+      "group": "01 · Графики и визуализации (C-01 — C-15)",
+      "x": 2720,
+      "y": 2400
+    },
+    {
+      "id": "c13-clinical-grid",
+      "title": "C-13 · Клинические графики (HR, Stress/SpO2, Cal/Load, Weight)",
+      "file": "c13-clinical-grid.html",
+      "width": 1280,
+      "height": 960,
+      "group": "01 · Графики и визуализации (C-01 — C-15)",
+      "x": 0,
+      "y": 3620
+    },
+    {
+      "id": "c14-workout-charts",
+      "title": "C-14 & C-15 · Графики деталей тренировки и сплиты",
+      "file": "c14-workout-charts.html",
+      "width": 1280,
+      "height": 1060,
+      "group": "01 · Графики и визуализации (C-01 — C-15)",
+      "x": 1360,
+      "y": 3620
+    },
+    {
+      "id": "ui01-nav-controls",
+      "title": "UI-01 & UI-02 · Навигация, кнопки, фильтры и формы",
+      "file": "ui01-nav-controls.html",
+      "width": 1280,
+      "height": 1180,
+      "group": "02 · UI-компоненты и карточки (UI-01 — UI-10)",
+      "x": 0,
+      "y": 4820
+    },
+    {
+      "id": "ui03-tokens-badges",
+      "title": "UI-03 · Токены, бейджи, дельты и иконки спорта",
+      "file": "ui03-tokens-badges.html",
+      "width": 1280,
+      "height": 1060,
+      "group": "02 · UI-компоненты и карточки (UI-01 — UI-10)",
+      "x": 1360,
+      "y": 4820
+    },
+    {
+      "id": "ui04-kpi-coach",
+      "title": "UI-04 & UI-05 · KPI-карточки, Рекорды и Тренер",
+      "file": "ui04-kpi-coach.html",
+      "width": 1280,
+      "height": 1160,
+      "group": "02 · UI-компоненты и карточки (UI-01 — UI-10)",
+      "x": 2720,
+      "y": 4820
+    },
+    {
+      "id": "ui06-goals-prog-wo",
+      "title": "UI-06 & UI-07 · Цели недели, Прогрессия и Списки тренировок",
+      "file": "ui06-goals-prog-wo.html",
+      "width": 1280,
+      "height": 1240,
+      "group": "02 · UI-компоненты и карточки (UI-01 — UI-10)",
+      "x": 0,
+      "y": 6120
+    },
+    {
+      "id": "ui08-workout-panels",
+      "title": "UI-08 & UI-09 · Карточки тренировок, Силовое сравнение и Подходы",
+      "file": "ui08-workout-panels.html",
+      "width": 1280,
+      "height": 1440,
+      "group": "02 · UI-компоненты и карточки (UI-01 — UI-10)",
+      "x": 1360,
+      "y": 6120
+    },
+    {
+      "id": "ui10-compare-settings-modals",
+      "title": "UI-10 · Сравнение, Настройки, Импорт и Диалоги",
+      "file": "ui10-compare-settings-modals.html",
+      "width": 1280,
+      "height": 1240,
+      "group": "02 · UI-компоненты и карточки (UI-01 — UI-10)",
+      "x": 2720,
+      "y": 6120
+    }
+  ],
+  "tweaks": [
+    {
+      "id": "bg",
+      "label": "Фон (Background)",
+      "var": "--background",
+      "type": "color",
+      "default": "#000000"
+    },
+    {
+      "id": "card",
+      "label": "Карточка (Card)",
+      "var": "--card",
+      "type": "color",
+      "default": "#0e0e0e"
+    },
+    {
+      "id": "border",
+      "label": "Граница (Border)",
+      "var": "--border",
+      "type": "color",
+      "default": "#191919"
+    },
+    {
+      "id": "accent",
+      "label": "Основной акцент (Pink)",
+      "var": "--pink",
+      "type": "color",
+      "default": "#f74f9e"
+    },
+    {
+      "id": "steps",
+      "label": "Рост / Шаги (--b-steps)",
+      "var": "--b-steps",
+      "type": "color",
+      "default": "#8be63f"
+    },
+    {
+      "id": "green",
+      "label": "Тепловая / Зона 2 (Teal)",
+      "var": "--green",
+      "type": "color",
+      "default": "#00ceb3"
+    },
+    {
+      "id": "amber",
+      "label": "Калории / Нагрузка (Amber)",
+      "var": "--amber",
+      "type": "color",
+      "default": "#fe9a00"
+    },
+    {
+      "id": "purple",
+      "label": "Сон / Стресс (Purple)",
+      "var": "--purple",
+      "type": "color",
+      "default": "#b48cff"
+    },
+    {
+      "id": "radius",
+      "label": "Скругление карточек",
+      "var": "--dc-radius",
+      "type": "range",
+      "min": 0,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "id": "gap",
+      "label": "Отступы сетки",
+      "var": "--dc-gap",
+      "type": "range",
+      "min": 6,
+      "max": 24,
+      "step": 2,
+      "unit": "px",
+      "default": 14
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>Обзор — Phone 390px</title>
+  <link rel="stylesheet" href="ogd-design.css">
+  <link rel="stylesheet" href="tweaks.css">
+</head>
+<body data-ogd-view="dashboard">
+  <div id="app" class="app-shell">
+    <aside class="sidebar" data-dc-id="sidebar">
+      <a class="brand" href="#" aria-label="openGym dashboard" data-dc-id="brand-logo">
+        <span class="brand-logo">
+          <span class="logo-line">
+            <svg viewBox="80 169 352 174" aria-hidden="true"><path d="M80 242h352v28H80zM80 199h36v114H80zM131 169h47v174h-47zM334 169h47v174h-47zM396 199h36v114h-36z"/></svg>
+            <span class="logo-word">open<span>Gym</span></span>
+          </span>
+          <span class="logo-caption">dashboard</span>
+        </span>
+      </a>
+      <div class="side-label">РАЗДЕЛЫ</div>
+      <nav class="nav" data-dc-id="main-nav">
+        <button class="nav-item active" data-view="dashboard" data-dc-id="nav-dashboard"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>Обзор</button>
+        <button class="nav-item" data-view="statistics" data-dc-id="nav-statistics"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20V7"/></svg></span>Статистика</button>
+        <button class="nav-item" data-view="workouts" data-dc-id="nav-workouts"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/></svg></span>Тренировки</button>
+        <button class="nav-item" data-view="compare" data-dc-id="nav-compare"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 4 7l4 4M4 7h16"/><path d="m16 21 4-4-4-4M20 17H4"/></svg></span>Сравнение</button>
+        <button class="nav-item" data-view="settings" data-dc-id="nav-settings"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h5M13 6h7M4 12h11M19 12h1M4 18h3M11 18h9"/><circle cx="11" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg></span>Настройки</button>
+      </nav>
+      <div class="side-bottom" data-dc-id="user-profile-mini">
+        <div class="user-mini"><span class="avatar">Q</span><span><b>qunetol</b><small>Личный профиль</small></span></div>
+        <button class="text-btn" type="button">Выйти</button>
+      </div>
+    </aside>
+
+    <section class="main-area">
+      <header class="topbar" data-dc-id="mobile-topbar">
+        <div class="topbar-head">
+          <a class="topbar-brand" href="#" aria-label="openGym dashboard — обзор">
+            <span class="brand-logo">
+              <span class="logo-line"><svg viewBox="80 169 352 174" aria-hidden="true"><path d="M80 242h352v28H80zM80 199h36v114H80zM131 169h47v174h-47zM334 169h47v174h-47zM396 199h36v114h-36z"/></svg><span class="logo-word">open<span>Gym</span></span></span>
+              <span class="logo-caption">dashboard</span>
+            </span>
+          </a>
+          <div class="topbar-title"><span class="breadcrumb">ЗДОРОВЬЕ</span><h1>Обзор</h1></div>
+        </div>
+        <div class="top-actions"><button class="text-btn" id="logoutMobile" type="button">Выйти</button></div>
+      </header>
+            <section class="view" id="view-dashboard" data-dc-id="view-dashboard">
+        <div class="toolbar daily-toolbar" data-dc-id="dash-toolbar">
+          <div><h2>Сводка дня</h2><p class="muted" id="dailyCaption">—</p></div>
+          <div class="day-nav" data-dc-id="dash-day-nav">
+            <button class="btn outline" id="dayPrev" type="button" aria-label="Предыдущий день">‹</button>
+            <input id="dayPicker" type="date" value="2026-12-17" aria-label="Выбрать дату">
+            <button class="btn outline" id="dayNext" type="button" aria-label="Следующий день">›</button>
+          </div>
+        </div>
+        <div class="bento-grid">
+          <article class="panel bento-readiness" id="bentoReadiness" data-dc-id="bento-readiness"></article>
+          <div class="panel bento-stat" id="bentoStatSteps" data-dc-id="bento-stat-steps"></div>
+          <div class="panel bento-stat" id="bentoStatCalories" data-dc-id="bento-stat-calories"></div>
+          <div class="panel bento-stat" id="bentoStatSleep" data-dc-id="bento-stat-sleep"></div>
+          <div class="panel bento-stat" id="bentoStatRhr" data-dc-id="bento-stat-rhr"></div>
+
+          <article class="panel bento-hr" data-dc-id="bento-hr">
+            <div class="panel-head bento-card-head">
+              <div><h3>Пульс за день</h3><p class="muted">Средний, пик и время в зонах — с отметками тренировок</p></div>
+              <span class="bento-badge" id="bentoHrBadge">—</span>
+            </div>
+            <div class="bento-hr-stats" id="bentoHrStats"></div>
+            <div class="bento-chart-host" id="bentoHrChart" data-dc-id="bento-hr-chart"></div>
+            <div class="bento-hr-foot">
+              <div class="bento-hr-sports" id="bentoHrSports"></div>
+              <p class="bento-hr-note" id="bentoHrNote"></p>
+            </div>
+            <div class="bento-zones" data-dc-id="bento-hr-zones">
+              <div class="bento-zones-label"><span>Время в пульсовых зонах за тренировки</span><b id="bentoZonesTotal"></b></div>
+              <div class="bento-zone-bar" id="bentoHrZones"></div>
+              <div class="bento-zone-legend" id="bentoHrZoneLegend"></div>
+            </div>
+          </article>
+
+          <article class="panel bento-sleep" data-dc-id="bento-sleep">
+            <div class="panel-head bento-card-head">
+              <div><h3>Сон</h3><p class="muted">Фазы, режим и стабильность за неделю</p></div>
+              <span class="bento-badge good" id="bentoSleepBadge">—</span>
+            </div>
+            <div class="bento-sleep-hero"><b id="bentoSleepValue"></b><div class="bento-sleep-delta" id="bentoSleepDelta"></div></div>
+            <div class="bento-sleep-stages"><div class="bento-zone-bar" id="bentoSleepStages"></div><div class="bento-stage-legend" id="bentoSleepLegend"></div></div>
+            <div class="bento-sleep-times">
+              <div class="bento-sleep-time"><span>Отбой</span><b id="bentoBedtime"></b></div>
+              <div class="bento-sleep-time"><span>Подъём</span><b id="bentoWakeTime"></b></div>
+              <div class="bento-sleep-time"><span>Баланс сна</span><b id="bentoSleepDebt"></b></div>
+              <div class="bento-sleep-time"><span>Стабильность</span><b id="bentoSleepConsistency"></b></div>
+            </div>
+            <div class="bento-sleep-week" id="bentoSleepWeek" data-dc-id="bento-sleep-week"></div>
+            <div class="bento-sleep-week-labels" id="bentoSleepWeekLabels"></div>
+          </article>
+
+          <article class="panel bento-coach" id="bentoCoach" data-dc-id="bento-coach"></article>
+
+          <article class="panel bento-week" data-dc-id="bento-week">
+            <div class="panel-head bento-card-head">
+              <div><h3>Шаги: текущая неделя</h3><p class="muted">Дневные значения, цель и среднее предыдущей недели</p></div>
+              <div class="bento-chart-legend"><span><i style="background:var(--b-steps)"></i>цель</span><span><i style="background:#4a4a4a"></i>ниже цели</span><span><i style="background:var(--pink)"></i>сегодня</span><span><i style="background:#262626"></i>прошлая неделя</span></div>
+            </div>
+            <div class="bento-chart-host" id="bentoWeekChart" data-dc-id="bento-week-chart"></div>
+            <div class="bento-week-insights" id="bentoWeekInsights"></div>
+          </article>
+
+          <article class="panel bento-goals" data-dc-id="bento-goals">
+            <div class="panel-head bento-card-head">
+              <div><h3>Неделя к целям</h3><p class="muted">Суммарный прогресс и серия активных дней</p></div>
+              <span class="bento-badge good" id="bentoGoalBadge">—</span>
+            </div>
+            <div class="bento-goal-rows" id="bentoGoalRows"></div>
+            <div class="bento-streak">
+              <div class="bento-streak-head"><span>Дни с тренировкой</span><span id="bentoStreakText"></span></div>
+              <div class="bento-streak-days" id="bentoStreakDays"></div>
+            </div>
+            <div class="bento-goal-callout" id="bentoGoalCallout"></div>
+          </article>
+
+          <article class="panel bento-progression" data-dc-id="bento-progression">
+            <div class="panel-head bento-card-head">
+              <div><h3>Прогрессия показателей</h3><p class="muted">Неделя против предыдущей и тренд за 7 дней</p></div>
+              <span class="bento-badge good" id="bentoProgBadge">—</span>
+            </div>
+            <div class="bento-prog-scroll"><div class="bento-prog-table" id="bentoProgTable"></div></div>
+          </article>
+
+          <article class="panel bento-workouts" data-dc-id="bento-workouts">
+            <div class="panel-head bento-card-head">
+              <div><h3>Тренировки за день</h3><p class="muted" id="bentoWoCaption">—</p></div>
+              <div class="source-tags" id="bentoWoBadge"><span class="gym-tag">Open Gym</span><span class="gym-tag miband">Mi Fitness</span></div>
+            </div>
+            <div class="bento-wo-grid" id="bentoWoGrid"></div>
+            <div class="bento-wo-summary" id="bentoWoSummary"></div>
+          </article>
+        </div>
+      </section>
+      <footer data-dc-id="app-footer">openGym dashboard <span>Ваши данные изолированы и доступны только вашему аккаунту.</span></footer>
+    </section>
+  </div>
+  <div id="tip" class="tip"></div>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="ogd-charts.js" defer></script>
+</body>
+</html>
