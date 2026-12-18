@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>C-14 &amp; C-15 · Графики деталей тренировки и сплиты</title>
+  <link rel="stylesheet" href="ogd-design.css">
+  <link rel="stylesheet" href="tweaks.css">
+</head>
+<body data-ogd-view="catalog">
+  <main class="cat-page" data-dc-id="catalog-c14-workout-charts">
+    <header class="cat-header" data-dc-id="cat-header">
+      <div class="cat-header-main">
+        <span class="cat-id-pill">C-14 &amp; C-15</span>
+        <h1>Графики деталей тренировки и сплиты</h1>
+        <p>Внутритренировочные графики метрик (#woMetricChart), сплиты (.wo-splits, .wo-snow-split) и заметка о legacy #woSwimChart.</p>
+      </div>
+      <div class="cat-meta-pills"><span class="cat-code-pill">renderWorkoutMetricChart()</span><span class="cat-code-pill">.wo-splits</span><span class="cat-code-pill">.wo-snow-split</span></div>
+    </header>
+    <div class="cat-grid-2"><article class="cat-item" data-dc-id="c14-v1-metric-bars">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num pink">#14.1</span><b>C-14 · Показатели за период: Столбцы (steps / calories / intensity)</b></div>
+      </div>
+      <p class="cat-item-desc">Суммируемые ряды (meta.sum=true) рисуются столбцами (alpha 0.78) с цветами METRIC_META.</p>
+      <div class="panel"><div class="panel-head"><div><h3>Шаги за тренировку</h3></div><div class="pills"><button class="active">Шаги</button><button>Калории</button><button>Интенсивность</button></div></div><div class="chart-box short"><canvas id="woMetSteps"></canvas></div></div>
+      <div class="cat-props"><span class="cat-prop"><b>fn:</b> renderWorkoutMetricChart()</span><span class="cat-prop"><b>type:</b> bars (sum:true)</span></div>
+    </article><article class="cat-item" data-dc-id="c14-v2-metric-area">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num">#14.2</span><b>C-14 · Показатели за период: Область (stress / spo2)</b></div>
+      </div>
+      <p class="cat-item-desc">Мгновенные ряды (meta.sum=false) рисуются плавной линией с градиентной заливкой. Для SpO₂ шкала 70–100%.</p>
+      <div class="panel"><div class="panel-head"><div><h3>SpO₂ за тренировку</h3></div><div class="pills"><button>Стресс</button><button class="active">SpO₂</button></div></div><div class="chart-box short"><canvas id="woMetSpo2"></canvas></div></div>
+      <div class="cat-props"><span class="cat-prop"><b>fn:</b> renderWorkoutMetricChart()</span><span class="cat-prop"><b>type:</b> area (sum:false)</span></div>
+    </article><article class="cat-item" data-dc-id="c15-v1-splits">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num amber">#15.1</span><b>C-15a · Отрезки по километрам (.wo-splits) и Сноуборд-сплит (.wo-snow-split)</b></div>
+      </div>
+      <p class="cat-item-desc">Горизонтальная верстка сплитов: лучший километр выделен --green (#00ceb3), остальные --amber; сплит сноуборда — активное время (#60a5fa) vs подъёмники (#2d2d2d).</p>
+      <div class="cat-stack">
+          <div class="panel"><div class="panel-head"><div><h3>Отрезки по километрам</h3></div></div>
+            <div class="wo-splits">
+              <div class="wo-split-row"><span class="wo-split-km">1 км</span><div class="wo-split-track"><i style="width:94%"></i></div><span class="wo-split-val">5'48"/км</span></div>
+              <div class="wo-split-row best"><span class="wo-split-km">2 км</span><div class="wo-split-track"><i style="width:82%"></i></div><span class="wo-split-val">5'12"/км</span></div>
+              <div class="wo-split-row"><span class="wo-split-km">3 км</span><div class="wo-split-track"><i style="width:89%"></i></div><span class="wo-split-val">5'34"/км</span></div>
+            </div>
+          </div>
+          <div class="panel"><div class="wo-snow-split"><div class="wo-snow-split-head"><span>Активное время: <b>2 ч 04 мин</b> (59%)</span><span>Паузы и подъёмники: <b>1 ч 26 мин</b> (41%)</span></div><div class="wo-snow-split-bar"><div class="wo-snow-split-active" style="width:59%"></div><div class="wo-snow-split-pause" style="width:41%"></div></div></div></div>
+        </div>
+      <div class="cat-props"><span class="cat-prop"><b>classes:</b> .wo-splits / .wo-snow-split</span><span class="cat-prop"><b>best:</b> #00ceb3</span></div>
+    </article><article class="cat-item" data-dc-id="c15-v2-swim-legacy">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num muted">#15.2</span><b>C-15b · renderWorkoutSwimChart (legacy в app.js)</b></div>
+      </div>
+      <p class="cat-item-desc">Функция renderWorkoutSwimChart(w) осталась в app.js (строки 2428–2537), но элемент #woSwimChart отсутствует в активном DOM (заменён на .wo-swim-avg).</p>
+      <div class="panel"><div class="chart-box short"><canvas id="woSwimChart"></canvas></div></div>
+      <div class="cat-props"><span class="cat-prop"><b>status:</b> legacy / unmounted in DOM</span><span class="cat-prop"><b>replacedBy:</b> .wo-swim-avg</span></div>
+    </article></div>
+  </main>
+  <div id="tip" class="tip"></div>
+  <div id="toast" class="toast" role="status"></div>
+  <script>
+window.OGD_RENDER_CATALOG = function() {
+
+  const { gymWorkout, swimWorkout } = window.OGD_DATA;
+  const cSteps = document.getElementById('woMetSteps');
+  cSteps.id = 'woMetricChart'; state.workoutMetricKey = 'steps'; renderWorkoutMetricChart(gymWorkout); cSteps.id = 'woMetSteps';
+
+  const cSpo2 = document.getElementById('woMetSpo2');
+  cSpo2.id = 'woMetricChart'; state.workoutMetricKey = 'spo2'; renderWorkoutMetricChart(gymWorkout); cSpo2.id = 'woMetSpo2';
+
+  renderWorkoutSwimChart(swimWorkout);
+
+};
+</script>
+  <script src="ogd-charts.js" defer></script>
+</body>
+</html>

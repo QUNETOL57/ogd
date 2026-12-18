@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>C-01 · Bento Line Chart (5 вариаций)</title>
+  <link rel="stylesheet" href="ogd-design.css">
+  <link rel="stylesheet" href="tweaks.css">
+</head>
+<body data-ogd-view="catalog">
+  <main class="cat-page" data-dc-id="catalog-c01-bento-line">
+    <header class="cat-header" data-dc-id="cat-header">
+      <div class="cat-header-main">
+        <span class="cat-id-pill">C-01</span>
+        <h1>Bento Line Chart (5 вариаций)</h1>
+        <p>Универсальный линейный график ЧСС (app.js → bentoLineChart). Используется в Обзоре и Деталях тренировки.</p>
+      </div>
+      <div class="cat-meta-pills"><span class="cat-code-pill">bentoLineChart()</span><span class="cat-code-pill">hrZoneGradient()</span><span class="cat-code-pill">.bento-chart-svg</span></div>
+    </header>
+    <div class="cat-grid-2"><article class="cat-item" data-dc-id="c01-v1-dayhr">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num pink">#1.1</span><b>Пульс за день (bentoHrChart)</b></div>
+      </div>
+      <p class="cat-item-desc">Сплошная кривая --b-hr (#f34c68), шаг сетки 20, пунктир среднего значения, маркеры тренировок цветами спорта и метка пика.</p>
+      <div class="panel"><div class="panel-head bento-card-head"><div><h3>Пульс за день</h3><p class="muted">Отметки тренировок и пик</p></div><span class="bento-badge">74 уд/мин в среднем</span></div><div class="bento-chart-host" id="c01DayHr"></div></div>
+      <div class="cat-props"><span class="cat-prop"><b>zoneColoring:</b> false</span><span class="cat-prop"><b>yMin/yMax:</b> 40..180</span><span class="cat-prop"><b>avg:</b> dashed</span><span class="cat-prop"><b>markers:</b> sportChartColor</span></div>
+    </article><article class="cat-item" data-dc-id="c01-v2-wohr">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num">#1.2</span><b>Пульс тренировки с зонами (woHrChart)</b></div>
+      </div>
+      <p class="cat-item-desc">Градиент по 5 зонам ЧСС (HR_ZONE_BOUNDS: 114, 133, 152, 171), полупрозрачные полосы упражнений и маркеры подходов/спусков.</p>
+      <div class="panel"><div class="panel-head"><div><h3>Пульс за тренировку</h3><p class="muted">Силовая · Open Gym + Mi Fitness</p></div><div class="wo-hr-badges"><span class="wo-pill-stat">Мин <b>82</b></span><span class="wo-pill-stat">Средн. <b>126</b></span><span class="wo-pill-stat">Макс <b>162</b></span></div></div><div class="bento-chart-host" id="c01WoHr"></div></div>
+      <div class="cat-props"><span class="cat-prop"><b>zoneColoring:</b> true</span><span class="cat-prop"><b>bands:</b> exercise spans</span><span class="cat-prop"><b>markers:</b> sets / runs</span></div>
+    </article></div><div class="cat-grid-3"><article class="cat-item" data-dc-id="c01-v3-exhr">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num amber">#1.3</span><b>Мини-график упражнения (woExHr-*)</b></div>
+      </div>
+      <p class="cat-item-desc">Увеличенное окно вокруг подходов упражнения (±18%), высота 96px. Розовые маркеры — подходы на повторы, бирюзовые — на время.</p>
+      <div class="panel"><div class="wo-ex-card"><div class="wo-ex-head"><div class="wo-ex-title">Жим штанги лёжа <span class="wo-ex-en">(Barbell Bench Press)</span></div><div class="wo-ex-vol">2 400 кг</div></div><div class="wo-ex-chart-box" id="c01ExHr"></div></div></div>
+      <div class="cat-props"><span class="cat-prop"><b>height:</b> 96px</span><span class="cat-prop"><b>zoneColoring:</b> true</span><span class="cat-prop"><b>markers:</b> #1..#4</span></div>
+    </article><article class="cat-item" data-dc-id="c01-v4-summary">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num purple">#1.4</span><b>Сводка без поминутного ЧСС (dashed)</b></div>
+      </div>
+      <p class="cat-item-desc">Фоллбэк при наличии только мин/ср/макс пульса: 4 опорные точки, пунктирная линия и градиент зон.</p>
+      <div class="panel"><div class="bento-chart-host" id="c01SummaryHr"></div></div>
+      <div class="cat-props"><span class="cat-prop"><b>dashed:</b> true</span><span class="cat-prop"><b>points:</b> 4 (min/avg/max/end)</span></div>
+    </article><article class="cat-item" data-dc-id="c01-v5-empty">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num muted">#1.5</span><b>Пустое состояние (.bento-empty)</b></div>
+      </div>
+      <p class="cat-item-desc">Отображается при отсутствии данных за выбранный интервал.</p>
+      <div class="panel"><div class="bento-chart-host" id="c01Empty"></div></div>
+      <div class="cat-props"><span class="cat-prop"><b>class:</b> .bento-empty</span><span class="cat-prop"><b>min-height:</b> 120px</span></div>
+    </article></div>
+  </main>
+  <div id="tip" class="tip"></div>
+  <div id="toast" class="toast" role="status"></div>
+  <script>
+window.OGD_RENDER_CATALOG = function() {
+
+  const { gymWorkout, dayHr } = window.OGD_DATA;
+  // #1.1 Day HR
+  const d1 = dayHr.map(p => ({ x: bentoMinuteOfDay(p.ts), y: p.value, value: p.value }));
+  bentoLineChart('c01DayHr', d1, { height: 226, color: 'var(--b-hr)', yMin: 40, yMax: 180, yStep: 20, avg: 74,
+    markers: [{ x0: 510, x1: 558, color: '#00ceb3' }, { x0: 1110, x1: 1174, color: '#f74f9e' }],
+    xTicks: [0,360,720,1080,1440].map(m => ({ x: m, label: m === 1440 ? '24' : fmtClock(m/60) }))
+  });
+  // #1.2 Workout HR with zoneColoring
+  const pts = workoutHrPoints(gymWorkout);
+  const wVals = pts.map(p => p.value);
+  const yMin = Math.max(40, Math.floor(Math.min(...wVals)/10)*10 - 5);
+  const yMax = Math.max(yMin+20, Math.min(220, Math.ceil(Math.max(...wVals)/10)*10 + 5));
+  const xMin = pts[0].ts, xMax = pts[pts.length - 1].ts;
+  bentoLineChart('c01WoHr', pts.map(p => ({ x: p.ts, y: p.value, value: p.value })), {
+    height: 226, zoneColoring: true, yMin, yMax, yStep: 20, avg: 126, xMin, xMax,
+    bands: [{ x0: xMin + 300, x1: xMin + 950, color: 'rgba(247,79,158,0.06)' }],
+    markers: [{ x0: xMin + 360, x1: xMin + 420, color: '#f74f9e' }, { x0: xMin + 540, x1: xMin + 600, color: '#f74f9e' }, { x0: xMin + 740, x1: xMin + 800, color: '#f74f9e' }],
+    xTicks: [0,0.25,0.5,0.75,1].map(f => ({ x: xMin + (xMax-xMin)*f, label: timeFmt(xMin + (xMax-xMin)*f) }))
+  });
+  // #1.3 Exercise mini HR
+  const exStart = xMin + 300, exEnd = xMin + 960;
+  const exData = pts.filter(p => p.ts >= exStart && p.ts <= exEnd).map(p => ({ x: p.ts, y: p.value, value: p.value }));
+  bentoLineChart('c01ExHr', exData, {
+    height: 96, pad: { l: 32, r: 10, t: 10, b: 18 }, zoneColoring: true, yMin, yMax, yStep: 20, xMin: exStart, xMax: exEnd,
+    markers: [{ x0: xMin+360, x1: xMin+400, color: '#f74f9e', label: '#1' }, { x0: xMin+540, x1: xMin+580, color: '#00ceb3', label: '#2' }, { x0: xMin+740, x1: xMin+780, color: '#f74f9e', label: '#3' }],
+    xTicks: [{ x: exStart, label: timeFmt(exStart) }, { x: exEnd, label: timeFmt(exEnd) }]
+  });
+  // #1.4 Summary-only dashed
+  bentoLineChart('c01SummaryHr', [
+    { x: 0, y: 86, value: 86 }, { x: 20, y: 128, value: 128 }, { x: 40, y: 162, value: 162 }, { x: 60, y: 124, value: 124 }
+  ], {
+    height: 150, zoneColoring: true, dashed: true, yMin: 70, yMax: 180, yStep: 20, avg: 128, xMin: 0, xMax: 60,
+    xTicks: [{ x: 0, label: '18:30' }, { x: 30, label: '19:00' }, { x: 60, label: '19:30' }]
+  });
+  // #1.5 Empty
+  bentoLineChart('c01Empty', [], { empty: 'Нет данных пульса за этот день' });
+
+};
+</script>
+  <script src="ogd-charts.js" defer></script>
+</body>
+</html>

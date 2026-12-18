@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>UI-01 &amp; UI-02 · Навигация, кнопки, фильтры и формы</title>
+  <link rel="stylesheet" href="ogd-design.css">
+  <link rel="stylesheet" href="tweaks.css">
+</head>
+<body data-ogd-view="catalog">
+  <main class="cat-page" data-dc-id="catalog-ui01-nav-controls">
+    <header class="cat-header" data-dc-id="cat-header">
+      <div class="cat-header-main">
+        <span class="cat-id-pill">UI-01 &amp; UI-02</span>
+        <h1>Навигация, кнопки, фильтры и формы</h1>
+        <p>Навигационный каркас Desktop/Mobile, тулбары, кнопки, мультиселект фильтров и системные уведомления.</p>
+      </div>
+      <div class="cat-meta-pills"><span class="cat-code-pill">.sidebar</span><span class="cat-code-pill">.topbar</span><span class="cat-code-pill">.filter-panel</span><span class="cat-code-pill">.btn</span></div>
+    </header>
+    <div class="cat-grid-2"><article class="cat-item" data-dc-id="ui01-v1-sidebar">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num">#UI-1.1</span><b>Desktop Sidebar (.sidebar, 236px)</b></div>
+      </div>
+      <p class="cat-item-desc">Фиксированная боковая панель на ширине &gt;960px. Активный пункт подсвечен #f74f9e24 / #f74f9e.</p>
+      <div class="cat-sidebar-frame">
+          <a class="brand" href="#"><span class="brand-logo"><span class="logo-line"><svg viewBox="80 169 352 174" aria-hidden="true"><path d="M80 242h352v28H80zM80 199h36v114H80zM131 169h47v174h-47zM334 169h47v174h-47zM396 199h36v114h-36z"/></svg><span class="logo-word">open<span>Gym</span></span></span><span class="logo-caption">dashboard</span></span></a>
+          <div class="side-label">РАЗДЕЛЫ</div>
+          <nav class="nav"><button class="nav-item active"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>Обзор</button><button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20V7"/></svg></span>Статистика</button><button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/></svg></span>Тренировки</button><button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 4 7l4 4M4 7h16"/><path d="m16 21 4-4-4-4M20 17H4"/></svg></span>Сравнение</button><button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h5M13 6h7M4 12h11M19 12h1M4 18h3M11 18h9"/><circle cx="11" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg></span>Настройки</button></nav>
+          <div class="side-bottom"><div class="user-mini"><span class="avatar">Q</span><span><b>qunetol</b><small>Личный профиль</small></span></div><button class="text-btn" type="button">Выйти</button></div>
+        </div>
+      <div class="cat-props"><span class="cat-prop"><b>width:</b> 236px (205px ≤1100px)</span><span class="cat-prop"><b>bg:</b> #030303</span><span class="cat-prop"><b>border-right:</b> 1px solid var(--border)</span></div>
+    </article><article class="cat-item" data-dc-id="ui01-v2-mobile-nav">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num pink">#UI-1.2</span><b>Mobile Topbar + Bottom Tab Bar (≤960px)</b></div>
+      </div>
+      <p class="cat-item-desc">Верхняя шапка с компактным брендом и нижний таб-бар с backdrop-blur и safe-area-inset.</p>
+      <div class="cat-mobile-frame">
+          <header class="topbar" style="display:flex;margin-bottom:0"><div class="topbar-head"><a class="topbar-brand" style="display:inline-flex" href="#"><span class="brand-logo"><span class="logo-line"><svg viewBox="80 169 352 174" aria-hidden="true"><path d="M80 242h352v28H80zM80 199h36v114H80zM131 169h47v174h-47zM334 169h47v174h-47zM396 199h36v114h-36z"/></svg><span class="logo-word">open<span>Gym</span></span></span><span class="logo-caption">dashboard</span></span></a></div><div class="top-actions"><button class="text-btn" type="button">Выйти</button></div></header>
+          <div class="cat-mobile-bar-frame"><button class="nav-item active"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>Обзор</button><button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20V7"/></svg></span>Статистика</button><button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/></svg></span>Тренировки</button><button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 4 7l4 4M4 7h16"/><path d="m16 21 4-4-4-4M20 17H4"/></svg></span>Сравнение</button><button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h5M13 6h7M4 12h11M19 12h1M4 18h3M11 18h9"/><circle cx="11" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg></span>Настройки</button></div>
+        </div>
+      <div class="cat-props"><span class="cat-prop"><b>breakpoint:</b> ≤960px</span><span class="cat-prop"><b>bg:</b> #030303e8 + blur(14px)</span><span class="cat-prop"><b>height:</b> 50px+</span></div>
+    </article></div><article class="cat-item" data-dc-id="ui01-v3-toolbars">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num">#UI-1.3</span><b>Toolbars, Pills &amp; Day Nav</b></div>
+      </div>
+      <p class="cat-item-desc">Переключатель дня (.day-nav), периоды (.pills) и фильтры таблицы (#woFilter).</p>
+      <div class="cat-stack">
+          <div class="panel"><div class="toolbar daily-toolbar" style="margin:0"><div><h2>Сводка дня</h2><p class="muted">четверг, 17 декабря 2026 г.</p></div><div class="day-nav"><button class="btn outline" type="button">‹</button><input type="date" value="2026-12-17"><button class="btn outline" type="button">›</button></div></div></div>
+          <div class="panel"><div class="toolbar" style="margin:0"><div><h2>Ваше здоровье</h2><p class="muted">2025-12-18 — 2026-12-17</p></div><div class="pills"><button>День</button><button>Неделя</button><button>Месяц</button><button>Год</button><button class="active">Всё время</button></div></div></div>
+        </div>
+      <div class="cat-props"><span class="cat-prop"><b>classes:</b> .toolbar / .day-nav / .pills</span><span class="cat-prop"><b>active:</b> --pink (#f74f9e) / #000</span></div>
+    </article><article class="cat-item" data-dc-id="ui02-v1-buttons-inputs">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num amber">#UI-2.1</span><b>Кнопки, поля ввода, переключатели, Notice и Toast</b></div>
+      </div>
+      <p class="cat-item-desc">Все интерактивные контролы и уведомления: primary, outline, text-btn, danger-text, switch, file input, notice, toast.</p>
+      <div class="cat-stack">
+          <div class="actions">
+            <button class="btn primary" type="button">Primary (.btn.primary)</button>
+            <button class="btn outline" type="button">Outline (.btn.outline)</button>
+            <button class="btn outline active" style="border-color:var(--pink);color:var(--pink)" type="button">Фильтры<span class="filter-count">2</span></button>
+            <button class="filter-chip" type="button">День: 15.12.26 ×</button>
+            <button class="text-btn" type="button">Текстовая</button>
+            <button class="text-btn danger-text" type="button">Отключить</button>
+            <button class="wo-info-btn active" type="button" title="Справка"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 10.5v6"/><circle cx="12" cy="7.5" r=".7" fill="currentColor" stroke="none"/></svg></button>
+          </div>
+          <div class="cat-grid-2">
+            <label>Текстовый input<input type="text" value="https://opengym.qbav.online"></label>
+            <label>Select<select><option>Москва (UTC+3)</option><option>Калининград (UTC+2)</option></select></label>
+          </div>
+          <div class="cat-grid-2">
+            <div class="consent panel" style="padding:12px"><div><b>Переключатель (.switch)</b><p class="muted">Состояние включено</p></div><label class="switch"><input type="checkbox" checked><span></span></label></div>
+            <div class="notice" style="margin:0">Обычное уведомление (.notice) — синхронизация завершена</div>
+          </div>
+          <div class="cat-grid-2">
+            <div class="notice error" style="margin:0">Ошибка (.notice.error) — неверный пароль архива</div>
+            <div class="toast show" style="position:static;transform:none;width:100%;text-align:center">Тост (.toast.show) — Цели сохранены</div>
+          </div>
+        </div>
+      <div class="cat-props"><span class="cat-prop"><b>buttons:</b> .btn / .text-btn / .filter-chip</span><span class="cat-prop"><b>alerts:</b> .notice / .toast</span></div>
+    </article><article class="cat-item" data-dc-id="ui02-v2-filters">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num purple">#UI-2.2</span><b>Панель фильтров тренировок (#woFilterPanel + открытые меню)</b></div>
+      </div>
+      <p class="cat-item-desc">Мультиселект периода, поиск по видам спорта с иконками и системные теги Open Gym / Mi Fitness.</p>
+      <div class="panel filter-panel">
+          <div class="filter-row" style="align-items:flex-start">
+            <div class="filter-group">
+              <span class="filter-label">Период</span>
+              <div class="multi-select">
+                <button class="multi-select-toggle" type="button" aria-expanded="true"><span>3 месяца</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+                <div class="multi-select-menu" style="position:static;margin-top:6px">
+                  <div class="multi-select-options">
+                    <button type="button" class="period-option"><span>Год</span><span class="period-option-check">✓</span></button>
+                    <button type="button" class="period-option active"><span>3 месяца</span><span class="period-option-check">✓</span></button>
+                    <button type="button" class="period-option"><span>Месяц</span><span class="period-option-check">✓</span></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="filter-group filter-grow">
+              <span class="filter-label">Вид спорта</span>
+              <div class="multi-select">
+                <button class="multi-select-toggle" type="button" aria-expanded="true"><span>Плавание, Силовая</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+                <div class="multi-select-menu" style="position:static;margin-top:6px">
+                  <input type="search" value="плав" placeholder="Поиск вида спорта">
+                  <div class="multi-select-options">
+                    <button type="button" class="sport-option active"><span class="sport-icon cat-swimming"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="16" cy="6.5" r="2"/><path d="M4.5 13.5l4.5-3 4 2.5 3.5-2.8 3.5 1.8"/><path d="M3 17.2c1.5 1.1 3 1.1 4.5 0s3-1.1 4.5 0 3 1.1 4.5 0 3-1.1 4.5 0"/><path d="M3 20.4c1.5 1.1 3 1.1 4.5 0s3-1.1 4.5 0 3 1.1 4.5 0 3-1.1 4.5 0"/></svg></span><span class="sport-option-name">Плавание</span><span class="sport-option-check">✓</span></button>
+                    <button type="button" class="sport-option active"><span class="sport-icon cat-strength"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12h11"/><rect x="4" y="8" width="2.5" height="8" rx=".9"/><rect x="2" y="9.5" width="2" height="5" rx=".7"/><rect x="17.5" y="8" width="2.5" height="8" rx=".9"/><rect x="20" y="9.5" width="2" height="5" rx=".7"/></svg></span><span class="sport-option-name">Силовая</span><span class="sport-option-check">✓</span></button>
+                    <button type="button" class="sport-option"><span class="sport-icon cat-snowboarding"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="5.5" r="2"/><path d="M6.5 10.5l5-2 5 1M11.5 8.5l-1 4-2 4M10.5 12.5l3.5 2.5"/><path d="M5 17.8l13-3.8"/></svg></span><span class="sport-option-name">Сноуборд</span><span class="sport-option-check">✓</span></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="filter-group">
+              <span class="filter-label">Система</span>
+              <div class="system-tags">
+                <button type="button" class="system-tag active" data-system="opengym">Open Gym</button>
+                <button type="button" class="system-tag" data-system="xiaomi">Mi Fitness</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      <div class="cat-props"><span class="cat-prop"><b>classes:</b> .multi-select / .sport-option / .system-tag</span><span class="cat-prop"><b>colors:</b> #a3e635 / #ff6900</span></div>
+    </article>
+  </main>
+  <div id="tip" class="tip"></div>
+  <div id="toast" class="toast" role="status"></div>
+  
+  <script src="ogd-charts.js" defer></script>
+</body>
+</html>
