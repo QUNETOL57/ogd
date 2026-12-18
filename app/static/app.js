@@ -2017,13 +2017,13 @@ function gymComparisonStatus(e){
 function gymComparisonBars(e){
   const max=Math.max(e.vol,e.previous?.volume||0,1);
   const prev=e.previous?.volume||0;
-  return `<span class="gym-cmp-bars"><span class="gym-cmp-bar-row"><i class="prev" style="width:${Math.max(prev?3:0,prev/max*100)}%"></i><small>прошлый</small></span><span class="gym-cmp-bar-row"><i class="cur" style="width:${Math.max(3,e.vol/max*100)}%;background:${e.groupColor||'var(--blue)'}"></i><small>сейчас</small></span></span>`;
+  return `<span class="gym-cmp-bars"><span class="gym-cmp-bar-row"><i class="prev" style="width:${Math.max(prev?3:0,prev/max*100)}%"></i><small>прошлый</small></span><span class="gym-cmp-bar-row"><i class="cur" style="width:${Math.max(3,e.vol/max*100)}%;background:${e.groupColor||'var(--pink)'}"></i><small>сейчас</small></span></span>`;
 }
 function gymComparisonHtml(w){
   const h=gymComparisonData(w);
   if(!h.current.length)return'<div class="empty">Нет данных по упражнениям Open Gym</div>';
   const cur=h.totals[h.totals.length-1],prev=h.totals.length>1?h.totals[h.totals.length-2]:null;
-  const heroChart=bentoSparkline(h.totals.map(t=>t.volume),{color:'var(--blue)',w:360,h:52});
+  const heroChart=bentoSparkline(h.totals.map(t=>t.volume),{color:'var(--pink)',w:360,h:52});
   const cards=h.current.map(e=>{
     const st=gymComparisonStatus(e),prevVal=e.previous?fmt(e.previous.volume):null;
     e.groupColor=GYM_GROUP_COLORS[e.group];
@@ -2054,7 +2054,7 @@ function gymComparisonHtml(w){
   </div>
   <div class="gym-cmp-grid">${cards}</div>
   <div class="gym-cmp-bottom">
-    <div class="gym-cmp-section"><div class="gym-cmp-section-head"><b>Баланс по группам</b><span>прошлый / сейчас, кг</span></div><div class="gym-cmp-groups">${groupRows}</div><div class="gym-cmp-legend"><span><i style="background:#363636"></i>прошлая тренировка</span><span><i style="background:var(--blue)"></i>текущая</span></div></div>
+    <div class="gym-cmp-section"><div class="gym-cmp-section-head"><b>Баланс по группам</b><span>прошлый / сейчас, кг</span></div><div class="gym-cmp-groups">${groupRows}</div><div class="gym-cmp-legend"><span><i style="background:#363636"></i>прошлая тренировка</span><span><i style="background:var(--pink)"></i>текущая</span></div></div>
     <div class="gym-cmp-section"><div class="gym-cmp-section-head"><b>Итоги</b><span>к прошлым занятиям</span></div><div class="gym-cmp-insights">${insightRows}</div></div>
   </div>`;
 }
