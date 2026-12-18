@@ -125,7 +125,7 @@ function renderDailySnapshot(day,workouts){
     return{bar:`<div class="daily-goal"><i style="width:${Math.min(100,pct)}%;background:${color}"></i></div>`,note:`${pct}% от цели ${label}`};
   };
   const sleep=day?.sleep_min,deep=day?.sleep_deep,rem=day?.sleep_rem;
-  const steps=goalProgress(day?.steps,goals.steps,`${fmt(goals.steps)} шагов`,'var(--blue)');
+  const steps=goalProgress(day?.steps,goals.steps,`${fmt(goals.steps)} шагов`,'var(--pink)');
   const calories=goalProgress(day?.calories,goals.calories,`${fmt(goals.calories)} ккал`,'var(--amber)');
   const intensity=goalProgress(day?.intensity,goals.intensity_minutes,`${goals.intensity_minutes} мин`,'var(--green)');
   const sleepGoal=goalProgress(sleep,goals.sleep_minutes,fmtMin(goals.sleep_minutes),'var(--purple)');
@@ -711,8 +711,8 @@ function renderSleepDay(day){
   if(!day||!day.sleep_min){box.innerHTML='<div class="sleep-empty">Нет данных о сне за этот день</div>';if(caption)caption.textContent='—';return}
   const deep=day.sleep_deep||0,rem=day.sleep_rem||0,light=Math.max(0,day.sleep_min-deep-rem),total=deep+rem+light||1;
   const part=(m,color)=>m>0?`<i style="width:${(m/total*100).toFixed(2)}%;background:${color}"></i>`:'';
-  box.innerHTML=`<div class="sleep-bar">${part(deep,'var(--purple)')}${part(rem,'#9be700')}${part(light,'var(--blue)')}</div>`
-    +`<div class="sleep-legend"><span><i style="background:var(--purple)"></i>Глубокий <b>${fmtMin(deep)}</b></span><span><i style="background:#9be700"></i>REM <b>${fmtMin(rem)}</b></span><span><i style="background:var(--blue)"></i>Лёгкий <b>${fmtMin(light)}</b></span></div>`;
+  box.innerHTML=`<div class="sleep-bar">${part(deep,'var(--purple)')}${part(rem,'#9be700')}${part(light,'var(--pink)')}</div>`
+    +`<div class="sleep-legend"><span><i style="background:var(--purple)"></i>Глубокий <b>${fmtMin(deep)}</b></span><span><i style="background:#9be700"></i>REM <b>${fmtMin(rem)}</b></span><span><i style="background:var(--pink)"></i>Лёгкий <b>${fmtMin(light)}</b></span></div>`;
   if(caption)caption.textContent=`${fmtMin(day.sleep_min)} · Отбой ${fmtClock(day.sleep_bedtime)} · Подъём ${fmtClock(day.sleep_waketime)}`;
 }
 async function ensureDayHr(date){
