@@ -88,7 +88,10 @@ h3 { font-size: 16px; font-weight: 650; letter-spacing: -.015em; }
 .date-input { background: var(--card); border: 1px solid var(--border); border-radius: 7px; padding: 5px 9px; font-size: 12px; font-variant-numeric: tabular-nums; }
 
 /* Info tooltips: the trigger always sits in the top-right corner of its card */
-.rec-head-tools { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.rec-head-tools { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; flex-wrap: nowrap; justify-content: flex-end; max-width: 100%; }
+.chart-card .panel-head > div:first-child { flex: 1 1 260px; min-width: 0; }
+.rec-head-tools .legend { flex-wrap: wrap; justify-content: flex-end; max-width: none; white-space: normal; gap: 8px 12px; }
+.rec-head-tools .pills { flex-wrap: nowrap; flex: none; }
 .rec-kpi-tools { display: inline-flex; align-items: center; gap: 6px; flex: none; align-self: flex-start; }
 .rec-info-btn {
   position: absolute; top: 14px; right: 14px; z-index: 2; flex: none; width: 24px; height: 24px; border-radius: 99px;
@@ -265,9 +268,12 @@ h3 { font-size: 16px; font-weight: 650; letter-spacing: -.015em; }
 .derived-item b { font-size: 15px; font-variant-numeric: tabular-nums; }
 
 /* Responsive */
-@media (max-width: 1180px) {
-  .top-grid { grid-template-columns: 1fr 1fr; }
+@media (max-width: 1600px) {
+  .top-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
   .hints-card { grid-column: 1 / -1; }
+}
+@media (max-width: 1180px) {
+  .top-grid { grid-template-columns: 1fr; }
   .muscle-layout { grid-template-columns: 1fr; }
 }
 @media (max-width: 960px) {
@@ -294,4 +300,9 @@ h3 { font-size: 16px; font-weight: 650; letter-spacing: -.015em; }
   .rec-eta { grid-template-columns: 8px 1fr auto; }
   .rec-at { grid-column: 2 / 4; text-align: left; font-size: 11px; }
   .form-grid, .derived-box { grid-template-columns: 1fr; }
+}
+
+@media(max-width:560px){
+  .chart-card .panel-head > div:first-child { flex-basis: 100%; }
+  .rec-head-tools { flex-wrap: wrap; justify-content: flex-start; }
 }
