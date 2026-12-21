@@ -1,6 +1,6 @@
 /* Auto-extracted from app/static/app.js for offline Design Canvas parity */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
-const state={user:null,period:'all',daily:[],heatDaily:[],workouts:[],allWorkouts:null,heatWorkouts:[],selectedDate:null,view:'dashboard',activeWorkout:null,workoutMetricKey:'steps',swimChartMode:'dist',snowChartMode:'time',authMode:'login',invite:null,hm:'steps',woCat:'all',woPeriod:'year',woSports:[],woSystems:[],woDay:null,woFiltersOpen:false,woSportMenuOpen:false,woSportQuery:'',woPeriodMenuOpen:false,woHeatScrollRight:true,xiaomi:null,xiaomiPoll:null,importOpen:null,dayHr:[],dayHrDate:null,imports:[],importsHidden:(()=>{try{return localStorage.getItem('ogd_imports_dismissed')==='1'}catch{return false}})(),importsPoll:null,importWatched:new Set()};
+const state={user:null,period:'all',daily:[],heatDaily:[],workouts:[],allWorkouts:null,heatWorkouts:[],selectedDate:null,view:'dashboard',activeWorkout:null,workoutMetricKey:'steps',authMode:'login',invite:null,hm:'steps',woPeriod:'year',woSports:[],woSystems:[],woDay:null,woFiltersOpen:false,woSportMenuOpen:false,woSportQuery:'',woPeriodMenuOpen:false,woHeatScrollRight:true,xiaomi:null,xiaomiPoll:null,importOpen:null,dayHr:[],dayHrDate:null,imports:[],importsHidden:(()=>{try{return localStorage.getItem('ogd_imports_dismissed')==='1'}catch{return false}})(),importsPoll:null,importWatched:new Set()};
 const userTz=()=>state.user?.timezone||'Europe/Moscow';
 const colors={blue:'#f74f9e',green:'#00ceb3',amber:'#fe9a00',purple:'#b48cff',red:'#fb414a',cyan:'#00ceb3',muted:'#9a9a9a',border:'#191919'};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -30,7 +30,6 @@ function renderKpis(rows,wos){
   const rhrRows=rows.filter(r=>r.rhr>0);
   const avgRhr=rhrRows.length?Math.round(rhrRows.reduce((s,r)=>s+r.rhr,0)/rhrRows.length):null;
   const woHours=wos.reduce((s,w)=>s+(w.duration_s||0),0)/3600;
-  const swimKm=wos.filter(w=>sportCat(w)==='swimming').reduce((s,w)=>s+(w.distance_m||0),0)/1000;
   let weightRows=rows.filter(r=>r.weight!=null);
   if(!weightRows.length)weightRows=state.heatDaily.filter(r=>r.weight!=null);
   const latest=weightRows.at(-1),first=weightRows[0];
@@ -39,7 +38,7 @@ function renderKpis(rows,wos){
     {label:'Шагов в день (ср.)',val:avgSteps?fmt(avgSteps):'—',note:`Цель выполнена: ${goalPct}% дн.`},
     {label:'Сон (ср.)',val:avgSleep?fmtMin(avgSleep):'—',note:`${sleepRows.length} ночей`},
     {label:'Пульс покоя (RHR)',val:avgRhr?`${avgRhr} уд/мин`:'—',note:`${rhrRows.length} дней замеров`},
-    {label:'Тренировки',val:fmt(wos.length),note:`${woHours.toFixed(1)} ч · плавание ${swimKm.toFixed(1)} км`},
+    {label:'Тренировки',val:fmt(wos.length),note:`${woHours.toFixed(1)} ч`},
     {label:'Последний вес',val:latest?`${latest.weight.toFixed(1)} кг`:'—',note:latest?`${latest.date}${delta!=null?` (${delta>0?'+':''}${delta.toFixed(1)} кг)`:''}`:'нет измерений'},
   ];
   $('#kpis').innerHTML=items.map(k=>`<div class="kpi"><span class="kpi-label">${k.label}</span><b class="kpi-val">${k.val}</b><span class="kpi-note">${k.note}</span></div>`).join('');
@@ -827,7 +826,6 @@ function sourceTags(w){const tags=[];if(w.source==='opengym'||w.kind==='opengym'
 function sportColor(cat,pal){return{swimming:pal.c1,tennis:pal.c2,snowboarding:pal.c6,running:pal.c3,walking:pal.c4,rope:pal.c4,strength:pal.c5,cycling:pal.c4,other:pal.c5}[cat]||pal.c5}
 function sportChartColor(cat){return{swimming:'#00ceb3',tennis:'#9be700',snowboarding:'#60a5fa',running:'#fe9a00',walking:'#b48cff',rope:'#fb7185',strength:'#f74f9e',cycling:'#38bdf8',other:'#d4d4d4'}[cat]||'#d4d4d4'}
 function monthKey(ts){return isoDate(ts).slice(0,7)}
-function catGroup(w){const c=sportCat(w);return['swimming','tennis','snowboarding'].includes(c)?c:'other'}
 
 function renderSteps(rows){
   const d=setupCanvas('activityChart');if(!d)return;
@@ -941,44 +939,46 @@ function renderWeekday(rows,wos){
 
 function renderSports(wos){
   const el=$('#sportBreakdown');if(!el)return;
+  const sub=$('#sportSub');
   const groups=new Map();
   wos.forEach(w=>{
-    const cat=sportCat(w),g=groups.get(cat)||{count:0,min:0,cal:0};
-    g.count++;g.min+=(w.duration_s||0)/60;g.cal+=w.calories||0;groups.set(cat,g);
+    const cat=sportCat(w);
+    const known=cat!=='other';
+    const key=known?cat:`other:${normSportKey(w.kind||w.name||'other')}`;
+    const label=known?(SPORT_LABELS[cat]||'Прочее'):(sportLabel(w)||'Прочее');
+    const g=groups.get(key)||{label,count:0,min:0};
+    g.count++;g.min+=(w.duration_s||0)/60;groups.set(key,g);
   });
-  const rows=[...groups.entries()].sort((a,b)=>b[1].count-a[1].count);
-  const totalMin=wos.reduce((s,w)=>s+(w.duration_s||0),0)/60;
-  $('#sportSub').textContent=wos.length?`${wos.length} трен. · ${Math.round(totalMin/60)} ч`:'';
+  const rows=[...groups.entries()].sort((a,b)=>b[1].count-a[1].count||b[1].min-a[1].min).slice(0,6);
+  const totalMin=wos.reduce((s,w)=>s+(w.duration_s||0)/60,0);
+  if(sub)sub.textContent=wos.length?`${wos.length} трен. · ${Math.round(totalMin/60)} ч`:'';
   if(!rows.length){el.innerHTML='<div class="empty">Нет тренировок за период</div>';return}
-  const max=rows[0][1].count,pal=palette();
-  el.innerHTML=rows.map(([cat,g])=>`<div class="sport-row"><span class="sport-name">${esc(SPORT_LABELS[cat]||'Прочее')}</span><div class="sport-track"><i style="width:${Math.max(2,g.count/max*100)}%;background:${sportColor(cat,pal)}"></i></div><span class="sport-value">${g.count} · ${(g.min/60).toFixed(1)} ч</span></div>`).join('');
+  const max=rows[0][1].count,pal=palette(),cols=[pal.c1,pal.c2,pal.c3,pal.c4,pal.c6,pal.c5];
+  el.innerHTML=rows.map(([key,g],i)=>`<div class="sport-row"><span class="sport-name">${esc(g.label)}</span><div class="sport-track"><i style="width:${Math.max(4,g.count/max*100)}%;background:${cols[i%cols.length]}"></i></div><span class="sport-value">${g.count} · ${(g.min/60).toFixed(1)} ч</span></div>`).join('');
 }
 
 function renderMonthlyWorkouts(){
   const d=setupCanvas('monthlyWorkoutsChart');if(!d)return;
-  const{canvas,ctx,w,h}=d,pal=palette(),pad={l:32,r:8,t:10,b:24},legend=$('#monthlyWorkoutLegend');
+  const{canvas,ctx,w,h}=d,pal=palette(),pad={l:32,r:8,t:10,b:24};
   const wos=workoutsForPeriod();
-  if(!wos.length){legend.innerHTML='';drawEmpty(ctx,w,h,pal);canvas.onmousemove=null;return}
+  if(!wos.length){drawEmpty(ctx,w,h,pal);canvas.onmousemove=null;return}
   const latest=wos.reduce((a,x)=>Math.max(a,x.start_ts),0),anchor=monthKey(latest),[ay,am]=anchor.split('-').map(Number);
   const months=Array.from({length:12},(_,i)=>{const n=ay*12+(am-1)-(11-i),y=Math.floor(n/12),m=n%12+1;return`${y}-${String(m).padStart(2,'0')}`});
-  const cats=['swimming','tennis','snowboarding','other'],labels=['Плавание','Теннис','Сноуборд','Прочее'],cols=[pal.c1,pal.c2,pal.c6,pal.c3];
-  const data=months.map(m=>cats.map(c=>wos.filter(x=>monthKey(x.start_ts)===m&&catGroup(x)===c).length));
-  const totals=data.map(a=>a.reduce((x,y)=>x+y,0)),maxY=Math.max(4,Math.ceil(Math.max(...totals)/4)*4);
-  legend.innerHTML=labels.map((name,i)=>`<span><i class="dot" style="background:${cols[i]}"></i>${name}</span>`).join('');
+  const counts=months.map(m=>wos.filter(x=>monthKey(x.start_ts)===m).length);
+  const maxY=Math.max(4,Math.ceil(Math.max(...counts)/4)*4);
   drawGrid(ctx,pad,w,h,maxY,0,pal,v=>`${Math.round(v)}`);
   const plotW=w-pad.l-pad.r,plotH=h-pad.t-pad.b,step=plotW/12,bw=Math.min(26,Math.max(4,step*0.68));
   months.forEach((m,i)=>{
-    const x=pad.l+i*step+(step-bw)/2;let y=pad.t+plotH;
-    cats.forEach((c,j)=>{const val=data[i][j];if(!val)return;const bh=(val/maxY)*plotH;ctx.fillStyle=cols[j];ctx.fillRect(x,y-bh,bw,bh);y-=bh});
+    const x=pad.l+i*step+(step-bw)/2,val=counts[i];
+    if(val){const bh=(val/maxY)*plotH;ctx.fillStyle=pal.c1;ctx.globalAlpha=0.72;ctx.fillRect(x,pad.t+plotH-bh,bw,bh);ctx.globalAlpha=1}
     if(i%2===0){ctx.fillStyle=pal.muted;ctx.font='10px sans-serif';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(m.slice(5)+'.'+m.slice(2,4),x+bw/2,h-pad.b+5)}
   });
   bindChartPointer(canvas,(clientX,clientY)=>{
     const rect=canvas.getBoundingClientRect(),rx=clientX-rect.left,ry=clientY-rect.top;
     const idx=Math.floor((rx-pad.l)/step);
     if(idx<0||idx>=months.length||ry<pad.t||ry>rect.height-pad.b){clearActiveChart(canvas);return false}
-    const m=months[idx],a=data[idx];
     showGuide(canvas,pad,pad.l+idx*step+step/2,ry);
-    showTip(clientX,clientY,`${m}\nПлавание: ${a[0]}\nТеннис: ${a[1]}\nСноуборд: ${a[2]}\nПрочее: ${a[3]}`);
+    showTip(clientX,clientY,`${months[idx]}\nТренировок: ${counts[idx]}`);
     return true;
   });
 }
@@ -995,187 +995,6 @@ function fmtSwimPaceSec(sec){
   const m=Math.floor(n/60),ss=Math.round(n%60);
   return`${m}'${String(ss%60).padStart(2,'0')}"/100м`;
 }
-function renderSwim(wos){
-  const d=setupCanvas('swimChart');if(!d)return;
-  const{canvas,ctx,w,h}=d,pal=palette(),pad={l:46,r:44,t:10,b:24};
-  const mode=state.swimChartMode||'dist';
-  const sub=$('#swimSub');
-  if(sub)sub.textContent=mode==='pace'?'Гребки (столбцы) и темп мин/100м (линия)':mode==='swolf'?'Индекс эффективности SWOLF по заплывам (ниже — лучше)':'Дистанция, м (столбцы) и средний пульс (линия)';
-  const swims=wos.filter(x=>sportCat(x)==='swimming'&&(x.distance_m>0||x.stroke_count>0)).sort((a,b)=>a.start_ts-b.start_ts).slice(-30);
-  if(!swims.length){drawEmpty(ctx,w,h,pal,'Нет плавательных тренировок');canvas.onmousemove=null;return}
-  const plotW=w-pad.l-pad.r,plotH=h-pad.t-pad.b,barW=Math.min(28,Math.max(2,plotW/swims.length*0.65));
-  if(mode==='swolf'){
-    const swVals=swims.map(s=>s.swolf).filter(v=>v>0);
-    if(!swVals.length){drawEmpty(ctx,w,h,pal,'Нет данных SWOLF');canvas.onmousemove=null;return}
-    const minY=Math.max(20,Math.floor(Math.min(...swVals)/10)*10-5);
-    const maxY=Math.max(minY+20,Math.ceil(Math.max(...swVals)/10)*10+5);
-    drawGrid(ctx,pad,w,h,maxY,minY,pal,v=>`${Math.round(v)}`);
-    drawXLabels(ctx,pad,w,h,swims.map(s=>fmtDate(isoDate(s.start_ts))),pal);
-    const xOf=i=>pad.l+(swims.length===1?plotW/2:(i/(swims.length-1))*plotW);
-    const yOf=v=>pad.t+plotH*(1-Math.max(0,Math.min(1,(v-minY)/(maxY-minY))));
-    const pts=[];
-    swims.forEach((s,i)=>{if(s.swolf>0)pts.push([xOf(i),yOf(s.swolf)])});
-    const avg=swVals.reduce((a,b)=>a+b,0)/swVals.length;
-    ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle=pal.muted;ctx.globalAlpha=0.6;ctx.lineWidth=1.2;
-    ctx.beginPath();ctx.moveTo(pad.l,yOf(avg));ctx.lineTo(w-pad.r,yOf(avg));ctx.stroke();ctx.restore();
-    if(pts.length>1){
-      const grad=ctx.createLinearGradient(0,pad.t,0,pad.t+plotH);
-      grad.addColorStop(0,'rgba(0,206,179,0.28)');grad.addColorStop(1,'rgba(0,206,179,0.02)');
-      ctx.fillStyle=grad;ctx.beginPath();
-      pts.forEach(([x,y],i)=>{if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});
-      ctx.lineTo(pts[pts.length-1][0],pad.t+plotH);ctx.lineTo(pts[0][0],pad.t+plotH);ctx.closePath();ctx.fill();
-      ctx.strokeStyle=pal.c2;ctx.lineWidth=2;ctx.beginPath();
-      pts.forEach(([x,y],i)=>{if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.stroke();
-    }
-    pts.forEach(([x,y])=>{ctx.fillStyle=pal.c2;ctx.beginPath();ctx.arc(x,y,2.8,0,Math.PI*2);ctx.fill()});
-    attachHover(canvas,pad,swims.length,i=>{const s=swims[i];return`${fmtDate(isoDate(s.start_ts))}\nSWOLF: ${s.swolf?Math.round(s.swolf):'—'}\nДистанция: ${s.distance_m?fmt(s.distance_m)+' м':'—'}\nТемп: ${fmtSwimPaceSec(swimPaceSec(s))}\nГребки: ${s.stroke_count?fmt(Math.round(s.stroke_count)):'—'}${swimStyle(s)?'\nСтиль: '+swimStyle(s):''}`});
-    return;
-  }
-  if(mode==='pace'){
-    const strokes=swims.map(s=>s.stroke_count||0);
-    const maxS=Math.max(200,Math.ceil(Math.max(...strokes)/100)*100);
-    drawGrid(ctx,pad,w,h,maxS,0,pal,v=>`${Math.round(v)}`);
-    drawXLabels(ctx,pad,w,h,swims.map(s=>fmtDate(isoDate(s.start_ts))),pal);
-    swims.forEach((s,i)=>{
-      const sc=s.stroke_count||0;if(!sc)return;
-      const x=pad.l+(swims.length===1?plotW/2:(i/(swims.length-1))*plotW)-barW/2,bh=(sc/maxS)*plotH;
-      ctx.fillStyle=pal.c1;ctx.globalAlpha=0.55;ctx.fillRect(x,pad.t+plotH-bh,barW,bh);
-    });
-    ctx.globalAlpha=1;
-    const paces=swims.map(swimPaceSec).filter(Boolean);
-    const pMin=paces.length?Math.max(60,Math.floor(Math.min(...paces)/30)*30):120;
-    const pMax=paces.length?Math.max(pMin+60,Math.ceil(Math.max(...paces)/30)*30):600;
-    const pMid=(pMin+pMax)/2;
-    ctx.fillStyle=pal.c3;ctx.font='10px ui-monospace,monospace';ctx.textAlign='left';ctx.textBaseline='middle';
-    ctx.fillText(fmtSwimPaceSec(pMax).replace('/100м',''),w-pad.r+4,pad.t+4);
-    ctx.fillText(fmtSwimPaceSec(pMid).replace('/100м',''),w-pad.r+4,pad.t+plotH*0.5);
-    ctx.fillText(fmtSwimPaceSec(pMin).replace('/100м',''),w-pad.r+4,pad.t+plotH);
-    const pts=[];
-    swims.forEach((s,i)=>{
-      const p=swimPaceSec(s);if(!p)return;
-      const x=pad.l+(swims.length===1?plotW/2:(i/(swims.length-1))*plotW);
-      const y=pad.t+plotH*(1-Math.max(0,Math.min(1,(p-pMin)/(pMax-pMin))));
-      pts.push([x,y]);
-    });
-    ctx.strokeStyle=pal.c3;ctx.lineWidth=2;ctx.beginPath();
-    pts.forEach(([x,y],i)=>{if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});
-    ctx.stroke();
-    pts.forEach(([x,y])=>{ctx.fillStyle=pal.c3;ctx.beginPath();ctx.arc(x,y,2.5,0,Math.PI*2);ctx.fill()});
-    attachHover(canvas,pad,swims.length,i=>{
-      const s=swims[i],p=swimPaceSec(s);
-      return`${fmtDate(isoDate(s.start_ts))}\nДистанция: ${s.distance_m?fmt(s.distance_m)+' м':'—'}\nТемп: ${fmtSwimPaceSec(p)}\nГребки: ${s.stroke_count?fmt(Math.round(s.stroke_count)):'—'}`+(s.avg_stroke_freq||s.max_stroke_freq?` (${s.avg_stroke_freq??'—'}/${s.max_stroke_freq??'—'} гр/мин)`:'')+(s.swolf?`\nSWOLF: ${Math.round(s.swolf)}`:'')+(swimStyle(s)?`\nСтиль: ${swimStyle(s)}`:'');
-    });
-    return;
-  }
-  const maxD=Math.max(500,Math.ceil(Math.max(...swims.map(s=>s.distance_m||0))/250)*250);
-  drawGrid(ctx,pad,w,h,maxD,0,pal,v=>`${Math.round(v)}`);
-  drawXLabels(ctx,pad,w,h,swims.map(s=>fmtDate(isoDate(s.start_ts))),pal);
-  swims.forEach((s,i)=>{const x=pad.l+(swims.length===1?plotW/2:(i/(swims.length-1))*plotW)-barW/2,bh=((s.distance_m||0)/maxD)*plotH;ctx.fillStyle=pal.c1;ctx.globalAlpha=0.58;ctx.fillRect(x,pad.t+plotH-bh,barW,bh)});
-  ctx.globalAlpha=1;
-  const hrMin=80,hrMax=180;
-  ctx.fillStyle=pal.c5;ctx.font='10px ui-monospace,monospace';ctx.textAlign='left';ctx.textBaseline='middle';
-  ctx.fillText('180',w-pad.r+4,pad.t+4);ctx.fillText('80',w-pad.r+4,pad.t+plotH);
-  const hrPts=[];
-  swims.forEach((s,i)=>{if(!s.avg_hr)return;const x=pad.l+(swims.length===1?plotW/2:(i/(swims.length-1))*plotW),y=pad.t+plotH*(1-Math.max(0,Math.min(1,(s.avg_hr-hrMin)/(hrMax-hrMin))));hrPts.push([x,y])});
-  ctx.strokeStyle=pal.c5;ctx.lineWidth=1.8;ctx.beginPath();hrPts.forEach(([x,y],i)=>{if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.stroke();
-  if(hrPts.length===1){ctx.fillStyle=pal.c5;ctx.beginPath();ctx.arc(hrPts[0][0],hrPts[0][1],2.5,0,Math.PI*2);ctx.fill()}
-  attachHover(canvas,pad,swims.length,i=>{const s=swims[i];return`${fmtDate(isoDate(s.start_ts))}\nДистанция: ${fmt(s.distance_m)} м (${Math.round((s.duration_s||0)/60)} мин)\nАктивные калории: ${s.calories!=null?fmt(s.calories)+' ккал':'—'}`+(s.avg_hr?`\nПульс ср/макс: ${Math.round(s.avg_hr)}/${s.max_hr?Math.round(s.max_hr):'—'}`:'')+(s.swolf?`\nSWOLF: ${Math.round(s.swolf)}`:'')+(swimStyle(s)?`\nСтиль: ${swimStyle(s)}`:'')});
-}
-
-function renderSnowboard(wos){
-  const d=setupCanvas('snowChart');if(!d)return;
-  const{canvas,ctx,w,h}=d,pal=palette(),pad={l:46,r:44,t:10,b:24};
-  const mode=state.snowChartMode||'time';
-  const sub=$('#snowSub');
-  if(sub)sub.textContent=mode==='load'?'Нагрузка устройства, TL (столбцы) и аэробный эффект (линия)':mode==='zones'?'Время в пульсовых зонах по сессиям, мин':'Активное время на склоне, ч (столбцы) и средний пульс (линия)';
-  const sessions=wos.filter(x=>sportCat(x)==='snowboarding').sort((a,b)=>a.start_ts-b.start_ts).slice(-30);
-  if(!sessions.length){drawEmpty(ctx,w,h,pal,'Нет тренировок по сноуборду');canvas.onmousemove=null;return}
-  const plotW=w-pad.l-pad.r,plotH=h-pad.t-pad.b,barW=Math.min(28,Math.max(4,plotW/sessions.length*0.62));
-  const xAt=i=>pad.l+(sessions.length===1?plotW/2:(i/(sessions.length-1))*plotW);
-  drawXLabels(ctx,pad,w,h,sessions.map(s=>fmtDate(isoDate(s.start_ts))),pal);
-
-  if(mode==='zones'){
-    const zTotals=sessions.map(s=>{const z=s.zones||[0,0,0,0,0];return(z[0]+z[1]+z[2]+z[3]+z[4])/60});
-    const maxZ=Math.max(30,Math.ceil(Math.max(...zTotals)/30)*30);
-    drawGrid(ctx,pad,w,h,maxZ,0,pal,v=>`${Math.round(v)}`);
-    const zCols=[pal.c2,pal.c6,pal.c3,pal.c1,pal.c5];
-    sessions.forEach((s,i)=>{
-      const z=s.zones||[0,0,0,0,0];
-      let y=pad.t+plotH;
-      const x=xAt(i)-barW/2;
-      z.forEach((sec,zi)=>{
-        const bh=((sec/60)/maxZ)*plotH;if(bh<=0)return;
-        y-=bh;ctx.fillStyle=zCols[zi];ctx.fillRect(x,y,barW,bh);
-      });
-    });
-    attachHover(canvas,pad,sessions.length,i=>{
-      const s=sessions[i],z=s.zones||[0,0,0,0,0];
-      return `${fmtDate(isoDate(s.start_ts))}\nРазминка: ${Math.round(z[0]/60)} мин\nЖиросжиг.: ${Math.round(z[1]/60)} мин\nАэробная: ${Math.round(z[2]/60)} мин\nАнаэроб.+: ${Math.round((z[3]+z[4])/60)} мин`;
-    });
-    return;
-  }
-
-  if(mode==='load'){
-    const loads=sessions.map(s=>s.load||0);
-    const maxL=Math.max(60,Math.ceil(Math.max(...loads)/20)*20);
-    drawGrid(ctx,pad,w,h,maxL,0,pal,v=>`${Math.round(v)}`);
-    sessions.forEach((s,i)=>{
-      const lv=s.load||0;if(!lv)return;
-      const x=xAt(i)-barW/2,bh=(lv/maxL)*plotH;
-      ctx.fillStyle=pal.c6;ctx.globalAlpha=0.58;ctx.fillRect(x,pad.t+plotH-bh,barW,bh);
-    });
-    ctx.globalAlpha=1;
-    const teMax=5;
-    ctx.fillStyle=pal.c3;ctx.font='10px ui-monospace,monospace';ctx.textAlign='left';ctx.textBaseline='middle';
-    ctx.fillText('5.0',w-pad.r+4,pad.t+4);ctx.fillText('0.0',w-pad.r+4,pad.t+plotH);
-    const pts=[];
-    sessions.forEach((s,i)=>{
-      const te=s.raw?.train_effect;if(!(te>0))return;
-      pts.push([xAt(i),pad.t+plotH*(1-Math.min(1,te/teMax))]);
-    });
-    if(pts.length>1){
-      ctx.strokeStyle=pal.c3;ctx.lineWidth=2;ctx.beginPath();
-      pts.forEach(([x,y],i)=>{if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.stroke();
-    }
-    pts.forEach(([x,y])=>{ctx.fillStyle=pal.c3;ctx.beginPath();ctx.arc(x,y,2.6,0,Math.PI*2);ctx.fill()});
-    attachHover(canvas,pad,sessions.length,i=>{
-      const s=sessions[i],r=s.raw||{};
-      return `${fmtDate(isoDate(s.start_ts))}\nНагрузка устройства: ${s.load!=null?Math.round(s.load):'—'} TL\nАэробный эффект: ${r.train_effect??'—'}\nАнаэробный эффект: ${r.anaerobic_train_effect??'—'}${r.recover_time?`\nВосстановление: ${r.recover_time} ч`:''}`;
-    });
-    return;
-  }
-
-  const hrs=sessions.map(s=>(s.duration_s||0)/3600);
-  const maxH=Math.max(1,Math.ceil(Math.max(...hrs)*2)/2);
-  drawGrid(ctx,pad,w,h,maxH,0,pal,v=>`${v.toFixed(1)}`);
-  sessions.forEach((s,i)=>{
-    const totalS=Math.max(0,(s.end_ts||0)-(s.start_ts||0));
-    const actH=(s.duration_s||0)/3600;
-    const x=xAt(i)-barW/2;
-    if(totalS>(s.duration_s||0)){
-      const totH=Math.min(maxH,totalS/3600),th=(totH/maxH)*plotH;
-      ctx.fillStyle='#ffffff';ctx.globalAlpha=0.1;ctx.fillRect(x,pad.t+plotH-th,barW,th);
-    }
-    const bh=(actH/maxH)*plotH;
-    ctx.fillStyle='#60a5fa';ctx.globalAlpha=0.72;ctx.fillRect(x,pad.t+plotH-bh,barW,bh);
-  });
-  ctx.globalAlpha=1;
-  const hrMin=80,hrMax=180;
-  ctx.fillStyle=pal.c5;ctx.font='10px ui-monospace,monospace';ctx.textAlign='left';ctx.textBaseline='middle';
-  ctx.fillText('180',w-pad.r+4,pad.t+4);ctx.fillText('80',w-pad.r+4,pad.t+plotH);
-  const hrPts=[];
-  sessions.forEach((s,i)=>{if(!s.avg_hr)return;hrPts.push([xAt(i),pad.t+plotH*(1-Math.max(0,Math.min(1,(s.avg_hr-hrMin)/(hrMax-hrMin))))])});
-  if(hrPts.length>1){
-    ctx.strokeStyle=pal.c5;ctx.lineWidth=1.8;ctx.beginPath();hrPts.forEach(([x,y],i)=>{if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.stroke();
-  }
-  hrPts.forEach(([x,y])=>{ctx.fillStyle=pal.c5;ctx.beginPath();ctx.arc(x,y,2.4,0,Math.PI*2);ctx.fill()});
-  attachHover(canvas,pad,sessions.length,i=>{
-    const s=sessions[i],totalS=Math.max(0,(s.end_ts||0)-(s.start_ts||0)),actS=s.duration_s||0;
-    const pct=totalS>0?Math.round(actS/totalS*100):100;
-    return `${fmtDate(isoDate(s.start_ts))}\nАктивно: ${duration(actS)} (${pct}%)${totalS>actS?`\nНа склоне: ${duration(totalS)}`:''}\nКалории: ${s.calories!=null?fmt(s.calories)+' ккал':'—'}${s.avg_hr?`\nПульс ср/макс: ${Math.round(s.avg_hr)}/${s.max_hr?Math.round(s.max_hr):'—'}`:''}${s.load?`\nНагрузка устройства: ${Math.round(s.load)} TL`:''}`;
-  });
-}
-
 function renderZones(wos){
   const d=setupCanvas('zonesChart');if(!d)return;
   const{canvas,ctx,w,h}=d,pal=palette(),pad={l:36,r:8,t:10,b:24};
@@ -1326,7 +1145,6 @@ function renderWeight(rows){
 function renderRecords(rows,wos){
   const el=$('#records');if(!el)return;
   const bestSteps=rows.filter(r=>r.steps>0).reduce((b,r)=>!b||r.steps>b.steps?r:b,null);
-  const bestSwim=wos.filter(w=>sportCat(w)==='swimming'&&w.distance_m>0).reduce((b,w)=>!b||w.distance_m>b.distance_m?w:b,null);
   const longest=wos.reduce((b,w)=>!b||w.duration_s>b.duration_s?w:b,null);
   const longestName=longest?workoutTitle(longest):'';
   const bestSleep=rows.filter(r=>r.sleep_min>0&&r.sleep_min<=960).reduce((b,r)=>!b||r.sleep_min>b.sleep_min?r:b,null);
@@ -1334,28 +1152,12 @@ function renderRecords(rows,wos){
   const maxCal=rows.filter(r=>r.calories>0).reduce((b,r)=>!b||r.calories>b.calories?r:b,null);
   const cards=[
     bestSteps?{k:'Максимум шагов',v:fmt(bestSteps.steps),d:fmtDate(bestSteps.date)}:null,
-    bestSwim?{k:'Лучший заплыв',v:`${fmt(bestSwim.distance_m)} м`,d:`${fmtDate(isoDate(bestSwim.start_ts))} · ${Math.round((bestSwim.duration_s||0)/60)} мин`}:null,
     longest?{k:'Самая долгая трен.',v:`${Math.round((longest.duration_s||0)/60)} мин`,d:`${esc(longestName)} · ${fmtDate(isoDate(longest.start_ts))}`}:null,
     bestSleep?{k:'Самый долгий сон',v:fmtMin(bestSleep.sleep_min),d:fmtDate(bestSleep.date)}:null,
     lowRhr?{k:'Минимальный RHR',v:`${Math.round(lowRhr.rhr)} уд/мин`,d:fmtDate(lowRhr.date)}:null,
     maxCal?{k:'Максимум калорий',v:`${fmt(maxCal.calories)} ккал`,d:fmtDate(maxCal.date)}:null,
   ].filter(Boolean);
   el.innerHTML=cards.length?cards.map(c=>`<div class="rec"><div class="rec-k">${c.k}</div><div class="rec-v">${c.v}</div><div class="rec-d">${c.d}</div></div>`).join(''):'<div class="empty">Нет данных за период</div>';
-}
-
-function renderWorkoutsTable(wos){
-  const tbl=$('#woTable');if(!tbl)return;
-  const list=wos.filter(w=>{
-    if(state.woCat==='all')return true;
-    if(state.woCat==='other')return !['swimming','tennis','snowboarding'].includes(sportCat(w));
-    return sportCat(w)===state.woCat;
-  }).sort((a,b)=>b.start_ts-a.start_ts).slice(0,12);
-  if(!list.length){tbl.innerHTML='<tbody><tr><td class="empty" colspan="6">Нет тренировок за выбранный период</td></tr></tbody>';return}
-  const nameFor=workoutTitle;
-  const dist=w=>w.distance_m?(w.distance_m>=1000?`${(w.distance_m/1000).toFixed(2)} км`:`${Math.round(w.distance_m)} м`):'—';
-  const hr=w=>w.avg_hr?`${Math.round(w.avg_hr)} / ${w.max_hr?Math.round(w.max_hr):'—'}`:'—';
-  tbl.innerHTML=`<thead><tr><th>Дата</th><th>Вид спорта</th><th>Длит.</th><th>Дист.</th><th>Пульс</th><th>Ккал</th></tr></thead><tbody>${list.map(w=>`<tr class="wo-row-click" data-id="${w.id}"><td>${fmtDate(isoDate(w.start_ts))}</td><td>${esc(nameFor(w))}</td><td>${Math.round((w.duration_s||0)/60)} мин</td><td>${dist(w)}</td><td>${hr(w)}</td><td>${w.calories!=null?fmt(Math.round(w.calories)):'—'}</td></tr>`).join('')}</tbody>`;
-  $$('tbody tr.wo-row-click',tbl).forEach(row=>row.addEventListener('click',()=>openWorkout(row.dataset.id,true)));
 }
 
 function renderAnalytics(){
@@ -1366,8 +1168,6 @@ function renderAnalytics(){
   renderWeekday(rows,wos);
   renderSports(wos);
   renderMonthlyWorkouts();
-  renderSwim(wos);
-  renderSnowboard(wos);
   renderZones(wos);
   renderSleep(rows);
   renderSleepSchedule(rows);
@@ -1376,7 +1176,6 @@ function renderAnalytics(){
   renderCal(rows,wos);
   renderWeight(rows);
   renderRecords(rows,wos);
-  renderWorkoutsTable(wos);
 }
 const SPORT_SVGS={
   swimming:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="16" cy="6.5" r="2"/><path d="M4.5 13.5l4.5-3 4 2.5 3.5-2.8 3.5 1.8"/><path d="M3 17.2c1.5 1.1 3 1.1 4.5 0s3-1.1 4.5 0 3 1.1 4.5 0 3-1.1 4.5 0"/><path d="M3 20.4c1.5 1.1 3 1.1 4.5 0s3-1.1 4.5 0 3 1.1 4.5 0 3-1.1 4.5 0"/></svg>',
