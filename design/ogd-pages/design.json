@@ -325,6 +325,66 @@
       "y": 22320
     },
     {
+      "id": "settings-integrations-1440",
+      "title": "Настройки — Интеграции — Desktop 1440px",
+      "file": "settings-integrations-1440.html",
+      "width": 1440,
+      "height": 1400,
+      "group": "08.1 · Настройки — разделы",
+      "x": 3354,
+      "y": 22320
+    },
+    {
+      "id": "settings-workouts-1440",
+      "title": "Настройки — Тренировки — Desktop 1440px",
+      "file": "settings-workouts-1440.html",
+      "width": 1440,
+      "height": 950,
+      "group": "08.1 · Настройки — разделы",
+      "x": 4874,
+      "y": 22320
+    },
+    {
+      "id": "settings-goals-1440",
+      "title": "Настройки — Цели — Desktop 1440px",
+      "file": "settings-goals-1440.html",
+      "width": 1440,
+      "height": 1050,
+      "group": "08.1 · Настройки — разделы",
+      "x": 6394,
+      "y": 22320
+    },
+    {
+      "id": "settings-profile-1440",
+      "title": "Настройки — Профиль и расчёты — Desktop 1440px",
+      "file": "settings-profile-1440.html",
+      "width": 1440,
+      "height": 1250,
+      "group": "08.1 · Настройки — разделы",
+      "x": 7914,
+      "y": 22320
+    },
+    {
+      "id": "settings-region-1440",
+      "title": "Настройки — Регион и время — Desktop 1440px",
+      "file": "settings-region-1440.html",
+      "width": 1440,
+      "height": 850,
+      "group": "08.1 · Настройки — разделы",
+      "x": 9434,
+      "y": 22320
+    },
+    {
+      "id": "settings-access-1440",
+      "title": "Настройки — Доступ — Desktop 1440px",
+      "file": "settings-access-1440.html",
+      "width": 1440,
+      "height": 800,
+      "group": "08.1 · Настройки — разделы",
+      "x": 10954,
+      "y": 22320
+    },
+    {
       "id": "recovery-1440",
       "title": "Состояние и нагрузка — Desktop 1440px",
       "file": "recovery-1440.html",
