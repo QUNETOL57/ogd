@@ -323,6 +323,46 @@
       "group": "08 · Настройки",
       "x": 2914,
       "y": 22320
+    },
+    {
+      "id": "recovery-1440",
+      "title": "Состояние и нагрузка — Desktop 1440px",
+      "file": "recovery-1440.html",
+      "width": 1440,
+      "height": 2180,
+      "group": "09 · Состояние и нагрузка",
+      "x": 0,
+      "y": 25650
+    },
+    {
+      "id": "recovery-844",
+      "title": "Состояние и нагрузка — Phone Landscape 844px",
+      "file": "recovery-844.html",
+      "width": 844,
+      "height": 2750,
+      "group": "09 · Состояние и нагрузка",
+      "x": 1520,
+      "y": 25650
+    },
+    {
+      "id": "recovery-390",
+      "title": "Состояние и нагрузка — Phone 390px",
+      "file": "recovery-390.html",
+      "width": 390,
+      "height": 3850,
+      "group": "09 · Состояние и нагрузка",
+      "x": 2444,
+      "y": 25650
+    },
+    {
+      "id": "recovery-360",
+      "title": "Состояние и нагрузка — Phone Compact 360px",
+      "file": "recovery-360.html",
+      "width": 360,
+      "height": 3980,
+      "group": "09 · Состояние и нагрузка",
+      "x": 2914,
+      "y": 25650
     }
   ],
   "tweaks": [
