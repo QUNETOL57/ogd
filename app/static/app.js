@@ -24,7 +24,8 @@ async function boot(){const invite=inviteFromUrl();if(invite){state.invite=invit
 async function loginForm(e){e.preventDefault();const form=new FormData(e.currentTarget),payload={username:form.get('username'),password:form.get('password')};if(state.authMode==='register'){const confirm=form.get('confirm');if(payload.password!==confirm){$('#authError').textContent='Пароли не совпадают';return}payload.confirm=confirm;payload.invite=state.invite}try{await api(state.authMode==='register'?'/api/register':'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(state.authMode==='register'){location.replace('/');return}await boot()}catch(err){$('#authError').textContent=err.message}}
 async function loadDashboard(){
   state.dayHrDate=null;
-  const[data,heat]=await Promise.all([api(`/api/dashboard?period=${state.period}`),state.period==='year'?Promise.resolve(null):api('/api/dashboard?period=year')]);
+  const needHeat=!['all','year'].includes(state.period);
+  const[data,heat]=await Promise.all([api(`/api/dashboard?period=${state.period}`),needHeat?api('/api/dashboard?period=year'):Promise.resolve(null)]);
   state.daily=data.daily||[];
   state.heatDaily=(heat||data).daily||[];
   state.recDayCache={};state.recDayPending.clear();
@@ -671,15 +672,34 @@ function renderBentoWorkouts(workouts,readiness){
   if(badge)badge.innerHTML=`${hasGym?'<span class="gym-tag">Open Gym</span>':''}${hasMi||!hasGym?'<span class="gym-tag miband">Mi Fitness</span>':''}`;
   if(summary)summary.innerHTML=`<p><b>Коротко:</b> ${workouts.length} ${workouts.length===1?'тренировка':'тренировки'}, ${Math.round(minutes)} мин, ${fmt(Math.round(calories))} ккал${load?` и ${Math.round(load)} TL нагрузки устройства`:''}. ${readiness?.score!=null&&readiness.score<55?'Лучше восстановиться.':'Восстановление идёт по плану.'}</p><span class="bento-next-workout"><i></i>Следующая — ${readiness?.score!=null&&readiness.score<55?'лёгкая':'лёгкое кардио'}</span>`;
 }
+function refreshDashboardRecovery(date){
+  if(state.selectedDate!==date||state.view!=='dashboard')return;
+  const rows=state.heatDaily.length?state.heatDaily:state.daily;
+  const byDay=new Map(rows.map(r=>[r.date,r])),day=byDay.get(date);if(!day)return;
+  const goals=state.user?.goals||{};
+  const weekDates=dayRange(date,7),prevDates=dayRange(date,7,-7);
+  const weekRows=weekDates.map(d=>byDay.get(d)).filter(Boolean);
+  const priorRows=dayRange(date,7,-1).map(d=>byDay.get(d)).filter(Boolean);
+  const all=state.allWorkouts??state.workouts;
+  const workouts=all.filter(w=>isoDate(w.start_ts)===date).sort((a,b)=>a.start_ts-b.start_ts);
+  const rec=state.recDayCache[date],readiness=rec?.readiness||null;
+  renderBentoReadiness(day,weekRows,goals,readiness);
+  renderBentoStats(day,weekDates,priorRows,goals,readiness,rec);
+  renderBentoSleep(day,weekDates,byDay,goals,rec);
+  renderBentoCoach(day,workouts,weekRows,goals,readiness,rec);
+  renderBentoGoals(weekDates,byDay,all,goals,rec);
+  renderBentoProgression(day,weekDates,prevDates,byDay,all,goals,rec);
+  renderBentoWorkouts(workouts,readiness);
+}
 async function ensureDayRecovery(date,hasDay){
   if(!hasDay||Object.prototype.hasOwnProperty.call(state.recDayCache,date)||state.recDayPending.has(date))return;
   state.recDayPending.add(date);
   try{
-    const data=await api(`/api/recovery?day=${encodeURIComponent(date)}&window=30`);
+    const data=await api(`/api/recovery?day=${encodeURIComponent(date)}&window=30&light=1`);
     state.recDayCache[date]=data&&!data.empty?{readiness:data.readiness,summary:data.summary,physiology:data.physiology}:null;
   }catch{state.recDayCache[date]=null}
   finally{state.recDayPending.delete(date)}
-  if(state.selectedDate===date&&state.view==='dashboard')renderDailyDashboard();
+  refreshDashboardRecovery(date);
 }
 async function ensureBentoDayHr(date){
   if(state.dayHrDate===date){renderBentoHr(state.dayHr,date);return}
@@ -1278,8 +1298,8 @@ async function loadWorkouts(){
   state.workouts=state.allWorkouts;
   state.heatWorkouts=state.allWorkouts;
   state.woHeatScrollRight=true;
-  renderWorkoutHistory();
-  if(state.view==='dashboard')renderDailyDashboard();
+  if(state.view==='workouts')renderWorkoutHistory();
+  if(state.view==='dashboard'&&state.daily.length)renderDailyDashboard();
   if(state.view==='statistics')renderAnalytics();
   if(state.view==='workout'&&state.activeWorkout)renderWorkoutPage(state.activeWorkout);
 }
@@ -2597,7 +2617,7 @@ async function changeView(view,opts={}){
     const target=viewUrl(view,opts.workoutId??state.activeWorkout?.id);
     if(location.pathname!==target)history.pushState({view,workoutId:opts.workoutId??null},'',target);
   }
-  if(view==='dashboard')renderDailyDashboard();
+  if(view==='dashboard'&&state.daily.length)renderDailyDashboard();
   if(view==='recovery')await loadRecovery();
   if(view==='statistics')renderAnalytics();
   if(view==='workouts'){state.woHeatScrollRight=true;renderWorkoutHistory()}
