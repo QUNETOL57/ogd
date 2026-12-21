@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#000000">
   <title>openGym dashboard</title>
-  <link rel="stylesheet" href="/styles.css?v=95">
-  <link rel="stylesheet" href="/extras.css?v=95">
+  <link rel="stylesheet" href="/styles.css?v=100">
+  <link rel="stylesheet" href="/extras.css?v=100">
 </head>
 <body>
   <main id="auth" class="auth-wrap" hidden>
@@ -349,70 +349,139 @@
       </section>
 
       <section class="view" id="view-settings" hidden>
-        <div class="toolbar"><div><h2>Настройки</h2><p class="muted">Данные, синхронизация и цели</p></div></div>
-        <div class="grid-2 settings-grid">
-          <div class="settings-col">
-            <div class="panel">
-              <h3>Mi Fitness (Xiaomi)</h3>
-              <p class="muted">Шаги, сон, пульс, стресс, SpO₂, калории и тренировки. Данные можно получать из облака Xiaomi или загрузить ZIP-архивом.</p>
-              <p class="tiny muted" id="xiaomiSchedule">Автообновление: раз в час · последние 3 дня</p>
-              <div id="xiaomiConnected" hidden>
-                <div class="gym-state">
-                  <div class="gym-connected"><span class="gym-dot"></span>Аккаунт подключён</div>
-                  <p class="tiny muted">Регион: <span id="xiaomiRegion">—</span></p>
-                  <p class="tiny muted">Последняя синхронизация: <span id="xiaomiLastSync">—</span></p>
-                  <p class="tiny muted">Загружено: <span id="xiaomiCounts">0</span></p>
-                  <p class="tiny muted" id="xiaomiError" hidden></p>
+        <div class="wo-page settings-page">
+
+          <div class="wo-top-nav" id="settingsTopNav" hidden>
+
+            <button class="btn outline wo-back settings-back" id="settingsBack" type="button" hidden>← Назад к настройкам</button>
+
+          </div>
+
+          <div class="panel wo-hero settings-hero">
+
+            <div class="wo-hero-top">
+
+              <div class="wo-hero-main">
+
+                <div class="wo-hero-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="settingsHeroIconPath" d="M4 6h5M13 6h7M4 12h11M19 12h1M4 18h3M11 18h9"/></svg></div>
+
+                <div>
+
+                  <div class="eyebrow">НАСТРОЙКИ</div>
+
+                  <h2 class="wo-hero-title" id="settingsTitle">Настройки</h2>
+
+                  <div class="wo-hero-meta"><span id="settingsSub">Выберите раздел настроек</span></div>
+
                 </div>
-                <div class="xiaomi-window">
-                  <div class="xiaomi-window-head"><span>Глубина синхронизации</span><b id="xiaomiWindowBadge">3 дн.</b></div>
-                  <div class="pills xiaomi-days-pills" id="xiaomiDaysPills">
-                    <button type="button" data-days="3">3 дн</button>
-                    <button type="button" data-days="7">7 дн</button>
-                    <button type="button" data-days="14">14 дн</button>
-                    <button type="button" data-days="30">30 дн</button>
-                    <button type="button" data-days="90">90 дн</button>
-                    <button type="button" data-days="365">Год</button>
-                    <button type="button" data-days="custom" title="Своё значение">…</button>
-                  </div>
-                  <form class="xiaomi-custom-days" id="xiaomiSyncDaysForm" hidden><input name="days" id="xiaomiSyncDays" type="number" min="1" max="365" placeholder="Дней (1–365)" required><button class="btn outline" type="submit">Ок</button></form>
-                </div>
-                <div class="actions"><button class="btn outline" type="button" id="xiaomiSync">Синхронизировать</button><button class="btn outline" type="button" id="xiaomiRelogin">Обновить вход</button><button class="text-btn danger-text" type="button" id="xiaomiDisconnect">Отключить</button></div>
+
               </div>
-              <div id="xiaomiDisconnected">
-                <div class="actions"><button class="btn primary" type="button" id="xiaomiConnect">Подключить Mi Fitness</button></div>
-                <p class="tiny muted">Понадобится аккаунт Xiaomi / Mi Fitness. Вход подтверждается по ссылке; сессия хранится в зашифрованном виде.</p>
-              </div>
-              <div class="xiaomi-login" id="xiaomiLogin" hidden>
-                <p class="muted tiny">Откройте ссылку и подтвердите вход в аккаунт Xiaomi.</p>
-                <p class="tiny"><a id="xiaomiLoginLink" href="#" target="_blank" rel="noopener">Подтвердить вход в Xiaomi</a></p>
-                <button class="text-btn" type="button" id="xiaomiCancel">Отмена</button>
-              </div>
-              <div class="settings-section">
-                <button class="settings-toggle" type="button" id="importToggle" aria-expanded="true" aria-controls="importSectionBody">
-                  <span class="eyebrow">ИМПОРТ ЧЕРЕЗ ФАЙЛ</span>
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-                </button>
-                <div class="settings-section-body" id="importSectionBody">
-                  <b class="settings-subhead">Импорт данных</b>
-                  <p class="muted">Загрузите ZIP-архив и введите пароль от него. Пароль используется только для чтения архива и не сохраняется.</p>
-                  <div class="actions"><button class="btn primary" id="importOpen2">Загрузить архив</button><button class="text-btn" type="button" id="importHistoryShow" hidden>История импортов</button></div>
-                  <div id="importStatus" class="import-status-inline" hidden>
-                    <div class="import-status-head"><b>История импортов</b><button class="text-btn" type="button" id="importStatusClose">Скрыть</button></div>
-                    <div class="import-table-wrap"><table class="import-table"><thead><tr><th>Начало</th><th>Файл</th><th>Статус</th><th>Прогресс</th></tr></thead><tbody id="importRows"></tbody></table></div>
-                  </div>
-                </div>
-              </div>
+
             </div>
-            <div class="panel"><h3>Время и регион</h3><form id="timezoneForm"><label>Часовой пояс<select name="timezone" id="timezoneSelect"><option value="Europe/Kaliningrad">Калининград (UTC+2)</option><option value="Europe/Moscow">Москва (UTC+3)</option><option value="Europe/Samara">Самара (UTC+4)</option><option value="Asia/Yekaterinburg">Екатеринбург (UTC+5)</option><option value="Asia/Omsk">Омск (UTC+6)</option><option value="Asia/Novosibirsk">Новосибирск (UTC+7)</option><option value="Asia/Krasnoyarsk">Красноярск (UTC+8)</option><option value="Asia/Irkutsk">Иркутск (UTC+9)</option><option value="Asia/Yakutsk">Якутск (UTC+10)</option><option value="Asia/Vladivostok">Владивосток (UTC+11)</option><option value="Asia/Magadan">Магадан (UTC+11)</option><option value="Asia/Kamchatka">Камчатка (UTC+12)</option><option value="UTC">UTC</option><option value="Europe/Berlin">Берлин (UTC+1)</option><option value="Europe/London">Лондон (UTC+0)</option><option value="Asia/Almaty">Алматы (UTC+5)</option><option value="Asia/Tbilisi">Тбилиси (UTC+4)</option><option value="Asia/Dubai">Дубай (UTC+4)</option><option value="America/New_York">Нью-Йорк (UTC−5)</option></select></label><div class="actions"><button class="btn primary" type="submit">Сохранить</button></div></form><p class="tiny muted">Влияет на отображение времени и разбивку по дням для новых импортов и синхронизации. Ранее загруженные данные остаются в исходном поясе.</p></div>
+
           </div>
-          <div class="settings-col">
-            <div class="panel"><h3>Open Gym</h3><p class="muted">Подключите личный токен Open Gym с разрешением «Тренировки: просмотр». Токен хранится в зашифрованном виде.</p><p class="tiny muted" id="gymSchedule">Автообновление: раз в час · вся история по токену</p><div class="gym-state" id="gymState" hidden><div class="gym-connected"><span class="gym-dot"></span>Токен сохранён</div><p class="tiny muted">Сервер: <span id="gymServer"></span></p><p class="tiny muted">Токен: <span class="token-mask">ogt_••••••••</span></p><p class="tiny muted">Тренировок Open Gym: <span id="gymWorkouts">0</span></p></div><form id="gymForm"><label>Адрес сервера<input name="base_url" value="https://opengym.qbav.online" required></label><label>Токен Open Gym<input name="token" type="password" placeholder="ogt_…" autocomplete="off" required></label><div class="actions"><button class="btn primary" type="submit" id="gymConnect">Подключить</button></div></form><div class="actions" id="gymActions" hidden><button class="btn outline" type="button" id="gymSync">Синхронизировать</button><button class="btn outline" type="button" id="gymReplace">Заменить токен</button><button class="text-btn danger-text" type="button" id="gymDisconnect">Отключить</button></div><p class="tiny muted">Создайте токен в Open Gym → Настройки → API-токены, только чтение тренировок.</p></div>
-            <div class="panel"><h3>Объединение тренировок</h3><p class="muted">Open Gym — основная запись тренировки. Данные Mi Fitness (пульс, калории, дистанция) дополняют её. Тренировки со стартом в пределах окна считаются одной.</p><form id="mergeForm"><label>Окно объединения, минут<input name="minutes" id="mergeWindow" type="number" min="5" max="240" step="5" value="60" required></label><div class="actions"><button class="btn primary" type="submit">Сохранить</button></div></form><p class="tiny muted">По умолчанию 60 минут. Диапазон: 5–240 минут.</p></div>
-            <div class="panel"><h3>Цели</h3><p class="muted">Прогресс к целям показывается в сводке дня и в недельной прогрессии. Значение 0 отключает цель.</p><form id="goalsForm"><span class="eyebrow goals-week-label">НА ДЕНЬ</span><div class="goals-fields"><label>Шаги<input name="steps" type="number" min="0" max="100000" step="500" required></label><label>Активные калории<input name="calories" type="number" min="0" max="20000" step="50" required></label><label>Сон, часов<input name="sleep_hours" type="number" min="0" max="24" step="0.5" required></label><label>Минуты активности<input name="intensity_minutes" type="number" min="0" max="1440" step="5" required></label></div><span class="eyebrow goals-week-label">НА НЕДЕЛЮ</span><div class="goals-fields"><label>Шаги за неделю<input name="weekly_steps" type="number" min="0" max="700000" step="1000" required></label><label>Минуты активности за неделю<input name="weekly_intensity_minutes" type="number" min="0" max="10080" step="15" required></label><label>Тренировки за неделю<input name="weekly_workouts" type="number" min="0" max="50" step="1" required></label></div><p class="tiny muted">Сон на неделе считается как среднее за ночь и использует дневную цель.</p><div class="actions"><button class="btn primary" type="submit">Сохранить цели</button></div></form></div>
-            <div class="panel"><h3>Физиология и модель нагрузки</h3><p class="muted">Параметры для Banister TRIMP, HRmax (Tanaka), долга сна (Kitamura) и усталости мышц.</p><form id="physiologyForm"><div class="goals-fields"><label>Возраст (лет)<input name="age" type="number" min="12" max="100" step="1" placeholder="Напр. 29"></label><label>Пол (для TRIMP и силуэта)<select name="sex"><option value="male">Мужской (k=1.92, y=0.64)</option><option value="female">Женский (k=1.67, y=0.86)</option></select></label><label>Вес тела, кг (запасной)<input name="weight_kg" type="number" min="30" max="300" step="0.1" placeholder="Из Mi Fitness"></label><label>Рост, см<input name="height_cm" type="number" min="100" max="240" step="1" placeholder="Опционально"></label><label>Норма сна (OSD), ч<input name="sleep_need_hours" type="number" min="4" max="12" step="0.25" placeholder="7.5"></label><label>HRmax, уд/мин<input name="hr_max" type="number" min="110" max="230" step="1" placeholder="Авто (Tanaka)"></label></div><label>Уровень подготовки<select name="training_level"><option value="beginner">Начальный (восстановление длиннее)</option><option value="intermediate">Средний (24 / 30 / 48 ч)</option><option value="advanced">Продвинутый (ускоренная адаптация)</option></select></label><div class="consent" style="padding:8px 0"><div style="padding-right:10px"><b style="font-size:12px">Учитывать несиловые тренировки в усталости мышц</b><p class="tiny muted">Плавание, сноуборд, бег, велосипед, теннис и скакалка из Mi Fitness</p></div><label class="switch"><input name="include_sport_fatigue" type="checkbox" checked><span></span></label></div><p class="tiny muted">Пол влияет на лактатную кривую Banister (TRIMP) и на анатомический силуэт в разделе «Состояние» → «Усталость мышц».</p><p class="tiny muted" id="physioDerived"></p><div class="actions"><button class="btn primary" type="submit">Сохранить профиль</button></div></form></div>
-            <div class="panel" id="adminPanel" hidden><h3>Приглашения</h3><p class="muted">Ссылка действует 7 дней и работает один раз. Отправьте её новому участнику.</p><button class="btn outline" id="inviteCreate">Создать ссылку-приглашение</button><a id="newInvite" class="invite-code" target="_blank" rel="noopener" hidden></a><p id="inviteMeta" class="tiny muted" hidden></p></div>
+        <div id="settingsHub" class="settings-hub">
+      <button type="button" class="settings-category" data-settings-cat="integrations">
+        <span class="settings-category-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1M14 11a5 5 0 0 0-7.1 0l-2 2A5 5 0 0 0 12 20.1l1.1-1.1"/></svg></span>
+        <span class="settings-category-text"><b>Интеграции</b><small>Mi Fitness, Open Gym и импорт архива</small></span>
+        <span class="settings-category-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>
+      </button>
+      <button type="button" class="settings-category" data-settings-cat="workouts">
+        <span class="settings-category-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/></svg></span>
+        <span class="settings-category-text"><b>Тренировки</b><small>Объединение записей Open Gym и Mi Fitness</small></span>
+        <span class="settings-category-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>
+      </button>
+      <button type="button" class="settings-category" data-settings-cat="goals">
+        <span class="settings-category-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"/></svg></span>
+        <span class="settings-category-text"><b>Цели</b><small>Дневные и недельные цели по активности и сну</small></span>
+        <span class="settings-category-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>
+      </button>
+      <button type="button" class="settings-category" data-settings-cat="profile">
+        <span class="settings-category-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0"/></svg></span>
+        <span class="settings-category-text"><b>Профиль и расчёты</b><small>Физиология, пол, норма сна и модель нагрузки</small></span>
+        <span class="settings-category-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>
+      </button>
+      <button type="button" class="settings-category" data-settings-cat="region">
+        <span class="settings-category-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg></span>
+        <span class="settings-category-text"><b>Регион и время</b><small>Часовой пояс для отображения и разбивки по дням</small></span>
+        <span class="settings-category-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>
+      </button>
+      <button type="button" class="settings-category" data-settings-cat="access" id="settingsAccessCategory" hidden>
+        <span class="settings-category-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 19v-1.5a4.5 4.5 0 0 0-9 0V19M11.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM19 8v6M16 11h6"/></svg></span>
+        <span class="settings-category-text"><b>Доступ</b><small>Приглашения для новых пользователей</small></span>
+        <span class="settings-category-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>
+      </button>
+        </div>
+        <div id="settingsDetail" class="settings-detail" hidden>
+    <div class="settings-detail-panel" data-settings-panel="integrations" hidden>
+        <div class="panel">
+          <h3>Mi Fitness (Xiaomi)</h3>
+          <p class="muted">Шаги, сон, пульс, стресс, SpO₂, калории и тренировки. Данные можно получать из облака Xiaomi или загрузить ZIP-архивом.</p>
+          <p class="tiny muted" id="xiaomiSchedule">Автообновление: раз в час · последние 3 дня</p>
+          <div id="xiaomiConnected" hidden>
+            <div class="gym-state">
+              <div class="gym-connected"><span class="gym-dot"></span>Аккаунт подключён</div>
+              <p class="tiny muted">Регион: <span id="xiaomiRegion">—</span></p>
+              <p class="tiny muted">Последняя синхронизация: <span id="xiaomiLastSync">—</span></p>
+              <p class="tiny muted">Загружено: <span id="xiaomiCounts">0</span></p>
+              <p class="tiny muted" id="xiaomiError" hidden></p>
+            </div>
+            <div class="xiaomi-window">
+              <div class="xiaomi-window-head"><span>Глубина синхронизации</span><b id="xiaomiWindowBadge">3 дн.</b></div>
+              <div class="pills xiaomi-days-pills" id="xiaomiDaysPills">
+                <button type="button" data-days="3">3 дн</button>
+                <button type="button" data-days="7">7 дн</button>
+                <button type="button" data-days="14">14 дн</button>
+                <button type="button" data-days="30">30 дн</button>
+                <button type="button" data-days="90">90 дн</button>
+                <button type="button" data-days="365">Год</button>
+                <button type="button" data-days="custom" title="Своё значение">…</button>
+              </div>
+              <form class="xiaomi-custom-days" id="xiaomiSyncDaysForm" hidden><input name="days" id="xiaomiSyncDays" type="number" min="1" max="365" placeholder="Дней (1–365)" required><button class="btn outline" type="submit">Ок</button></form>
+            </div>
+            <div class="actions"><button class="btn outline" type="button" id="xiaomiSync">Синхронизировать</button><button class="btn outline" type="button" id="xiaomiRelogin">Обновить вход</button><button class="text-btn danger-text" type="button" id="xiaomiDisconnect">Отключить</button></div>
           </div>
+          <div id="xiaomiDisconnected">
+            <div class="actions"><button class="btn primary" type="button" id="xiaomiConnect">Подключить Mi Fitness</button></div>
+            <p class="tiny muted">Понадобится аккаунт Xiaomi / Mi Fitness. Вход подтверждается по ссылке; сессия хранится в зашифрованном виде.</p>
+          </div>
+          <div class="xiaomi-login" id="xiaomiLogin" hidden>
+            <p class="muted tiny">Откройте ссылку и подтвердите вход в аккаунт Xiaomi.</p>
+            <p class="tiny"><a id="xiaomiLoginLink" href="#" target="_blank" rel="noopener">Подтвердить вход в Xiaomi</a></p>
+            <button class="text-btn" type="button" id="xiaomiCancel">Отмена</button>
+          </div>
+  <div class="settings-section" data-dc-id="settings-import">
+    <div class="eyebrow">ИМПОРТ ЧЕРЕЗ ФАЙЛ</div>
+    <div class="settings-section-body" id="importSectionBody">
+      <p class="muted">Загрузите ZIP-архив и введите пароль от него. Пароль используется только для чтения архива и не сохраняется.</p>
+      <div class="actions"><button class="btn primary" id="importOpen2">Загрузить архив</button><button class="text-btn" type="button" id="importHistoryShow" hidden>История импортов</button></div>
+      <div id="importStatus" class="import-status-inline" hidden>
+        <div class="import-status-head"><b>История импортов</b><button class="text-btn" type="button" id="importStatusClose">Скрыть</button></div>
+        <div class="import-table-wrap"><table class="import-table"><thead><tr><th>Начало</th><th>Файл</th><th>Статус</th><th>Прогресс</th></tr></thead><tbody id="importRows"></tbody></table></div>
+      </div>
+
+
+    </div>
+  </div>
+</div>
+        <div class="panel"><h3>Open Gym</h3><p class="muted">Подключите личный токен Open Gym с разрешением «Тренировки: просмотр». Токен хранится в зашифрованном виде.</p><p class="tiny muted" id="gymSchedule">Автообновление: раз в час · вся история по токену</p><div class="gym-state" id="gymState" hidden><div class="gym-connected"><span class="gym-dot"></span>Токен сохранён</div><p class="tiny muted">Сервер: <span id="gymServer"></span></p><p class="tiny muted">Токен: <span class="token-mask">ogt_••••••••</span></p><p class="tiny muted">Тренировок Open Gym: <span id="gymWorkouts">0</span></p></div><form id="gymForm"><label>Адрес сервера<input name="base_url" value="https://opengym.qbav.online" required></label><label>Токен Open Gym<input name="token" type="password" placeholder="ogt_…" autocomplete="off" required></label><div class="actions"><button class="btn primary" type="submit" id="gymConnect">Подключить</button></div></form><div class="actions" id="gymActions" hidden><button class="btn outline" type="button" id="gymSync">Синхронизировать</button><button class="btn outline" type="button" id="gymReplace">Заменить токен</button><button class="text-btn danger-text" type="button" id="gymDisconnect">Отключить</button></div><p class="tiny muted">Создайте токен в Open Gym → Настройки → API-токены, только чтение тренировок.</p></div>
+    </div>
+    <div class="settings-detail-panel" data-settings-panel="workouts" hidden>
+        <div class="panel"><h3>Объединение тренировок</h3><p class="muted">Open Gym — основная запись тренировки. Данные Mi Fitness (пульс, калории, дистанция) дополняют её. Тренировки со стартом в пределах окна считаются одной.</p><form id="mergeForm"><label>Окно объединения, минут<input name="minutes" id="mergeWindow" type="number" min="5" max="240" step="5" value="60" required></label><div class="actions"><button class="btn primary" type="submit">Сохранить</button></div></form><p class="tiny muted">По умолчанию 60 минут. Диапазон: 5–240 минут.</p></div>
+    </div>
+    <div class="settings-detail-panel" data-settings-panel="goals" hidden>
+        <div class="panel"><h3>Цели</h3><p class="muted">Прогресс к целям показывается в сводке дня и в недельной прогрессии. Значение 0 отключает цель.</p><form id="goalsForm"><span class="eyebrow goals-week-label">НА ДЕНЬ</span><div class="goals-fields"><label>Шаги<input name="steps" type="number" min="0" max="100000" step="500" required></label><label>Активные калории<input name="calories" type="number" min="0" max="20000" step="50" required></label><label>Сон, часов<input name="sleep_hours" type="number" min="0" max="24" step="0.5" required></label><label>Минуты активности<input name="intensity_minutes" type="number" min="0" max="1440" step="5" required></label></div><span class="eyebrow goals-week-label">НА НЕДЕЛЮ</span><div class="goals-fields"><label>Шаги за неделю<input name="weekly_steps" type="number" min="0" max="700000" step="1000" required></label><label>Минуты активности за неделю<input name="weekly_intensity_minutes" type="number" min="0" max="10080" step="15" required></label><label>Тренировки за неделю<input name="weekly_workouts" type="number" min="0" max="50" step="1" required></label></div><p class="tiny muted">Сон на неделе считается как среднее за ночь и использует дневную цель.</p><div class="actions"><button class="btn primary" type="submit">Сохранить цели</button></div></form></div>
+    </div>
+    <div class="settings-detail-panel" data-settings-panel="profile" hidden>
+        <div class="panel"><h3>Физиология и модель нагрузки</h3><p class="muted">Параметры для Banister TRIMP, HRmax (Tanaka), долга сна (Kitamura) и усталости мышц.</p><form id="physiologyForm"><div class="goals-fields"><label>Возраст (лет)<input name="age" type="number" min="12" max="100" step="1" placeholder="Напр. 29"></label><label>Пол (для TRIMP и силуэта)<select name="sex"><option value="male">Мужской (k=1.92, y=0.64)</option><option value="female">Женский (k=1.67, y=0.86)</option></select></label><label>Вес тела, кг (запасной)<input name="weight_kg" type="number" min="30" max="300" step="0.1" placeholder="Из Mi Fitness"></label><label>Рост, см<input name="height_cm" type="number" min="100" max="240" step="1" placeholder="Опционально"></label><label>Норма сна (OSD), ч<input name="sleep_need_hours" type="number" min="4" max="12" step="0.25" placeholder="7.5"></label><label>HRmax, уд/мин<input name="hr_max" type="number" min="110" max="230" step="1" placeholder="Авто (Tanaka)"></label></div><label>Уровень подготовки<select name="training_level"><option value="beginner">Начальный (восстановление длиннее)</option><option value="intermediate">Средний (24 / 30 / 48 ч)</option><option value="advanced">Продвинутый (ускоренная адаптация)</option></select></label><div class="consent" style="padding:8px 0"><div style="padding-right:10px"><b style="font-size:12px">Учитывать несиловые тренировки в усталости мышц</b><p class="tiny muted">Плавание, сноуборд, бег, велосипед, теннис и скакалка из Mi Fitness</p></div><label class="switch"><input name="include_sport_fatigue" type="checkbox" checked><span></span></label></div><p class="tiny muted">Пол влияет на лактатную кривую Banister (TRIMP) и на анатомический силуэт в разделе «Состояние» → «Усталость мышц».</p><p class="tiny muted" id="physioDerived"></p><div class="actions"><button class="btn primary" type="submit">Сохранить профиль</button></div></form></div>
+    </div>
+    <div class="settings-detail-panel" data-settings-panel="region" hidden>
+        <div class="panel"><h3>Время и регион</h3><form id="timezoneForm"><label>Часовой пояс<select name="timezone" id="timezoneSelect"><option value="Europe/Kaliningrad">Калининград (UTC+2)</option><option value="Europe/Moscow">Москва (UTC+3)</option><option value="Europe/Samara">Самара (UTC+4)</option><option value="Asia/Yekaterinburg">Екатеринбург (UTC+5)</option><option value="Asia/Omsk">Омск (UTC+6)</option><option value="Asia/Novosibirsk">Новосибирск (UTC+7)</option><option value="Asia/Krasnoyarsk">Красноярск (UTC+8)</option><option value="Asia/Irkutsk">Иркутск (UTC+9)</option><option value="Asia/Yakutsk">Якутск (UTC+10)</option><option value="Asia/Vladivostok">Владивосток (UTC+11)</option><option value="Asia/Magadan">Магадан (UTC+11)</option><option value="Asia/Kamchatka">Камчатка (UTC+12)</option><option value="UTC">UTC</option><option value="Europe/Berlin">Берлин (UTC+1)</option><option value="Europe/London">Лондон (UTC+0)</option><option value="Asia/Almaty">Алматы (UTC+5)</option><option value="Asia/Tbilisi">Тбилиси (UTC+4)</option><option value="Asia/Dubai">Дубай (UTC+4)</option><option value="America/New_York">Нью-Йорк (UTC−5)</option></select></label><div class="actions"><button class="btn primary" type="submit">Сохранить</button></div></form><p class="tiny muted">Влияет на отображение времени и разбивку по дням для новых импортов и синхронизации. Ранее загруженные данные остаются в исходном поясе.</p></div>
+    </div>
+    <div class="settings-detail-panel" data-settings-panel="access" hidden>
+        <div class="panel" id="adminPanel" hidden><h3>Приглашения</h3><p class="muted">Ссылка действует 7 дней и работает один раз. Отправьте её новому участнику.</p><button class="btn outline" id="inviteCreate">Создать ссылку-приглашение</button><a id="newInvite" class="invite-code" target="_blank" rel="noopener" hidden></a><p id="inviteMeta" class="tiny muted" hidden></p></div>
+    </div>
+        </div>
         </div>
       </section>
       <footer>openGym dashboard <span>Ваши данные изолированы и доступны только вашему аккаунту.</span></footer>
@@ -422,7 +491,7 @@
   <dialog id="importDialog" class="dialog"><form id="importForm"><button class="dialog-close" type="button" data-close>×</button><div class="eyebrow">ИМПОРТ ДАННЫХ</div><h2>Архив данных</h2><p class="muted">Выберите ZIP и введите пароль архива. Файл не распаковывается в общую папку.</p><label>ZIP-файл<input name="file" type="file" accept=".zip,application/zip" required></label><label>Пароль архива<input name="password" type="password" autocomplete="off" required></label><div class="dialog-actions"><button class="btn outline" type="button" data-close>Отмена</button><button class="btn primary" type="submit">Импортировать</button></div><p class="error" id="importError"></p></form></dialog>
   <div id="tip" class="tip"></div>
   <div id="toast" class="toast" role="status"></div>
-  <script src="/body-geometry.js?v=95" defer></script>
-  <script src="/app.js?v=95" defer></script>
+  <script src="/body-geometry.js?v=100" defer></script>
+  <script src="/app.js?v=100" defer></script>
 </body>
 </html>

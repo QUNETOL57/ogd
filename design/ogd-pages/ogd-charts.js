@@ -2815,6 +2815,29 @@ function setImportSection(open){const body=$('#importSectionBody'),toggle=$('#im
 
   window.OGD_DATA = { daily, allWorkouts, gymWorkout, swimWorkout, snowWorkout, dayHr };
 
+  const SETTINGS_CATS={
+    integrations:['Интеграции','Mi Fitness, Open Gym и импорт архива','M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1M14 11a5 5 0 0 0-7.1 0l-2 2A5 5 0 0 0 12 20.1l1.1-1.1'],
+    workouts:['Тренировки','Объединение записей Open Gym и Mi Fitness','M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11'],
+    goals:['Цели','Дневные и недельные цели по активности и сну','M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z'],
+    profile:['Профиль и расчёты','Физиология, пол, норма сна и модель нагрузки','M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0'],
+    region:['Регион и время','Часовой пояс для отображения и разбивки по дням','M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18'],
+    access:['Доступ','Приглашения для новых пользователей','M16 19v-1.5a4.5 4.5 0 0 0-9 0V19M11.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM19 8v6M16 11h6']
+  };
+  function setSettingsCategory(cat){
+    const valid=cat&&SETTINGS_CATS[cat]?cat:null;
+    const hub=$('#settingsHub'),detail=$('#settingsDetail'),back=$('#settingsBack'),topNav=$('#settingsTopNav');
+    if(hub)hub.hidden=!!valid;
+    if(detail)detail.hidden=!valid;
+    if(back)back.hidden=!valid;
+    if(topNav)topNav.hidden=!valid;
+    $$('[data-settings-panel]').forEach(p=>p.hidden=p.dataset.settingsPanel!==valid);
+    const title=$('#settingsTitle'),sub=$('#settingsSub'),icon=$('#settingsHeroIconPath');
+    if(title)title.textContent=valid?SETTINGS_CATS[valid][0]:'Настройки';
+    if(sub)sub.textContent=valid?SETTINGS_CATS[valid][1]:'Выберите раздел настроек';
+    if(icon)icon.setAttribute('d',valid?SETTINGS_CATS[valid][2]:'M4 6h5M13 6h7M4 12h11M19 12h1M4 18h3M11 18h9');
+  }
+  document.addEventListener('click',e=>{const cat=e.target.closest('[data-settings-cat]');if(cat){setSettingsCategory(cat.dataset.settingsCat);return}if(e.target.closest('#settingsBack'))setSettingsCategory(null)});
+
   const renderCurrentView = () => {
     const view = document.body.dataset.ogdView;
     if (view === 'dashboard') {

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "nextNumber": 19,
+  "nextNumber": 25,
   "comments": [
     {
       "id": "c-241b5d899655",
@@ -433,6 +433,150 @@
       "sentAt": 1797856470373,
       "resolvedAt": 1797856545971,
       "resolution": "Инфо-кнопка на всех карточках «Состояния» теперь абсолютно позиционирована в правом верхнем углу карточки, с отступом контента, чтобы не перекрывать заголовки и легенды."
+    },
+    {
+      "id": "c-581beffce152",
+      "number": 19,
+      "body": "Растении здесь пункты настроек, чтобы они занимали все пространство, сейчас они прожаты клево, мокрают так не круто.",
+      "anchor": {
+        "artboardId": "settings-1440",
+        "dcId": "view-settings",
+        "path": "#view-settings",
+        "tag": "section",
+        "text": "НАСТРОЙКИ Настройки Выберите раздел настроек Интеграции Mi Fitness, Open Gym и импорт архива → Тренировки Объединение записей Open Gym и Mi Fitness → Цели Дневные и недельные цели по активности и сну ",
+        "html": "<section class=\"view\" id=\"view-settings\" data-dc-id=\"view-settings\">\n        <div class=\"wo-page settings-page\">\n\n          <div class=\"wo-top-nav\" id=\"settingsTopNav\" hidden=\"\">\n\n            <button class=\"btn outline wo-back settings-back\" id=\"settingsBack\" type=\"button\" hidden=\"\">← Назад к настройкам</button>\n\n          </div>\n\n          <div class=\"panel wo-hero settings-hero\">\n\n            <div class=\"wo-hero-top\">\n\n              <div class=\"wo-hero-main\">\n\n                <div class=\"wo-hero-icon\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path id=\"settingsHeroIconPath\" d=\"M4 6h5M13 6h7M4 12h11M19 12h1M4 18h3M11 18h9\"></path></svg></div>\n\n                <div>\n\n                  <div class=\"eyebrow\">НАСТРОЙКИ</div>\n\n                  <h2 class=\"wo-hero-title\" id=\"settingsTitle\">Настройки</h2>\n\n                  <div class=\"wo-hero-meta\"><span id=\"settingsSub\">Выберите раздел настроек</span></div>\n\n                </div>\n\n              </div>\n\n            </div>\n\n          </div>\n        <div id=\"settingsHub\" class=\"settings-hub\" data-dc-id=\"settings-categories\">\n      <button type=\"button\" class=\"settings-category\" data-settings-cat=\"integrations\" data-dc-id=\"settings-cat-i",
+        "rect": {
+          "x": 264,
+          "y": 28,
+          "width": 1148,
+          "height": 379.4609375
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1797858736382,
+      "sentAt": 1797858812105,
+      "resolvedAt": 1797858841930,
+      "resolution": "Растянул плитки разделов настроек на всю доступную ширину контента: убрал ограничение max-width у сетки категорий, карточки занимают всё пространство в две колонки."
+    },
+    {
+      "id": "c-139de04884a0",
+      "number": 20,
+      "body": "Сделать, чтобы эти плашки были на весь экран, сейчас они занимают часть экрана",
+      "anchor": {
+        "artboardId": "settings-integrations-1440",
+        "dcId": "settings-xiaomi",
+        "path": "#settingsDetail > div:nth-of-type(1) > div:nth-of-type(1)",
+        "tag": "div",
+        "text": "Mi Fitness (Xiaomi) Шаги, сон, пульс, стресс, SpO₂, калории и тренировки. Данные можно получать из облака Xiaomi или загрузить ZIP-архивом. Автообновление: раз в час · последние 14 дн. Аккаунт подключ",
+        "html": "<div class=\"panel\" data-dc-id=\"settings-xiaomi\">\n          <h3>Mi Fitness (Xiaomi)</h3>\n          <p class=\"muted\">Шаги, сон, пульс, стресс, SpO₂, калории и тренировки. Данные можно получать из облака Xiaomi или загрузить ZIP-архивом.</p>\n          <p class=\"tiny muted\" id=\"xiaomiSchedule\">Автообновление: раз в час · последние 14 дн.</p>\n          <div id=\"xiaomiConnected\">\n            <div class=\"gym-state\">\n              <div class=\"gym-connected\"><span class=\"gym-dot\"></span>Аккаунт подключён</div>\n              <p class=\"tiny muted\">Регион: <span id=\"xiaomiRegion\">ru</span></p>\n              <p class=\"tiny muted\">Последняя синхронизация: <span id=\"xiaomiLastSync\">17.12, 21:05</span></p>\n              <p class=\"tiny muted\">Загружено: <span id=\"xiaomiCounts\">365 показ. · 34 трен.</span></p>\n            </div>\n            <div class=\"xiaomi-window\">\n              <div class=\"xiaomi-window-head\"><span>Глубина синхронизации</span><b id=\"xiaomiWindowBadge\">14 дн.</b></div>\n              <div class=\"pills xiaomi-days-pills\" id=\"xiaomiDaysPills\">\n                <button type=\"button\" data-days=\"3\">3 дн</button>\n                <button type=\"button\" data-days=\"7\">7 дн</button>\n         ",
+        "rect": {
+          "x": 264,
+          "y": 211.1796875,
+          "width": 860,
+          "height": 365
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1797858764387,
+      "sentAt": 1797858812105,
+      "resolvedAt": 1797858841930,
+      "resolution": "Сделал панели внутри разделов настроек на всю ширину экрана: убрал ограничение max-width у settings-detail и растянул карточки Mi Fitness, Open Gym и импорта на весь контент."
+    },
+    {
+      "id": "c-528b3a1542b1",
+      "number": 21,
+      "body": "Прижме эту надпись к низу экрана, чтобы она всегда отображалась в самом низу, но не перекрывала элементы, то есть если идет скрол, она просто должна быть самым низу. Это чистый футер.",
+      "anchor": {
+        "artboardId": "settings-workouts-1440",
+        "dcId": "app-footer",
+        "path": "#app > section:nth-of-type(1) > footer:nth-of-type(1)",
+        "tag": "footer",
+        "text": "openGym dashboard Ваши данные изолированы и доступны только вашему аккаунту.",
+        "html": "<footer data-dc-id=\"app-footer\">openGym dashboard <span>Ваши данные изолированы и доступны только вашему аккаунту.</span></footer>",
+        "rect": {
+          "x": 264,
+          "y": 462.6796875,
+          "width": 1148,
+          "height": 39
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1797858809153,
+      "sentAt": 1797858812105,
+      "resolvedAt": 1797858841930,
+      "resolution": "Прижал футер к низу: main-area стал flex-колонкой с min-height: 100vh и margin-top: auto у футера — он всегда внизу экрана или контента и не перекрывает элементы при скролле."
+    },
+    {
+      "id": "c-1501a020fbc7",
+      "number": 22,
+      "body": "Заменить здесь стрелки вправо на галку или стрелку без хвоста как это называется.",
+      "anchor": {
+        "artboardId": "settings-1440",
+        "dcId": "settings-cat-workouts",
+        "path": "#settingsHub > button:nth-of-type(2)",
+        "tag": "button",
+        "text": "Тренировки Объединение записей Open Gym и Mi Fitness →",
+        "html": "<button type=\"button\" class=\"settings-category\" data-settings-cat=\"workouts\" data-dc-id=\"settings-cat-workouts\">\n        <span class=\"settings-category-icon\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11\"></path></svg></span>\n        <span class=\"settings-category-text\"><b>Тренировки</b><small>Объединение записей Open Gym и Mi Fitness</small></span>\n        <span class=\"settings-category-arrow\" aria-hidden=\"true\">→</span>\n      </button>",
+        "rect": {
+          "x": 845,
+          "y": 160.1796875,
+          "width": 567,
+          "height": 74.09375
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1797858931249,
+      "sentAt": 1797859029298,
+      "resolvedAt": 1797859124858,
+      "resolution": "Заменил стрелки → у плиток разделов настроек на компактный шеврон (стрелку без хвоста) в виде SVG."
+    },
+    {
+      "id": "c-44a10b505530",
+      "number": 23,
+      "body": "Этот импорт данных относится к Сяоме, пуская они будут в одной плашке.",
+      "anchor": {
+        "artboardId": "settings-integrations-1440",
+        "dcId": "settings-import",
+        "path": "#settingsDetail > div:nth-of-type(1) > div:nth-of-type(3)",
+        "tag": "div",
+        "text": "Импорт данных Загрузите ZIP-архив и введите пароль от него. Пароль используется только для чтения архива и не сохраняется. Загрузить архив История импортов Скрыть НАЧАЛО ФАЙЛ СТАТУС ПРОГРЕСС 17.12, 19",
+        "html": "<div class=\"panel\" data-dc-id=\"settings-import\">\n          <h3>Импорт данных</h3>\n              <p class=\"muted\">Загрузите ZIP-архив и введите пароль от него. Пароль используется только для чтения архива и не сохраняется.</p>\n              <div class=\"actions\"><button class=\"btn primary\" id=\"importOpen2\" type=\"button\">Загрузить архив</button></div>\n              <div id=\"importStatus\" class=\"import-status-inline\">\n                <div class=\"import-status-head\"><b>История импортов</b><button class=\"text-btn\" type=\"button\" id=\"importStatusClose\">Скрыть</button></div>\n                <div class=\"import-table-wrap\"><table class=\"import-table\"><thead><tr><th>Начало</th><th>Файл</th><th>Статус</th><th>Прогресс</th></tr></thead><tbody id=\"importRows\">\n                  <tr><td>17.12, 19:40</td><td class=\"import-file\">mi_fitness_20261217.zip</td><td><span class=\"import-state ok\">Готово · 365 показ. / 34 трен.</span></td><td><div class=\"import-progress done\"><div class=\"import-progress-track\"><div class=\"import-progress-bar\" style=\"width:100%\"></div></div></div></td></tr>\n                  <tr><td>10.12, 14:12</td><td class=\"import-file\">mi_fitness_backup.zip</td><td><span class=\"import-st",
+        "rect": {
+          "x": 264,
+          "y": 905.1796875,
+          "width": 1148,
+          "height": 310.1875
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1797858960675,
+      "sentAt": 1797859029298,
+      "resolvedAt": 1797859124858,
+      "resolution": "Перенёс импорт данных внутрь плашки Mi Fitness (Xiaomi) отдельным блоком «Импорт через файл»; отдельная плашка импорта убрана."
+    },
+    {
+      "id": "c-dffebe694998",
+      "number": 24,
+      "body": "Почему здесь прижаток вверху? Сделай по центру как везде",
+      "anchor": {
+        "artboardId": "auth-844",
+        "dcId": "auth-page",
+        "path": "#auth",
+        "tag": "main",
+        "text": "openGym dashboard Имя пользователя Пароль Войти",
+        "html": "<main id=\"auth\" class=\"auth-wrap\" data-dc-id=\"auth-page\">\n    <section class=\"auth-card\" data-dc-id=\"auth-card\">\n      <h1 class=\"auth-logo\" aria-label=\"openGym dashboard\" data-dc-id=\"auth-logo\">\n        <span class=\"logo-line\">\n          <svg viewBox=\"80 169 352 174\" aria-hidden=\"true\"><path d=\"M80 242h352v28H80zM80 199h36v114H80zM131 169h47v174h-47zM334 169h47v174h-47zM396 199h36v114h-36z\"></path></svg>\n          <span class=\"logo-word\">open<span>Gym</span></span>\n        </span>\n        <span class=\"logo-caption\">dashboard</span>\n      </h1>\n      <form id=\"authForm\" data-dc-id=\"auth-form\">\n        <label>Имя пользователя<input name=\"username\" value=\"qunetol\" autocomplete=\"username\" required=\"\" minlength=\"2\" maxlength=\"40\"></label>\n        <label>Пароль<input name=\"password\" type=\"password\" value=\"••••••••••••\" autocomplete=\"current-password\" required=\"\" minlength=\"12\"></label>\n        <label id=\"confirmField\" hidden=\"\">Повторите пароль<input name=\"confirm\" type=\"password\" value=\"••••••••••••\" autocomplete=\"new-password\" minlength=\"12\" disabled=\"\"></label>\n        <button class=\"btn primary full\" type=\"submit\" id=\"authSubmit\" data-dc-id=\"auth-submit\">Войти</button>\n      </form>",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 844,
+          "height": 540
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1797858998479,
+      "sentAt": 1797859029298,
+      "resolvedAt": 1797859124858,
+      "resolution": "Убрал правило, прижимавшее карточку входа к верху в низком landscape-окне; теперь на 844px страница входа центрируется по вертикали и горизонтали, как на остальных разрешениях."
     }
   ]
 }
