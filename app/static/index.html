@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#000000">
   <title>openGym dashboard</title>
-  <link rel="stylesheet" href="/styles.css?v=93">
-  <link rel="stylesheet" href="/extras.css?v=93">
+  <link rel="stylesheet" href="/styles.css?v=95">
+  <link rel="stylesheet" href="/extras.css?v=95">
 </head>
 <body>
   <main id="auth" class="auth-wrap" hidden>
@@ -267,29 +267,18 @@
 
         <div class="grid-2">
           <div class="panel">
-            <div class="panel-head"><div><h3>Тренировки по видам спорта</h3><p class="muted">Количество занятий и суммарное время</p></div><span class="unit" id="sportSub"></span></div>
+            <div class="panel-head"><div><h3>Сравнение тренировок</h3><p class="muted">Топ-6 самых частых видов за период</p></div><span class="unit" id="sportSub"></span></div>
             <div id="sportBreakdown" class="sport-breakdown"></div>
           </div>
           <div class="panel">
-            <div class="panel-head"><div><h3>Тренировки по месяцам</h3><p class="muted">Распределение по видам спорта</p></div><div id="monthlyWorkoutLegend" class="legend"></div></div>
+            <div class="panel-head"><div><h3>Тренировки по месяцам</h3><p class="muted">Количество тренировок за месяц</p></div></div>
             <div class="chart-box short"><canvas id="monthlyWorkoutsChart"></canvas></div>
           </div>
         </div>
 
-        <div class="grid-2">
-          <div class="panel">
-            <div class="panel-head"><div><h3>Плавание</h3><p class="muted" id="swimSub">Дистанция и пульс по заплывам</p></div><div class="pills" id="swimPills"><button data-swim="dist" class="active">Дистанция и пульс</button><button data-swim="pace">Темп и гребки</button><button data-swim="swolf">SWOLF</button></div></div>
-            <div class="chart-box short"><canvas id="swimChart"></canvas></div>
-          </div>
-          <div class="panel">
-            <div class="panel-head"><div><h3>Пульсовые зоны в тренировках</h3><p class="muted">Время по зонам, часы</p></div><div class="legend"><span><i class="dot lime"></i>Разминка</span><span><i class="dot green"></i>Жиросжиг.</span><span><i class="dot amber"></i>Аэробная</span><span><i class="dot red"></i>Анаэроб.+</span></div></div>
-            <div class="chart-box short"><canvas id="zonesChart"></canvas></div>
-          </div>
-        </div>
-
         <div class="panel">
-          <div class="panel-head"><div><h3>Сноуборд</h3><p class="muted" id="snowSub">Активное время на склоне и средний пульс по сессиям</p></div><div class="pills" id="snowPills"><button data-snow="time" class="active">Время и пульс</button><button data-snow="load">Нагрузка (TL) и эффект</button><button data-snow="zones">Интенсивность</button></div></div>
-          <div class="chart-box short"><canvas id="snowChart"></canvas></div>
+          <div class="panel-head"><div><h3>Пульсовые зоны в тренировках</h3><p class="muted">Время по зонам, часы</p></div><div class="legend"><span><i class="dot lime"></i>Разминка</span><span><i class="dot green"></i>Жиросжиг.</span><span><i class="dot amber"></i>Аэробная</span><span><i class="dot red"></i>Анаэроб.+</span></div></div>
+          <div class="chart-box short"><canvas id="zonesChart"></canvas></div>
         </div>
 
         <div class="grid-2">
@@ -330,10 +319,6 @@
           <div id="records" class="rec-grid"></div>
         </div>
 
-        <div class="panel">
-          <div class="panel-head"><div><h3>Последние тренировки</h3><p class="muted">Детали последних занятий</p></div><div class="pills" id="woFilter"><button data-cat="all" class="active">Все</button><button data-cat="swimming">Плавание</button><button data-cat="tennis">Теннис</button><button data-cat="snowboarding">Сноуборд</button><button data-cat="other">Зал / бег</button></div></div>
-          <div class="wo-wrap"><table class="wo-tbl" id="woTable"></table></div>
-        </div>
       </section>
 
       <section class="view" id="view-workouts" hidden>
@@ -437,7 +422,7 @@
   <dialog id="importDialog" class="dialog"><form id="importForm"><button class="dialog-close" type="button" data-close>×</button><div class="eyebrow">ИМПОРТ ДАННЫХ</div><h2>Архив данных</h2><p class="muted">Выберите ZIP и введите пароль архива. Файл не распаковывается в общую папку.</p><label>ZIP-файл<input name="file" type="file" accept=".zip,application/zip" required></label><label>Пароль архива<input name="password" type="password" autocomplete="off" required></label><div class="dialog-actions"><button class="btn outline" type="button" data-close>Отмена</button><button class="btn primary" type="submit">Импортировать</button></div><p class="error" id="importError"></p></form></dialog>
   <div id="tip" class="tip"></div>
   <div id="toast" class="toast" role="status"></div>
-  <script src="/body-geometry.js?v=93" defer></script>
-  <script src="/app.js?v=93" defer></script>
+  <script src="/body-geometry.js?v=95" defer></script>
+  <script src="/app.js?v=95" defer></script>
 </body>
 </html>
