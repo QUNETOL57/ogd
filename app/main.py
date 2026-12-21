@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 import httpx
 from cryptography.fernet import Fernet, InvalidToken
 from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import BigInteger, Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, JSON, String, Text, UniqueConstraint, create_engine, delete, func, or_, select, text
@@ -24,6 +25,7 @@ from sqlalchemy.orm import DeclarativeBase, Session, mapped_column, sessionmaker
 
 from .importer import archive_digest, exercise_aliases, exercise_label, exercise_overrides, iter_health_zip
 from .merging import DEFAULT_WINDOW_MINUTES, MAX_WINDOW_MINUTES, MIN_WINDOW_MINUTES, pair_workouts, window_seconds
+from .science import compute_recovery_dashboard, is_valid_sleep_minutes, sport_category
 from .series import SERIES_KEYS, aggregate_workout_series, hr_summary
 
 BASE = Path(__file__).parent
@@ -33,6 +35,7 @@ DB_URL = os.environ["DATABASE_URL"]
 engine = create_engine(DB_URL, pool_pre_ping=True)
 SessionLocal = sessionmaker(engine, expire_on_commit=False)
 app = FastAPI(title="ogd — openGym dashboard", docs_url=None, redoc_url=None)
+app.add_middleware(GZipMiddleware, minimum_size=800)
 AUTH_ATTEMPTS = {}
 XIAOMI_LOGINS = {}
 XIAOMI_SYNCING = set()
@@ -60,6 +63,14 @@ class User(BaseModelDB):
     goal_weekly_steps = mapped_column(Integer, default=70000, server_default="70000", nullable=False)
     goal_weekly_intensity_minutes = mapped_column(Integer, default=210, server_default="210", nullable=False)
     goal_weekly_workouts = mapped_column(Integer, default=4, server_default="4", nullable=False)
+    age = mapped_column(Integer, nullable=True)
+    sex = mapped_column(String(12), default="male", server_default="male", nullable=False)
+    height_cm = mapped_column(Float, nullable=True)
+    weight_kg = mapped_column(Float, nullable=True)
+    hr_max = mapped_column(Integer, nullable=True)
+    sleep_need_minutes = mapped_column(Integer, nullable=True)
+    training_level = mapped_column(String(16), default="intermediate", server_default="intermediate", nullable=False)
+    include_sport_fatigue = mapped_column(Boolean, default=True, server_default="true", nullable=False)
     created_at = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -270,6 +281,17 @@ class GymInput(BaseModel):
     token: str = Field(min_length=20, max_length=3000, pattern=r"^ogt_[A-Za-z0-9_-]+$")
 
 
+class PhysiologyChoice(BaseModel):
+    age: int | None = Field(default=None, ge=12, le=100)
+    sex: str = Field(default="male", pattern=r"^(male|female)$")
+    height_cm: float | None = Field(default=None, ge=100, le=240)
+    weight_kg: float | None = Field(default=None, ge=30, le=300)
+    hr_max: int | None = Field(default=None, ge=110, le=230)
+    sleep_need_minutes: int | None = Field(default=None, ge=240, le=720)
+    training_level: str = Field(default="intermediate", pattern=r"^(beginner|intermediate|advanced)$")
+    include_sport_fatigue: bool = True
+
+
 @app.on_event("startup")
 def startup():
     BaseModelDB.metadata.create_all(engine)
@@ -291,6 +313,14 @@ def startup():
         conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS goal_weekly_steps INTEGER NOT NULL DEFAULT 70000"))
         conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS goal_weekly_intensity_minutes INTEGER NOT NULL DEFAULT 210"))
         conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS goal_weekly_workouts INTEGER NOT NULL DEFAULT 4"))
+        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS age INTEGER"))
+        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS sex VARCHAR(12) NOT NULL DEFAULT 'male'"))
+        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS height_cm DOUBLE PRECISION"))
+        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS weight_kg DOUBLE PRECISION"))
+        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS hr_max INTEGER"))
+        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS sleep_need_minutes INTEGER"))
+        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS training_level VARCHAR(16) NOT NULL DEFAULT 'intermediate'"))
+        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS include_sport_fatigue BOOLEAN NOT NULL DEFAULT true"))
         conn.execute(text("ALTER TABLE metrics ADD COLUMN IF NOT EXISTS source VARCHAR(16) NOT NULL DEFAULT 'import'"))
         conn.execute(text("ALTER TABLE workouts ADD COLUMN IF NOT EXISTS source VARCHAR(16) NOT NULL DEFAULT 'import'"))
         conn.execute(text("ALTER TABLE imports DROP CONSTRAINT IF EXISTS imports_user_id_digest_key"))
@@ -400,7 +430,31 @@ def logout(request: Request, db: Session = Depends(get_db)):
 @app.get("/api/me")
 def me(user: User = Depends(current_user), db: Session = Depends(get_db)):
     latest = db.scalar(select(func.max(Metric.local_date)).where(Metric.user_id == user.id))
-    return {"id": user.id, "username": user.username, "is_admin": user.is_admin, "share_comparison": user.share_comparison, "merge_window_minutes": user.merge_window_minutes, "timezone": user.timezone, "goals": _goals(user), "last_date": latest.isoformat() if latest else None}
+    return {"id": user.id, "username": user.username, "is_admin": user.is_admin, "share_comparison": user.share_comparison, "merge_window_minutes": user.merge_window_minutes, "timezone": user.timezone, "goals": _goals(user), "physiology": _physiology(user, db), "last_date": latest.isoformat() if latest else None}
+
+
+def _physiology(user: User, db: Session | None = None):
+    latest_weight = None
+    if db is not None:
+        latest_weight = db.scalar(
+            select(Metric.value)
+            .where(Metric.user_id == user.id, Metric.key == "weight")
+            .order_by(Metric.sample_ts.desc())
+            .limit(1)
+        )
+    effective_weight = float(latest_weight) if latest_weight and latest_weight > 0 else user.weight_kg
+    return {
+        "age": user.age,
+        "sex": user.sex or "male",
+        "height_cm": user.height_cm,
+        "weight_kg": user.weight_kg,
+        "effective_weight_kg": round(float(effective_weight), 1) if effective_weight else None,
+        "measured_weight_kg": round(float(latest_weight), 1) if latest_weight else None,
+        "hr_max": user.hr_max,
+        "sleep_need_minutes": user.sleep_need_minutes,
+        "training_level": user.training_level or "intermediate",
+        "include_sport_fatigue": bool(getattr(user, "include_sport_fatigue", True)),
+    }
 
 
 def _user_tz(user) -> ZoneInfo:
@@ -501,6 +555,20 @@ def set_goals(body: GoalsChoice, user: User = Depends(current_user), db: Session
         user.goal_weekly_workouts = body.weekly_workouts
     db.commit()
     return {"goals": _goals(user)}
+
+
+@app.put("/api/preferences/physiology")
+def set_physiology(body: PhysiologyChoice, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    user.age = body.age
+    user.sex = body.sex
+    user.height_cm = body.height_cm
+    user.weight_kg = body.weight_kg
+    user.hr_max = body.hr_max
+    user.sleep_need_minutes = body.sleep_need_minutes
+    user.training_level = body.training_level
+    user.include_sport_fatigue = body.include_sport_fatigue
+    db.commit()
+    return {"physiology": _physiology(user, db)}
 
 
 def _import_payload(row: ImportBatch):
@@ -680,7 +748,9 @@ def dashboard(period: str = "all", user: User = Depends(current_user), db: Sessi
             row.update(hr_avg=round(float(avg)), hr_min=round(float(low)), hr_max=round(float(high)))
         elif key == "stress": row["stress_avg"] = round(float(avg))
         elif key == "spo2": row["spo2_avg"] = round(float(avg), 1)
-        elif key == "sleep_minutes": row["sleep_min"] = round(float(total))
+        elif key == "sleep_minutes":
+            if is_valid_sleep_minutes(total):
+                row["sleep_min"] = round(float(total))
         elif key in {"sleep_deep", "sleep_light", "sleep_rem"}: row[key] = round(float(total))
         elif key in {"sleep_bedtime", "sleep_waketime"}: row[key] = round(float(avg), 2)
         elif key == "rhr": row["rhr"] = round(float(avg))
@@ -689,6 +759,123 @@ def dashboard(period: str = "all", user: User = Depends(current_user), db: Sessi
         elif key == "weight": row["weight"] = round(float(avg), 1)
     last = max(daily) if daily else None
     return {"daily": list(daily.values()), "last_date": last, "timezone": user.timezone or "Europe/Moscow"}
+
+
+@app.get("/api/recovery")
+def recovery_telemetry(
+    day: str | None = None,
+    window: int = 30,
+    light: bool = False,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    tz = _user_tz(user)
+    win = max(7, min(90, int(window or 30)))
+    selected_date = None
+    if day:
+        try:
+            selected_date = date.fromisoformat(day)
+        except ValueError as exc:
+            raise HTTPException(400, "Неизвестная дата") from exc
+
+    last_date = db.scalar(select(func.max(Metric.local_date)).where(Metric.user_id == user.id))
+    anchor = selected_date or last_date or datetime.now(tz).date()
+    since_date = anchor - timedelta(days=max(win + 60, 140))
+    since_ts = int(datetime.combine(since_date, datetime.min.time(), tz).timestamp())
+    end_ts = int(datetime.combine(anchor + timedelta(days=1), datetime.min.time(), tz).timestamp())
+
+    m_rows = db.execute(
+        select(
+            Metric.local_date, Metric.key, Metric.source,
+            func.sum(Metric.value), func.avg(Metric.value), func.min(Metric.value), func.max(Metric.value),
+        )
+        .where(
+            Metric.user_id == user.id,
+            Metric.local_date >= since_date,
+            Metric.local_date <= anchor,
+            Metric.key.in_((
+                "sleep_minutes", "sleep_bedtime", "sleep_waketime", "rhr",
+                "sleep_hr", "sleep_min_hr", "stress", "spo2",
+            )),
+        )
+        .group_by(Metric.local_date, Metric.key, Metric.source)
+        .order_by(Metric.local_date)
+    ).all()
+    aggregated = {}
+    for d, key, source, total, avg, low, high in m_rows:
+        aggregated.setdefault((d, key), {})[source] = (total, avg, low, high)
+    daily_map = {}
+    for (d, key), by_source in aggregated.items():
+        total, avg, low, high = by_source.get("import") or by_source.get("xiaomi")
+        row = daily_map.setdefault(d, {"date": d})
+        if key == "sleep_minutes":
+            if is_valid_sleep_minutes(total):
+                row["sleep_min"] = float(total)
+        elif key in {"sleep_bedtime", "sleep_waketime", "rhr", "sleep_hr"}:
+            row[key] = float(avg)
+        elif key == "sleep_min_hr":
+            row["sleep_min_hr"] = float(low)
+        elif key == "stress":
+            row["stress_avg"] = float(avg)
+        elif key == "spo2":
+            row["spo2_avg"] = float(avg)
+
+    w_rows = db.scalars(
+        select(Workout).where(Workout.user_id == user.id, Workout.start_ts >= since_ts, Workout.start_ts < end_ts)
+    ).all()
+    workouts_data = []
+    snow_cutoff = end_ts - 35 * 86400
+    for w in w_rows:
+        hr_pts = None
+        if not light and w.start_ts >= snow_cutoff and sport_category(w.kind, w.name) == "snowboarding":
+            pts_rows = db.execute(
+                select(Metric.source, Metric.sample_ts, Metric.value)
+                .where(Metric.user_id == user.id, Metric.key == "heart_rate", Metric.sample_ts.between(w.start_ts, w.end_ts))
+                .order_by(Metric.sample_ts)
+            ).all()
+            by_src = {}
+            for src, ts_val, v in pts_rows:
+                by_src.setdefault(src, []).append((int(ts_val), float(v)))
+            hr_pts = by_src.get("import") or by_src.get("xiaomi") or []
+        workouts_data.append({
+            "start_ts": w.start_ts,
+            "end_ts": w.end_ts,
+            "kind": w.kind,
+            "name": w.name,
+            "duration_s": _active_duration(w),
+            "avg_hr": w.avg_hr,
+            "max_hr": w.max_hr,
+            "zones": _workout_zones(w.raw),
+            "train_load": _raw_number(w.raw, "train_load") or _raw_number(w.raw, "training_load"),
+            "hr_pts": hr_pts,
+        })
+
+    g_rows = db.scalars(
+        select(GymWorkout).where(GymWorkout.user_id == user.id, GymWorkout.start_ts >= since_ts, GymWorkout.start_ts < end_ts)
+    ).all()
+    gym_data = [
+        {"id": g.id, "name": g.name, "start_ts": g.start_ts, "end_ts": g.end_ts, "detail": g.detail}
+        for g in g_rows
+    ]
+
+    today_local = datetime.now(tz).date()
+    now_ts = int(time.time()) if anchor >= today_local else (end_ts - 1)
+    profile = _physiology(user, db)
+    profile["goal_sleep_minutes"] = user.goal_sleep_minutes
+
+    return compute_recovery_dashboard(
+        daily_rows=list(daily_map.values()),
+        workouts=workouts_data,
+        gym_workouts=gym_data,
+        user_profile=profile,
+        selected_date=anchor,
+        window_days=win,
+        now_ts=now_ts,
+        tz=tz,
+        include_muscles=not light,
+        include_hints=not light,
+        include_series=not light,
+    )
 
 
 @app.get("/api/day/series")
@@ -1072,14 +1259,25 @@ def _sync_gym_connection(db: Session, connection: GymConnection) -> int:
         except (ValueError, TypeError, OverflowError):
             continue
         detail = dict(item)
+        custom_meta = {
+            str(c.get("id")): c
+            for c in (state.get("customEx") or [])
+            if isinstance(c, dict) and c.get("id")
+        }
         for entry in detail.get("entries", []):
             if isinstance(entry, dict):
                 raw_id = str(entry.get("id") or "")
                 canonical_id = aliases.get(raw_id, raw_id)
                 label, english = exercise_label(raw_id, canonical_id, overrides)
+                entry["canonical_id"] = canonical_id
                 entry["exercise_name"] = entry.get("name") or label
                 if english:
                     entry["exercise_name_en"] = english
+                cmeta = custom_meta.get(raw_id) or custom_meta.get(canonical_id)
+                if cmeta:
+                    for key in ("bp", "eq", "tg", "mg", "sm", "primaryMuscles", "secondaryMuscles", "muscleWeights", "muscleGroups"):
+                        if key in cmeta and key not in entry:
+                            entry[key] = cmeta[key]
         external_id = str(item.get("id") or f'{start_ts}:{item.get("name", "")}')[:120]
         name = str(item.get("name") or routines.get(item.get("routineId")) or "Тренировка Open Gym")[:120]
         values = {"user_id": connection.user_id, "external_id": external_id, "start_ts": start_ts, "end_ts": end_ts, "name": name, "detail": detail}
@@ -1418,11 +1616,13 @@ def compare(user: User = Depends(current_user), db: Session = Depends(get_db)):
 
 
 @app.get("/{path:path}")
-def static(path: str):
+def static(path: str, request: Request):
     if path.startswith("api/"):
         raise HTTPException(404, "Not found")
     candidate = (BASE / "static" / path).resolve()
     static_root = (BASE / "static").resolve()
+    versioned = bool(request.query_params.get("v"))
     if candidate.parent == static_root and candidate.is_file():
-        return FileResponse(candidate, headers={"Cache-Control": "no-cache"})
+        cache = "public, max-age=31536000, immutable" if versioned else "no-cache"
+        return FileResponse(candidate, headers={"Cache-Control": cache})
     return FileResponse(static_root / "index.html", headers={"Cache-Control": "no-cache"})

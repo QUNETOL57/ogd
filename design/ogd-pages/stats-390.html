@@ -69,29 +69,18 @@
 
         <div class="grid-2">
           <div class="panel" data-dc-id="stats-sports">
-            <div class="panel-head"><div><h3>Тренировки по видам спорта</h3><p class="muted">Количество занятий и суммарное время</p></div><span class="unit" id="sportSub"></span></div>
+            <div class="panel-head"><div><h3>Сравнение тренировок</h3><p class="muted">Топ-6 самых частых видов за период</p></div><span class="unit" id="sportSub"></span></div>
             <div id="sportBreakdown" class="sport-breakdown"></div>
           </div>
           <div class="panel" data-dc-id="stats-monthly">
-            <div class="panel-head"><div><h3>Тренировки по месяцам</h3><p class="muted">Распределение по видам спорта</p></div><div id="monthlyWorkoutLegend" class="legend"></div></div>
+            <div class="panel-head"><div><h3>Тренировки по месяцам</h3><p class="muted">Количество тренировок за месяц</p></div></div>
             <div class="chart-box short"><canvas id="monthlyWorkoutsChart"></canvas></div>
           </div>
         </div>
 
-        <div class="grid-2">
-          <div class="panel" data-dc-id="stats-swim">
-            <div class="panel-head"><div><h3>Плавание</h3><p class="muted" id="swimSub">Дистанция и пульс по заплывам</p></div><div class="pills" id="swimPills"><button data-swim="dist" class="active">Дистанция и пульс</button><button data-swim="pace">Темп и гребки</button><button data-swim="swolf">SWOLF</button></div></div>
-            <div class="chart-box short"><canvas id="swimChart"></canvas></div>
-          </div>
-          <div class="panel" data-dc-id="stats-zones">
-            <div class="panel-head"><div><h3>Пульсовые зоны в тренировках</h3><p class="muted">Время по зонам, часы</p></div><div class="legend"><span><i class="dot lime"></i>Разминка</span><span><i class="dot green"></i>Жиросжиг.</span><span><i class="dot amber"></i>Аэробная</span><span><i class="dot red"></i>Анаэроб.+</span></div></div>
-            <div class="chart-box short"><canvas id="zonesChart"></canvas></div>
-          </div>
-        </div>
-
-        <div class="panel" data-dc-id="stats-snowboard">
-          <div class="panel-head"><div><h3>Сноуборд</h3><p class="muted" id="snowSub">Активное время на склоне и средний пульс по сессиям</p></div><div class="pills" id="snowPills"><button data-snow="time" class="active">Время и пульс</button><button data-snow="load">Нагрузка и эффект</button><button data-snow="zones">Интенсивность</button></div></div>
-          <div class="chart-box short"><canvas id="snowChart"></canvas></div>
+        <div class="panel" data-dc-id="stats-zones">
+          <div class="panel-head"><div><h3>Пульсовые зоны в тренировках</h3><p class="muted">Время по зонам, часы</p></div><div class="legend"><span><i class="dot lime"></i>Разминка</span><span><i class="dot green"></i>Жиросжиг.</span><span><i class="dot amber"></i>Аэробная</span><span><i class="dot red"></i>Анаэроб.+</span></div></div>
+          <div class="chart-box short"><canvas id="zonesChart"></canvas></div>
         </div>
 
         <div class="grid-2">
@@ -118,7 +107,7 @@
 
         <div class="grid-2">
           <div class="panel" data-dc-id="stats-cal">
-            <div class="panel-head"><div><h3>Активные калории и нагрузка</h3><p class="muted">Калории за день и тренировочная нагрузка</p></div><div class="legend"><span><i class="dot amber"></i>Калории, ккал</span><span><i class="dot blue"></i>Нагрузка</span></div></div>
+            <div class="panel-head"><div><h3>Активные калории и нагрузка устройства</h3><p class="muted">Калории за день и нагрузка устройства Mi Fitness, TL</p></div><div class="legend"><span><i class="dot amber"></i>Калории, ккал</span><span><i class="dot blue"></i>Нагрузка устройства, TL</span></div></div>
             <div class="chart-box short"><canvas id="calChart"></canvas></div>
           </div>
           <div class="panel" data-dc-id="stats-weight">
@@ -132,10 +121,6 @@
           <div id="records" class="rec-grid"></div>
         </div>
 
-        <div class="panel" data-dc-id="stats-wo-table">
-          <div class="panel-head"><div><h3>Последние тренировки</h3><p class="muted">Детали последних занятий</p></div><div class="pills" id="woFilter"><button data-cat="all" class="active">Все</button><button data-cat="swimming">Плавание</button><button data-cat="tennis">Теннис</button><button data-cat="snowboarding">Сноуборд</button><button data-cat="other">Зал / бег</button></div></div>
-          <div class="wo-wrap"><table class="wo-tbl" id="woTable"></table></div>
-        </div>
       </section>
       <footer data-dc-id="app-footer">openGym dashboard <span>Ваши данные изолированы и доступны только вашему аккаунту.</span></footer>
     </section>
