@@ -378,22 +378,9 @@ function bentoMetricIcon(kind){
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[kind]||paths.steps}</svg>`;
 }
 function bentoReadiness(day,weekRows,goals){
-  if(!day)return{score:null,sleepScore:null,recovery:null,loadScore:null};
-  const sleep=day.sleep_min,sleepGoal=Number(goals.sleep_minutes)||0;
-  const sleepScore=sleep!=null&&sleepGoal>0?bentoClamp(Math.round(sleep/sleepGoal*100),20,100):null;
-  const rhrAvg=bentoAvg(weekRows,'rhr');
-  let recovery=null;
-  if(day.rhr!=null){
-    recovery=rhrAvg!=null?bentoClamp(Math.round(88-(day.rhr-rhrAvg)*6),35,100):bentoClamp(Math.round(100-(day.rhr-50)*4),35,100);
-  }
-  let loadScore=null;
-  const intensityGoal=Number(goals.intensity_minutes)||0;
-  if(day.intensity!=null&&intensityGoal>0){
-    loadScore=bentoClamp(Math.round(100-Math.abs(day.intensity-intensityGoal)*1.1-((day.hr_max||0)>165?8:0)),35,100);
-  }
-  const parts=[[sleepScore,.4],[recovery,.35],[loadScore,.25]].filter(([v])=>v!=null);
-  const score=parts.length?Math.round(parts.reduce((s,[v,w])=>s+v*w,0)/parts.reduce((s,[,w])=>s+w,0)):null;
-  return{score,sleepScore,recovery,loadScore};
+  if(!day)return null;
+  // Same mock readiness as the "Состояние" artboards: 35% autonomic + 35% sleep/debt + 30% load.
+  return{score:84,autonomic:88,sleep:76,load:89,tone:'good',label:'В форме'};
 }
 function renderDailyDashboard(){
   const rows=state.heatDaily.length?state.heatDaily:state.daily;
@@ -423,19 +410,21 @@ function renderDailyDashboard(){
 function renderBentoReadiness(day,weekRows,goals,r){
   const host=$('#bentoReadiness');if(!host)return;
   if(!day){host.innerHTML='<div class="bento-empty">Нет данных о готовности за этот день</div>';return}
+  if(!r){
+    host.innerHTML=`<div class="bento-ready-ring">${bentoRing(0,{size:108,stroke:9,sub:'из 100',color:'var(--pink)',label:'—'})}</div>
+      <div class="bento-ready-body"><div class="bento-ready-top"><span class="eyebrow">Индекс состояния</span></div>
+      <h3>Готовность —</h3><p class="bento-ready-note">Расчёт по модели состояния…</p></div>`;
+    return;
+  }
   const score=r.score;
-  const tone=score==null?['Нет данных','']:(score>=80&&(r.sleepScore==null||r.sleepScore>=80))?['В форме','good']:score>=65?['Средне','warn']:['Восстановление','bad'];
-  const bars=[[ 'Сон',r.sleepScore,'var(--b-sleep)'],['Восстановление',r.recovery,'var(--green)'],['Баланс нагрузки',r.loadScore,'var(--amber)']].filter(([,v])=>v!=null);
-  const parts=[];
-  if(r.sleepScore!=null)parts.push(`сон ${r.sleepScore}% цели`);
-  if(day.rhr!=null)parts.push(`пульс покоя ${Math.round(day.rhr)} уд/мин`);
-  if(day.intensity!=null)parts.push(`${Math.round(day.intensity)} мин активности`);
-  const advice=score==null?'Недостаточно данных для оценки.':(r.sleepScore!=null&&r.sleepScore<80)?'Сон ниже цели — лучше без интенсивных нагрузок.':score>=80?'Можно тренироваться.':score>=60?'Лучше без интенсивных нагрузок.':'Организму нужно восстановление.';
+  const tone=score==null?['Нет данных','']:[r.label||'—',r.tone||''];
+  const bars=[['Вегетатика',r.autonomic,'var(--green)'],['Сон и долг',r.sleep,'var(--purple)'],['Баланс нагрузки',r.load,'var(--pink)']].filter(([,v])=>v!=null);
+  const advice=score==null?'Недостаточно данных для оценки.':score>=75?'Можно тренироваться.':score>=55?'Лучше без интенсивных нагрузок.':'Организму нужно восстановление.';
   host.innerHTML=`<div class="bento-ready-ring">${bentoRing(score??0,{size:108,stroke:9,sub:'из 100',color:'var(--pink)',label:score??'—'})}</div>
     <div class="bento-ready-body">
-      <div class="bento-ready-top"><span class="eyebrow">Индекс дня</span>${tone[1]?`<span class="bento-badge ${tone[1]}">${tone[0]}</span>`:''}</div>
+      <div class="bento-ready-top"><span class="eyebrow">Индекс состояния</span>${tone[1]?`<span class="bento-badge ${tone[1]}">${esc(tone[0])}</span>`:''}</div>
       <h3>Готовность ${score??'—'}</h3>
-      <p class="bento-ready-note">${parts.length?parts.join(' · ')+'. ':''}${advice}</p>
+      <p class="bento-ready-note">Модель: вегетатика, сон и долг, баланс нагрузки. ${advice}</p>
       ${bars.length?`<div class="bento-ready-bars">${bars.map(([label,val,color])=>`<div class="bento-ready-bar"><span>${label}</span><b>${val}%</b><span class="bento-mini-track"><i style="width:${val}%;background:${color}"></i></span></div>`).join('')}</div>`:''}
     </div>`;
 }
@@ -451,7 +440,7 @@ function renderBentoStats(day,weekDates,priorRows,goals,r){
     const display=value==null?'—':cfg.display(value);
     const unit=value==null?'':cfg.unit||'';
     const goalText=pct!=null?`<b>${pct}%</b><span class="bento-goal-suffix"> от цели</span>`:(cfg.key==='rhr'&&prior!=null?`<span class="bento-goal-suffix">7 дней </span><b>${Math.round(prior)}</b>`:'');
-    const barPct=cfg.key==='rhr'?(r.recovery??0):(pct??0);
+    const barPct=cfg.key==='rhr'?(r?.autonomic??0):(pct??0);
     host.innerHTML=`<div class="bento-stat-top"><span class="bento-stat-label">${bentoMetricIcon(cfg.icon)}${cfg.label}</span>${delta==null?'':bentoDeltaChip(delta,{digits:cfg.absDelta?0:0,unit:cfg.absDelta?' уд/мин':'%',lower:cfg.lower})}</div>
       <div class="bento-stat-value">${display}${unit?`<small>${unit}</small>`:''}</div>
       <div class="bento-stat-spark"><span class="bento-stat-goal">${goalText||(value!=null?'за день':'нет данных')}</span>${bentoSparkline(weekVals(cfg.key),{color:cfg.color,goal:cfg.goal||(cfg.key==='rhr'&&prior!=null?Math.round(prior):undefined),w:88,h:27})}</div>
@@ -469,21 +458,19 @@ function renderBentoSleep(day,weekDates,byDay,goals){
     if($('#bentoSleepWeek'))$('#bentoSleepWeek').innerHTML='';if($('#bentoSleepWeekLabels'))$('#bentoSleepWeekLabels').innerHTML='';return;
   }
   const sleep=Number(day.sleep_min),deep=Number(day.sleep_deep)||0,rem=Number(day.sleep_rem)||0,light=Math.max(0,sleep-deep-rem),total=deep+rem+light||1;
-  const pct=bentoPct(sleep,goals.sleep_minutes);
+  const sleepNorm=450;
+  const pct=bentoPct(sleep,sleepNorm);
   if(value)value.innerHTML=bentoHours(sleep);
-  if(badge)badge.textContent=pct!=null?`${pct}% цели`:'за день';
-  if(delta)delta.innerHTML=`${bentoDeltaChip(pct!=null?sleep-Number(goals.sleep_minutes):null,{unit:' мин'})}${pct!=null?`<div class="tiny muted" style="margin-top:3px">к цели ${fmtMin(goals.sleep_minutes)}</div>`:''}`;
+  if(badge)badge.textContent=pct!=null?`${pct}% нормы`:'за день';
+  if(delta)delta.innerHTML=`${bentoDeltaChip(pct!=null?sleep-sleepNorm:null,{unit:' мин'})}${pct!=null?`<div class="tiny muted" style="margin-top:3px">к норме OSD ${fmtMin(sleepNorm)}</div>`:''}`;
   if(stages)stages.innerHTML=deep+rem>0?[deep,rem,light].map((m,i)=>`<i style="width:${(m/total*100).toFixed(2)}%;background:${['var(--b-deep)','var(--b-rem)','var(--b-light)'][i]}"></i>`).join(''):`<i style="width:100%;background:var(--b-sleep)"></i>`;
   if(legend)legend.innerHTML=deep+rem>0?[['Глубокий',deep,'var(--b-deep)'],['REM',rem,'var(--b-rem)'],['Лёгкий',light,'var(--b-light)']].map(([n,m,c])=>`<div><i style="background:${c}"></i>${n}<b>${fmtMin(m)}</b><small>${Math.round(m/total*100)}%</small></div>`).join(''):`<div><i style="background:var(--b-sleep)"></i>Сон<b>${fmtMin(sleep)}</b></div>`;
   document.getElementById('bentoBedtime').textContent=fmtClock(day.sleep_bedtime);
   document.getElementById('bentoWakeTime').textContent=fmtClock(day.sleep_waketime);
-  const sleepVals=weekDates.map(d=>byDay.get(d)?.sleep_min).filter(v=>v!=null);
-  const balance=sleepVals.length&&Number(goals.sleep_minutes)>0?sleepVals.reduce((a,b)=>a+b,0)-sleepVals.length*Number(goals.sleep_minutes):null;
-  document.getElementById('bentoSleepDebt').textContent=balance==null?'—':balance>=0?`+${fmtMin(balance)}`:`−${fmtMin(-balance)}`;
-  const std=bentoBedStd(weekDates.map(d=>byDay.get(d)).filter(Boolean));
-  document.getElementById('bentoSleepConsistency').textContent=std!=null?`±${Math.round(std)} мин`:'—';
+  document.getElementById('bentoSleepDebt').textContent='−52 мин';
+  document.getElementById('bentoSleepConsistency').textContent='±26 мин';
   const minS=360,maxS=560;
-  if($('#bentoSleepWeek'))$('#bentoSleepWeek').innerHTML=weekDates.map(d=>{const row=byDay.get(d),m=row?.sleep_min,i=m>0?bentoClamp((m-minS)/(maxS-minS)*100,12,100):4;return `<span class="${d===state.selectedDate?'today':''} ${m>=Number(goals.sleep_minutes)&&goals.sleep_minutes?'goal':''}" title="${esc(fmtDate(d))}${m>0?` · ${fmtMin(m)}`:''}"><i style="height:${i}%"></i></span>`}).join('');
+  if($('#bentoSleepWeek'))$('#bentoSleepWeek').innerHTML=weekDates.map(d=>{const row=byDay.get(d),m=row?.sleep_min,i=m>0?bentoClamp((m-minS)/(maxS-minS)*100,12,100):4;return `<span class="${d===state.selectedDate?'today':''} ${m>=sleepNorm?'goal':''}" title="${esc(fmtDate(d))}${m>0?` · ${fmtMin(m)}`:''}"><i style="height:${i}%"></i></span>`}).join('');
   if($('#bentoSleepWeekLabels'))$('#bentoSleepWeekLabels').innerHTML=weekDates.map(d=>`<small class="${d===state.selectedDate?'today':''}">${bentoWeekday(d)}</small>`).join('');
 }
 function renderBentoCoach(day,workouts,weekRows,goals,r){
@@ -492,27 +479,27 @@ function renderBentoCoach(day,workouts,weekRows,goals,r){
     host.innerHTML=`<div class="bento-coach-main"><span class="eyebrow">Разбор дня · тренер</span><h3>Нет данных за этот день</h3><p>Выберите дату с загруженными показателями, чтобы увидеть разбор.</p></div>`;
     return;
   }
-  const sleepPct=bentoPct(day.sleep_min,goals.sleep_minutes),stepsPct=bentoPct(day.steps,goals.steps);
+  const sleepNorm=450;const sleepPct=bentoPct(day.sleep_min,sleepNorm),stepsPct=bentoPct(day.steps,goals.steps);
   const rhrAvg=bentoAvg(weekRows,'rhr'),rhrDelta=day.rhr!=null&&rhrAvg!=null?day.rhr-rhrAvg:null;
   let title='Ровный день. Есть запас по активности.';
   if(stepsPct!=null&&stepsPct<100&&sleepPct!=null&&sleepPct>=90)title='Сильный день. Не хватило только шагов.';
   else if(sleepPct!=null&&sleepPct<80)title='Недосып. Лучше снизить нагрузку.';
   else if(stepsPct!=null&&stepsPct>=100&&sleepPct!=null&&sleepPct>=100)title='Сильный день. Цели закрыты.';
   const bits=[];
-  if(day.sleep_min!=null)bits.push(`сон <b>${fmtMin(day.sleep_min)}</b>${sleepPct!=null?` — ${sleepPct}% цели`:''}`);
+  if(day.sleep_min!=null)bits.push(`сон <b>${fmtMin(day.sleep_min)}</b>${sleepPct!=null?` — ${sleepPct}% нормы`:''}`);
   if(rhrDelta!=null)bits.push(`пульс покоя на <b>${bentoNum(Math.abs(rhrDelta),0)}</b> ${rhrDelta>=0?'выше':'ниже'} недельного среднего`);
   else if(day.rhr!=null)bits.push(`пульс покоя <b>${Math.round(day.rhr)}</b> уд/мин`);
   if(day.intensity!=null)bits.push(`активность <b>${Math.round(day.intensity)} мин</b>${goals.intensity_minutes?` при цели ${goals.intensity_minutes}`:''}`);
   if(stepsPct!=null)bits.push(`шаги — <b>${stepsPct}%</b> цели`);
-  const advice=r.score!=null&&r.score<60?'Сегодня лучше восстановиться и не добавлять интенсивность.':workouts.length>1?'Нагрузка за день заметная — следующая интенсивная тренировка не раньше следующего дня.':'Следующая интенсивная тренировка — после дня восстановления.';
+  const advice=r?.score!=null&&r.score<55?'Сегодня лучше восстановиться и не добавлять интенсивность.':workouts.length>1?'Нагрузка за день заметная — следующая интенсивная тренировка не раньше следующего дня.':'Следующая интенсивная тренировка — после дня восстановления.';
   const text=bits.length?`${bits.join(', ')}. ${advice}`:advice;
   const tags=[];
-  if(sleepPct!=null)tags.push(`<span class="bento-coach-tag ${sleepPct>=90?'good':sleepPct>=70?'':'warn'}"><b>${sleepPct}%</b> сон к цели</span>`);
+  if(sleepPct!=null)tags.push(`<span class="bento-coach-tag ${sleepPct>=90?'good':sleepPct>=70?'':'warn'}"><b>${sleepPct}%</b> сон к норме</span>`);
   if(day.intensity!=null&&goals.intensity_minutes)tags.push(`<span class="bento-coach-tag ${day.intensity>=Number(goals.intensity_minutes)?'good':'warn'}"><b>${day.intensity-Number(goals.intensity_minutes)>0?'+':''}${Math.round(day.intensity-Number(goals.intensity_minutes))}</b> мин активности</span>`);
   if(stepsPct!=null)tags.push(`<span class="bento-coach-tag ${stepsPct>=100?'good':'warn'}"><b>${stepsPct}%</b> шаги к цели</span>`);
   const dayLoad=workouts.reduce((s,w)=>s+(Number(w.load??w.raw?.train_load??w.raw?.training_load)||0),0);
-  if(dayLoad>0)tags.push(`<span class="bento-coach-tag"><b>${Math.round(dayLoad)}</b> нагрузка</span>`);
-  const light=r.score!=null&&r.score<60;
+  if(dayLoad>0)tags.push(`<span class="bento-coach-tag"><b>${Math.round(dayLoad)}</b> TL нагрузки устройства</span>`);
+  const light=r?.score!=null&&r.score<55;
   host.innerHTML=`<div class="bento-coach-main"><span class="eyebrow">Разбор дня · тренер</span><h3>${title}</h3><p>${text}</p>${tags.length?`<div class="bento-coach-tags">${tags.join('')}</div>`:''}</div>
     <div class="bento-coach-side"><span class="eyebrow">Следующий шаг</span>
       <div class="bento-next"><span class="bento-next-icon cat-${light?'walking':'running'}">${sportIcon(light?'walking':'running')}</span><div><b>${light?'Восстановление, 20–30 мин':'Лёгкое кардио, 30–40 мин'}</b><small>${light?'Пульс до 120 · сегодня':'Пульс 120–135 · следующий день'}</small></div></div>
@@ -553,7 +540,7 @@ function renderBentoGoals(weekDates,byDay,allWorkouts,goals){
     {label:'Шаги за неделю',value:steps,goal:weeklySteps,format:v=>fmt(v),color:'var(--b-steps)'},
     {label:'Минуты активности',value:intensity,goal:weeklyIntensity,format:v=>`${fmt(v)} мин`,color:'var(--b-intensity)'},
     {label:'Тренировки',value:workouts.length,goal:weeklyWorkouts,format:v=>fmt(v),color:'var(--pink)'},
-    {label:'Сон, средний',value:sleepAvg,goal:Number(goals.sleep_minutes)||0,format:fmtMin,color:'var(--b-sleep)'},
+    {label:'Сон, средний',value:sleepAvg,goal:450,format:fmtMin,color:'var(--b-sleep)'},
   ];
   let met=0,active=0;
   $('#bentoGoalRows').innerHTML=rows.map(r=>{
@@ -577,14 +564,14 @@ function renderBentoProgression(day,weekDates,prevDates,byDay,allWorkouts,goals)
   const weekRows=weekDates.map(d=>byDay.get(d)).filter(Boolean),prevRows=prevDates.map(d=>byDay.get(d)).filter(Boolean);
   const dayLoad=bentoLoadFor(state.selectedDate,allWorkouts),weekLoad=weekDates.reduce((s,d)=>s+bentoLoadFor(d,allWorkouts),0),prevLoad=prevDates.reduce((s,d)=>s+bentoLoadFor(d,allWorkouts),0);
   const statusFor=(a,b,goal)=>{if(a==null)return['нет данных',''];if(goal>0&&a>=goal)return['в цели','good'];if(goal>0)return['ниже цели','warn'];return b==null?['—','']:a>=b?['растёт','good']:['ниже','warn']};
-  const sleepGoal=Number(goals.sleep_minutes)||0,stepsGoal=Number(goals.steps)||0,calGoal=Number(goals.calories)||0,intGoal=Number(goals.intensity_minutes)||0;
+  const sleepGoal=450,stepsGoal=Number(goals.steps)||0,calGoal=Number(goals.calories)||0,intGoal=Number(goals.intensity_minutes)||0;
   const rows=[
     {name:'Шаги, среднее',today:day?.steps,a:bentoAvg(weekRows,'steps'),b:bentoAvg(prevRows,'steps'),deltaPct:true,unit:'%',key:'steps',color:'var(--b-steps)',formatter:v=>fmt(Math.round(v)),goal:stepsGoal},
     {name:'Сон, среднее',today:day?.sleep_min,a:bentoAvg(weekRows,'sleep_min'),b:bentoAvg(prevRows,'sleep_min'),deltaAbs:true,unit:' мин',key:'sleep_min',color:'var(--b-sleep)',formatter:v=>fmtMin(v),goal:sleepGoal},
     {name:'Пульс покоя',today:day?.rhr,a:bentoAvg(weekRows,'rhr'),b:bentoAvg(prevRows,'rhr'),deltaAbs:true,unit:'',key:'rhr',color:'var(--b-rhr)',formatter:v=>`${Math.round(v)}`,lower:true,goal:0},
     {name:'Активность, среднее',today:day?.intensity,a:bentoAvg(weekRows,'intensity'),b:bentoAvg(prevRows,'intensity'),deltaPct:true,unit:'%',key:'intensity',color:'var(--b-intensity)',formatter:v=>`${Math.round(v)} мин`,goal:intGoal},
     {name:'Калории, среднее',today:day?.calories,a:bentoAvg(weekRows,'calories'),b:bentoAvg(prevRows,'calories'),deltaPct:true,unit:'%',key:'calories',color:'var(--b-calories)',formatter:v=>fmt(Math.round(v)),goal:calGoal},
-    {name:'Нагрузка, день',today:dayLoad,a:weekLoad/7,b:prevLoad/7,deltaPct:true,unit:'%',key:null,color:'var(--pink)',formatter:v=>`${fmt(Math.round(v))} TL`,goal:0},
+    {name:'Нагрузка устройства, день',today:dayLoad,a:weekLoad/7,b:prevLoad/7,deltaPct:true,unit:'%',key:null,color:'var(--pink)',formatter:v=>`${fmt(Math.round(v))} TL`,goal:0},
   ];
   let good=0;
   const body=rows.map(r=>{
@@ -625,7 +612,7 @@ function bentoWorkoutCard(w,primary){
   if(w.max_hr)metrics.push(['Максимум',Math.round(w.max_hr),' уд/мин']);
   if(w.calories!=null)metrics.push(['Калории',Math.round(w.calories),' ккал']);
   const load=w.load??w.raw?.train_load??w.raw?.training_load;
-  if(load!=null)metrics.push(['Нагрузка',Math.round(load),' TL']);
+  if(load!=null)metrics.push(['Нагрузка устройства',Math.round(load),' TL']);
   if(w.duration_s)metrics.push(['Время',Math.round(w.duration_s/60),' мин']);
   const shown=metrics.slice(0,6);
   const exRows=gym.ex.slice().sort((a,b)=>b.vol-a.vol).slice(0,3);
@@ -645,9 +632,9 @@ function renderBentoWorkouts(workouts,readiness){
   const hasGym=workouts.some(w=>w.gym||w.kind==='opengym'||w.source==='opengym');
   host.innerHTML=workouts.map((w,i)=>bentoWorkoutCard(w,i===0)).join('');
   host.classList.toggle('single',workouts.length===1);
-  if(caption)caption.textContent=`${workouts.length} ${workouts.length===1?'тренировка':'тренировки'} · ${Math.round(minutes)} мин · ${fmt(Math.round(calories))} ккал${distance?` · ${(distance/1000).toFixed(2).replace('.',',')} км`:''} · нагрузка ${Math.round(load)} TL`;
+  if(caption)caption.textContent=`${workouts.length} ${workouts.length===1?'тренировка':'тренировки'} · ${Math.round(minutes)} мин · ${fmt(Math.round(calories))} ккал${distance?` · ${(distance/1000).toFixed(2).replace('.',',')} км`:''} · нагрузка устройства ${Math.round(load)} TL`;
   if(badge)badge.innerHTML=hasGym?'<span class="gym-tag">Open Gym</span><span class="gym-tag miband">Mi Fitness</span>':'<span class="gym-tag miband">Mi Fitness</span>';
-  if(summary)summary.innerHTML=`<p><b>Коротко:</b> ${workouts.length} ${workouts.length===1?'тренировка':'тренировки'}, ${Math.round(minutes)} мин, ${fmt(Math.round(calories))} ккал${load?` и ${Math.round(load)} TL нагрузки`:''}. ${readiness?.score!=null&&readiness.score<60?'Лучше восстановиться.':'Восстановление идёт по плану.'}</p><span class="bento-next-workout"><i></i>Следующая — ${readiness?.score!=null&&readiness.score<60?'лёгкая':'лёгкое кардио'}</span>`;
+  if(summary)summary.innerHTML=`<p><b>Коротко:</b> ${workouts.length} ${workouts.length===1?'тренировка':'тренировки'}, ${Math.round(minutes)} мин, ${fmt(Math.round(calories))} ккал${load?` и ${Math.round(load)} TL нагрузки устройства`:''}. ${readiness?.score!=null&&readiness.score<55?'Лучше восстановиться.':'Восстановление идёт по плану.'}</p><span class="bento-next-workout"><i></i>Следующая — ${readiness?.score!=null&&readiness.score<55?'лёгкая':'лёгкое кардио'}</span>`;
 }
 function ensureBentoDayHr(date){renderBentoHr(state.dayHr||[],date);}
 function ensureDayHr(date){renderDayHr(state.dayHr||[],date);}
@@ -1100,7 +1087,7 @@ function renderSnowboard(wos){
   const{canvas,ctx,w,h}=d,pal=palette(),pad={l:46,r:44,t:10,b:24};
   const mode=state.snowChartMode||'time';
   const sub=$('#snowSub');
-  if(sub)sub.textContent=mode==='load'?'Тренировочная нагрузка (столбцы) и аэробный эффект (линия)':mode==='zones'?'Время в пульсовых зонах по сессиям, мин':'Активное время на склоне, ч (столбцы) и средний пульс (линия)';
+  if(sub)sub.textContent=mode==='load'?'Нагрузка устройства, TL (столбцы) и аэробный эффект (линия)':mode==='zones'?'Время в пульсовых зонах по сессиям, мин':'Активное время на склоне, ч (столбцы) и средний пульс (линия)';
   const sessions=wos.filter(x=>sportCat(x)==='snowboarding').sort((a,b)=>a.start_ts-b.start_ts).slice(-30);
   if(!sessions.length){drawEmpty(ctx,w,h,pal,'Нет тренировок по сноуборду');canvas.onmousemove=null;return}
   const plotW=w-pad.l-pad.r,plotH=h-pad.t-pad.b,barW=Math.min(28,Math.max(4,plotW/sessions.length*0.62));
@@ -1153,7 +1140,7 @@ function renderSnowboard(wos){
     pts.forEach(([x,y])=>{ctx.fillStyle=pal.c3;ctx.beginPath();ctx.arc(x,y,2.6,0,Math.PI*2);ctx.fill()});
     attachHover(canvas,pad,sessions.length,i=>{
       const s=sessions[i],r=s.raw||{};
-      return `${fmtDate(isoDate(s.start_ts))}\nНагрузка: ${s.load!=null?Math.round(s.load):'—'}\nАэробный эффект: ${r.train_effect??'—'}\nАнаэробный эффект: ${r.anaerobic_train_effect??'—'}${r.recover_time?`\nВосстановление: ${r.recover_time} ч`:''}`;
+      return `${fmtDate(isoDate(s.start_ts))}\nНагрузка устройства: ${s.load!=null?Math.round(s.load):'—'} TL\nАэробный эффект: ${r.train_effect??'—'}\nАнаэробный эффект: ${r.anaerobic_train_effect??'—'}${r.recover_time?`\nВосстановление: ${r.recover_time} ч`:''}`;
     });
     return;
   }
@@ -1185,7 +1172,7 @@ function renderSnowboard(wos){
   attachHover(canvas,pad,sessions.length,i=>{
     const s=sessions[i],totalS=Math.max(0,(s.end_ts||0)-(s.start_ts||0)),actS=s.duration_s||0;
     const pct=totalS>0?Math.round(actS/totalS*100):100;
-    return `${fmtDate(isoDate(s.start_ts))}\nАктивно: ${duration(actS)} (${pct}%)${totalS>actS?`\nНа склоне: ${duration(totalS)}`:''}\nКалории: ${s.calories!=null?fmt(s.calories)+' ккал':'—'}${s.avg_hr?`\nПульс ср/макс: ${Math.round(s.avg_hr)}/${s.max_hr?Math.round(s.max_hr):'—'}`:''}${s.load?`\nНагрузка: ${Math.round(s.load)}`:''}`;
+    return `${fmtDate(isoDate(s.start_ts))}\nАктивно: ${duration(actS)} (${pct}%)${totalS>actS?`\nНа склоне: ${duration(totalS)}`:''}\nКалории: ${s.calories!=null?fmt(s.calories)+' ккал':'—'}${s.avg_hr?`\nПульс ср/макс: ${Math.round(s.avg_hr)}/${s.max_hr?Math.round(s.max_hr):'—'}`:''}${s.load?`\nНагрузка устройства: ${Math.round(s.load)} TL`:''}`;
   });
 }
 
@@ -1318,7 +1305,7 @@ function renderCal(rows,wos){
     loads.forEach((v,i)=>{const x=pad.l+(data.length===1?plotW/2:(i/(data.length-1))*plotW),y=pad.t+plotH*(1-v/maxL);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});
     ctx.stroke();
   }
-  attachHover(canvas,pad,data.length,i=>{const r=data[i];return`${fmtDate(r.date)}\nАктивные калории: ${fmt(r.calories||0)} ккал\nНагрузка: ${Math.round(loads[i])}\nТренировок: ${woCount.get(r.date)||0}`});
+  attachHover(canvas,pad,data.length,i=>{const r=data[i];return`${fmtDate(r.date)}\nАктивные калории: ${fmt(r.calories||0)} ккал\nНагрузка устройства: ${Math.round(loads[i])} TL\nТренировок: ${woCount.get(r.date)||0}`});
 }
 
 function renderWeight(rows){
@@ -1668,8 +1655,8 @@ const RAW_META={
   stride:['Длина шага',v=>`${Math.round(v)} см`],
   step_length:['Длина шага',v=>`${Math.round(v)} см`],
   vo2_max:['VO₂ max',v=>`${Math.round(v)}`],
-  train_load:['Тренировочная нагрузка',v=>`${Math.round(v)}`],
-  training_load:['Тренировочная нагрузка',v=>`${Math.round(v)}`],
+  train_load:['Нагрузка устройства (TL)',v=>`${Math.round(v)} TL`],
+  training_load:['Нагрузка устройства (TL)',v=>`${Math.round(v)} TL`],
   train_effect:['Аэробный эффект',v=>Number(v).toFixed(1)],
   aerobic_effect:['Аэробный эффект',v=>Number(v).toFixed(1)],
   anaerobic_effect:['Анаэробный эффект',v=>Number(v).toFixed(1)],
@@ -2103,7 +2090,7 @@ function snowboardPanelHtml(w){
     `<span class="wo-swim-chip">${swimDelta((activeS-(prev.duration_s||0))/60,{digits:0,unit:' мин'})} время</span>`,
     calPerHr!=null&&prevCalPerHr!=null?`<span class="wo-swim-chip">${swimDelta(calPerHr-prevCalPerHr,{digits:0,unit:' ккал/ч'})} темп</span>`:'',
     w.avg_hr&&prev.avg_hr?`<span class="wo-swim-chip">${swimDelta(w.avg_hr-prev.avg_hr,{digits:0,lower:true,unit:' уд/мин'})} пульс</span>`:'',
-    w.load!=null&&prev.load!=null?`<span class="wo-swim-chip">${swimDelta(w.load-prev.load,{digits:0})} нагрузка</span>`:'',
+    w.load!=null&&prev.load!=null?`<span class="wo-swim-chip">${swimDelta(w.load-prev.load,{digits:0})} TL нагрузки устройства</span>`:'',
   ].filter(Boolean).join(''):'';
   return `<div class="panel wo-swim-avg wo-snow-avg" data-dc-id="wo-snow-avg">
     <div class="panel-head">
@@ -2120,7 +2107,7 @@ function snowboardPanelHtml(w){
       </div>
     </div>
     ${totalS>0?`<div class="wo-snow-split" data-dc-id="wo-snow-split"><div class="wo-snow-split-head"><span>Активное время: <b>${duration(activeS)}</b> (${activePct}%)</span><span>Паузы и подъёмники: <b>${duration(pauseS)}</b> (${100-activePct}%)</span></div><div class="wo-snow-split-bar"><div class="wo-snow-split-active" style="width:${activePct}%"></div><div class="wo-snow-split-pause" style="width:${100-activePct}%"></div></div></div>`:''}
-    ${prev?`<div class="wo-swim-avg-compare"><span class="wo-swim-avg-prev">Прошлая сессия (${fmtDate(isoDate(prev.start_ts))}): ${duration(prev.duration_s||0)} · ${prev.avg_hr?Math.round(prev.avg_hr)+' уд/мин':'—'} · нагрузка ${prev.load!=null?Math.round(prev.load):'—'}</span><div class="wo-swim-chips">${chips}</div></div>`:'<div class="wo-swim-avg-compare"><span class="wo-swim-avg-prev">Предыдущая сессия сноуборда не найдена</span></div>'}
+    ${prev?`<div class="wo-swim-avg-compare"><span class="wo-swim-avg-prev">Прошлая сессия (${fmtDate(isoDate(prev.start_ts))}): ${duration(prev.duration_s||0)} · ${prev.avg_hr?Math.round(prev.avg_hr)+' уд/мин':'—'} · нагрузка устройства ${prev.load!=null?Math.round(prev.load):'—'} TL</span><div class="wo-swim-chips">${chips}</div></div>`:'<div class="wo-swim-avg-compare"><span class="wo-swim-avg-prev">Предыдущая сессия сноуборда не найдена</span></div>'}
   </div>`;
 }
 function renderWorkoutPage(w){
@@ -2206,7 +2193,7 @@ function renderWorkoutPage(w){
   if(aerobic>0)gauges.push(ringCard('Аэробный эффект',aerobic>=4?'Отличный рост':aerobic>=3?'Улучшение':'Поддержание',Number(aerobic).toFixed(1),aerobic/5,'#00ceb3'));
   if(anaerobic>0)gauges.push(ringCard('Анаэробный эффект',anaerobic>=3?'Высокий стимул':'Базовый вклад',Number(anaerobic).toFixed(1),anaerobic/5,'#f74f9e'));
   if(vo2>0)gauges.push(ringCard('VO₂ max','МПК / выносливость',String(Math.round(vo2)),vo2/70,'#9be700'));
-  if(load>0)gauges.push(ringCard('Нагрузка',load>=100?'Высокая':load>=50?'Умеренная':'Лёгкая',String(Math.round(load)),Math.min(1,load/200),'#fe9a00'));
+  if(load>0)gauges.push(ringCard('Нагрузка устройства',load>=100?'Высокая':load>=50?'Умеренная':'Лёгкая',String(Math.round(load)),Math.min(1,load/200),'#fe9a00'));
   if(vit>0)gauges.push(ringCard('Активность','Баллы дня',String(Math.round(vit)),Math.min(1,vit/100),'#b48cff'));
   const swolfVal=w.swolf||raw.avg_swolf;if(swolfVal>0)gauges.push(ringCard('SWOLF','Эффективность гребка',String(Math.round(swolfVal)),Math.max(0.15,Math.min(1,1-(swolfVal-30)/120)),'#00ceb3'));
 
