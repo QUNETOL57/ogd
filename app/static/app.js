@@ -2587,6 +2587,7 @@ async function syncRoute(push=false){
 async function changeView(view,opts={}){
   const push=opts.push!==false;
   state.view=view;
+  window.scrollTo({top:0,left:0,behavior:'instant'});
   if(view!=='workout')hideTip();
   $$('.view').forEach(el=>el.hidden=el.id!==`view-${view}`);
   const navKey=view==='workout'?'workouts':view;
