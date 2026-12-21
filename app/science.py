@@ -737,6 +737,9 @@ def compute_recovery_dashboard(
     window_days: int = 30,
     now_ts: int | None = None,
     tz: ZoneInfo = ZoneInfo("Europe/Moscow"),
+    include_muscles: bool = True,
+    include_hints: bool = True,
+    include_series: bool = True,
 ) -> dict:
     """Calculate full scientific recovery, load, sleep debt, autonomic baseline, hints and muscle fatigue."""
     if not daily_rows and not workouts and not gym_workouts:
@@ -977,80 +980,87 @@ def compute_recovery_dashboard(
     readiness = round(sum(v * w for v, w in valid_parts) / sum(w for _, w in valid_parts)) if valid_parts else None
 
     # Muscle fatigue
-    muscles = compute_muscle_fatigue(
-        gym_workouts=gym_workouts,
-        sport_workouts=workouts,
-        now_ts=now_ts,
-        body_weight_kg=body_weight_kg,
-        rhr=default_rhr,
-        hr_max=hr_max,
-        training_level=training_level,
-        sleep_debt_min=cur["sleep_debt_min"],
-        include_sport=include_sport,
-        tz=tz,
-    )
+    if include_muscles:
+        muscles = compute_muscle_fatigue(
+            gym_workouts=gym_workouts,
+            sport_workouts=workouts,
+            now_ts=now_ts,
+            body_weight_kg=body_weight_kg,
+            rhr=default_rhr,
+            hr_max=hr_max,
+            training_level=training_level,
+            sleep_debt_min=cur["sleep_debt_min"],
+            include_sport=include_sport,
+            tz=tz,
+        )
+    else:
+        empty_channel = {"values": {}, "etas": [], "details": {}}
+        muscles = {
+            "all": empty_channel, "gym": empty_channel, "sport": empty_channel,
+            "muscles_meta": {"names": MUSCLE_NAMES_RU, "half_life_h": HALF_LIFE_HOURS},
+        }
 
     # Actionable Scientific Hints
     hints: list[dict] = []
-    if (cur["z_shr"] is not None and cur["z_shr"] > 1.5) or (cur["dip_pct"] is not None and cur["dip_pct"] < 10.0) or (cur["spo2_avg"] is not None and cur["spo2_avg"] < 94.0):
-        hints.append({
-            "tone": "bad",
-            "title": "Признаки вегетативного перегруза или начала ОРВИ",
-            "tag": f"Dip {cur['dip_pct'] or '—'}% · SleepHR z {cur['z_shr'] or '—'}",
-            "body": "Симпатическая активность повышена (ночной провал ЧСС сглажен или пульс во сне выше +1.5 SD). Снизьте нагрузку до лёгкого Z1–Z2 или возьмите день отдыха.",
-        })
-    if cur["acwr"] is not None and cur["acwr"] > 1.5:
-        hints.append({
-            "tone": "bad",
-            "title": "Резкий скачок тренировочной нагрузки",
-            "tag": f"ACWR {cur['acwr']} · TSB {cur['tsb']:+.0f}",
-            "body": "Острая нагрузка более чем на 50% выше хронической базы (порог Gabbett > 1.5). Не добавляйте объём и запланируйте 2–3 разгрузочных дня.",
-        })
-    elif cur["monotony"] is not None and cur["monotony"] > 2.0:
-        hints.append({
-            "tone": "warn",
-            "title": "Высокая монотонность микроцикла",
-            "tag": f"Monotony {cur['monotony']} · Strain {int(cur['strain'] or 0)}",
-            "body": "По критерию Foster (1998) нагрузка распределена слишком ровно без контрастных лёгких дней. Добавьте полноценный день отдыха или восстановительное кардио.",
-        })
-    if cur["sleep_debt_min"] >= 60:
-        rec_days = round((cur["sleep_debt_min"] / 60.0) * 4.0, 1)
-        hints.append({
-            "tone": "warn",
-            "title": f"Накоплен долг сна {round(cur['sleep_debt_min'])} мин",
-            "tag": f"Kitamura ~{rec_days:g} дн.",
-            "body": "Хронический недосып подавляет синтез мышечного белка (~18%, Knowles 2018). Добавьте +25–30 мин ко сну сегодня и избегайте предельных отказных подходов.",
-        })
+    if include_hints:
+        if (cur["z_shr"] is not None and cur["z_shr"] > 1.5) or (cur["dip_pct"] is not None and cur["dip_pct"] < 10.0) or (cur["spo2_avg"] is not None and cur["spo2_avg"] < 94.0):
+            hints.append({
+                "tone": "bad",
+                "title": "Признаки вегетативного перегруза или начала ОРВИ",
+                "tag": f"Dip {cur['dip_pct'] or '—'}% · SleepHR z {cur['z_shr'] or '—'}",
+                "body": "Симпатическая активность повышена (ночной провал ЧСС сглажен или пульс во сне выше +1.5 SD). Снизьте нагрузку до лёгкого Z1–Z2 или возьмите день отдыха.",
+            })
+        if cur["acwr"] is not None and cur["acwr"] > 1.5:
+            hints.append({
+                "tone": "bad",
+                "title": "Резкий скачок тренировочной нагрузки",
+                "tag": f"ACWR {cur['acwr']} · TSB {cur['tsb']:+.0f}",
+                "body": "Острая нагрузка более чем на 50% выше хронической базы (порог Gabbett > 1.5). Не добавляйте объём и запланируйте 2–3 разгрузочных дня.",
+            })
+        elif cur["monotony"] is not None and cur["monotony"] > 2.0:
+            hints.append({
+                "tone": "warn",
+                "title": "Высокая монотонность микроцикла",
+                "tag": f"Monotony {cur['monotony']} · Strain {int(cur['strain'] or 0)}",
+                "body": "По критерию Foster (1998) нагрузка распределена слишком ровно без контрастных лёгких дней. Добавьте полноценный день отдыха или восстановительное кардио.",
+            })
+        if cur["sleep_debt_min"] >= 60:
+            rec_days = round((cur["sleep_debt_min"] / 60.0) * 4.0, 1)
+            hints.append({
+                "tone": "warn",
+                "title": f"Накоплен долг сна {round(cur['sleep_debt_min'])} мин",
+                "tag": f"Kitamura ~{rec_days:g} дн.",
+                "body": "Хронический недосып подавляет синтез мышечного белка (~18%, Knowles 2018). Добавьте +25–30 мин ко сну сегодня и избегайте предельных отказных подходов.",
+            })
 
-    fatigued_etas = muscles["all"]["etas"]
-    if fatigued_etas:
-        top_names = ", ".join(f"{e['name'].lower()} ({e['pct']}%)" for e in fatigued_etas[:2])
-        ready_groups = [MUSCLE_NAMES_RU[m].lower() for m, v in muscles["all"]["values"].items() if v < 0.15 and m in {"chest", "lats", "quadriceps", "hamstring", "gluteal", "front-delts", "biceps", "triceps"}]
-        alt_text = f" Свободны для работы: {', '.join(ready_groups[:3])}." if ready_groups else ""
-        hints.append({
-            "tone": "warn" if fatigued_etas[0]["pct"] >= 50 else "good",
-            "title": "Локальное восстановление мышц",
-            "tag": f"{fatigued_etas[0]['name']} {fatigued_etas[0]['pct']}%",
-            "body": f"Сейчас в восстановлении: {top_names}.{alt_text} Ближайшее полное восстановление ({fatigued_etas[-1]['name'].lower()}) — {fatigued_etas[-1]['ready_clock'].lower()}.",
-        })
+        fatigued_etas = muscles["all"]["etas"]
+        if fatigued_etas:
+            top_names = ", ".join(f"{e['name'].lower()} ({e['pct']}%)" for e in fatigued_etas[:2])
+            ready_groups = [MUSCLE_NAMES_RU[m].lower() for m, v in muscles["all"]["values"].items() if v < 0.15 and m in {"chest", "lats", "quadriceps", "hamstring", "gluteal", "front-delts", "biceps", "triceps"}]
+            alt_text = f" Свободны для работы: {', '.join(ready_groups[:3])}." if ready_groups else ""
+            hints.append({
+                "tone": "warn" if fatigued_etas[0]["pct"] >= 50 else "good",
+                "title": "Локальное восстановление мышц",
+                "tag": f"{fatigued_etas[0]['name']} {fatigued_etas[0]['pct']}%",
+                "body": f"Сейчас в восстановлении: {top_names}.{alt_text} Ближайшее полное восстановление ({fatigued_etas[-1]['name'].lower()}) — {fatigued_etas[-1]['ready_clock'].lower()}.",
+            })
 
-    if readiness is not None and readiness >= 80 and (cur["acwr"] is None or 0.8 <= cur["acwr"] <= 1.35) and cur["tsb"] >= -5:
-        hints.insert(0, {
-            "tone": "good",
-            "title": "Оптимальное окно для высокой нагрузки",
-            "tag": f"TSB {cur['tsb']:+.0f} · ACWR {cur['acwr'] or '—'}",
-            "body": "Баланс фитнеса и усталости в целевом коридоре, вегетатика в норме. Можно планировать силовые с высоким %1ПМ или интервальную работу.",
-        })
+        if readiness is not None and readiness >= 80 and (cur["acwr"] is None or 0.8 <= cur["acwr"] <= 1.35) and cur["tsb"] >= -5:
+            hints.insert(0, {
+                "tone": "good",
+                "title": "Оптимальное окно для высокой нагрузки",
+                "tag": f"TSB {cur['tsb']:+.0f} · ACWR {cur['acwr'] or '—'}",
+                "body": "Баланс фитнеса и усталости в целевом коридоре, вегетатика в норме. Можно планировать силовые с высоким %1ПМ или интервальную работу.",
+            })
 
-    if not hints:
-        hints.append({
-            "tone": "good",
-            "title": "Ровный фон восстановления",
-            "tag": f"Готовность {readiness if readiness is not None else '—'}",
-            "body": "Выраженных перекосов по сну, вегетатике и объёму не выявлено. Продолжайте плановый тренировочный режим.",
-        })
-
-    trimmed_series = series[-window_days:]
+        if not hints:
+            hints.append({
+                "tone": "good",
+                "title": "Ровный фон восстановления",
+                "tag": f"Готовность {readiness if readiness is not None else '—'}",
+                "body": "Выраженных перекосов по сну, вегетатике и объёму не выявлено. Продолжайте плановый тренировочный режим.",
+            })
+    trimmed_series = series[-window_days:] if include_series else []
     debt_recovery_days = round((cur["sleep_debt_min"] / 60.0) * 4.0, 1) if cur["sleep_debt_min"] > 0 else 0.0
 
     return {

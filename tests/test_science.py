@@ -141,6 +141,24 @@ class ScienceFormulasTest(unittest.TestCase):
         self.assertAlmostEqual(out["summary"]["tsb"], last["tsb"])
         self.assertAlmostEqual(out["summary"]["ctl"], last["ctl"])
         self.assertAlmostEqual(out["summary"]["atl"], last["atl"])
+        light = compute_recovery_dashboard(
+            daily_rows=daily,
+            workouts=workouts,
+            gym_workouts=[],
+            user_profile={"age": 29, "sex": "male", "effective_weight_kg": 78.4, "sleep_need_minutes": 450},
+            selected_date=today,
+            window_days=30,
+            now_ts=ts_today,
+            tz=MSK,
+            include_muscles=False,
+            include_hints=False,
+            include_series=False,
+        )
+        self.assertEqual(light["series"], [])
+        self.assertEqual(light["hints"], [])
+        self.assertEqual(light["muscles"]["all"]["etas"], [])
+        self.assertEqual(light["readiness"]["score"], out["readiness"]["score"])
+        self.assertEqual(light["summary"]["sleep_debt_min"], out["summary"]["sleep_debt_min"])
 
 
 if __name__ == "__main__":

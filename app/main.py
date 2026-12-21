@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 import httpx
 from cryptography.fernet import Fernet, InvalidToken
 from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import BigInteger, Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, JSON, String, Text, UniqueConstraint, create_engine, delete, func, or_, select, text
@@ -34,6 +35,7 @@ DB_URL = os.environ["DATABASE_URL"]
 engine = create_engine(DB_URL, pool_pre_ping=True)
 SessionLocal = sessionmaker(engine, expire_on_commit=False)
 app = FastAPI(title="ogd — openGym dashboard", docs_url=None, redoc_url=None)
+app.add_middleware(GZipMiddleware, minimum_size=800)
 AUTH_ATTEMPTS = {}
 XIAOMI_LOGINS = {}
 XIAOMI_SYNCING = set()
@@ -763,6 +765,7 @@ def dashboard(period: str = "all", user: User = Depends(current_user), db: Sessi
 def recovery_telemetry(
     day: str | None = None,
     window: int = 30,
+    light: bool = False,
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
@@ -786,7 +789,15 @@ def recovery_telemetry(
             Metric.local_date, Metric.key, Metric.source,
             func.sum(Metric.value), func.avg(Metric.value), func.min(Metric.value), func.max(Metric.value),
         )
-        .where(Metric.user_id == user.id, Metric.local_date >= since_date, Metric.local_date <= anchor)
+        .where(
+            Metric.user_id == user.id,
+            Metric.local_date >= since_date,
+            Metric.local_date <= anchor,
+            Metric.key.in_((
+                "sleep_minutes", "sleep_bedtime", "sleep_waketime", "rhr",
+                "sleep_hr", "sleep_min_hr", "stress", "spo2",
+            )),
+        )
         .group_by(Metric.local_date, Metric.key, Metric.source)
         .order_by(Metric.local_date)
     ).all()
@@ -816,7 +827,7 @@ def recovery_telemetry(
     snow_cutoff = end_ts - 35 * 86400
     for w in w_rows:
         hr_pts = None
-        if w.start_ts >= snow_cutoff and sport_category(w.kind, w.name) == "snowboarding":
+        if not light and w.start_ts >= snow_cutoff and sport_category(w.kind, w.name) == "snowboarding":
             pts_rows = db.execute(
                 select(Metric.source, Metric.sample_ts, Metric.value)
                 .where(Metric.user_id == user.id, Metric.key == "heart_rate", Metric.sample_ts.between(w.start_ts, w.end_ts))
@@ -861,6 +872,9 @@ def recovery_telemetry(
         window_days=win,
         now_ts=now_ts,
         tz=tz,
+        include_muscles=not light,
+        include_hints=not light,
+        include_series=not light,
     )
 
 
@@ -1602,11 +1616,13 @@ def compare(user: User = Depends(current_user), db: Session = Depends(get_db)):
 
 
 @app.get("/{path:path}")
-def static(path: str):
+def static(path: str, request: Request):
     if path.startswith("api/"):
         raise HTTPException(404, "Not found")
     candidate = (BASE / "static" / path).resolve()
     static_root = (BASE / "static").resolve()
+    versioned = bool(request.query_params.get("v"))
     if candidate.parent == static_root and candidate.is_file():
-        return FileResponse(candidate, headers={"Cache-Control": "no-cache"})
+        cache = "public, max-age=31536000, immutable" if versioned else "no-cache"
+        return FileResponse(candidate, headers={"Cache-Control": cache})
     return FileResponse(static_root / "index.html", headers={"Cache-Control": "no-cache"})
