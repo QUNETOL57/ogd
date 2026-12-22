@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>UI-07 · Карточки тренировок и список истории</title>
+  <link rel="stylesheet" href="ogd-design.css">
+  <link rel="stylesheet" href="tweaks.css">
+</head>
+<body data-ogd-view="catalog">
+  <main class="cat-page" data-dc-id="catalog-ui07-workouts-list">
+    <header class="cat-header" data-dc-id="cat-header">
+      <div class="cat-header-main">
+        <span class="cat-id-pill">UI-07</span>
+        <h1>Карточки тренировок и список истории</h1>
+        <p>Дневные карточки тренировок с источниками и зонами ЧСС, список истории и компактная таблица.</p>
+      </div>
+      <div class="cat-meta-pills"><span class="cat-code-pill">.bento-wo-grid</span><span class="cat-code-pill">.workout-row</span><span class="cat-code-pill">.wo-tbl</span></div>
+    </header>
+    <div class="cat-stack"><article class="cat-item" data-dc-id="ui07-v1-bento-wo">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num amber">#UI-7.1</span><b>Карточки тренировок за день (.bento-wo-grid)</b></div>
+      </div>
+      <p class="cat-item-desc">Силовая + Плавание с зонами ЧСС, источниками Open Gym / Mi Fitness (.source-tags) и кнопкой «Открыть →».</p>
+      <div id="view-dashboard"><article class="panel bento-workouts"><div class="panel-head bento-card-head"><div><h3>Тренировки за день</h3><p class="muted" id="bentoWoCaption">—</p></div><div class="source-tags" id="bentoWoBadge"></div></div><div class="bento-wo-grid" id="bentoWoGrid"></div><div class="bento-wo-summary" id="bentoWoSummary"></div></article></div>
+      <div class="cat-props"><span class="cat-prop"><b>fn:</b> renderBentoWorkouts()</span><span class="cat-prop"><b>grid:</b> 1.2fr 1fr / single</span></div>
+    </article><article class="cat-item" data-dc-id="ui07-v2-list-table">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num purple">#UI-7.2</span><b>Список истории (.workout-row) и таблица последних тренировок (.wo-tbl)</b></div>
+      </div>
+      <p class="cat-item-desc">Строки списка с иконкой спорта и источниками Open Gym / Mi Fitness + компактная таблица из Статистики.</p>
+      <div class="cat-stack"><div class="panel"><div id="workoutList" class="workout-list"></div></div><div class="panel"><div class="wo-wrap"><table class="wo-tbl" id="woTable"></table></div></div></div>
+      <div class="cat-props"><span class="cat-prop"><b>fns:</b> renderWorkoutList() / renderWorkoutsTable()</span></div>
+    </article></div>
+  </main>
+  <div id="tip" class="tip"></div>
+  <div id="toast" class="toast" role="status"></div>
+  <script>
+window.OGD_RENDER_CATALOG = function() {
+  const { daily, allWorkouts } = window.OGD_DATA;
+  const day = daily[daily.length - 1];
+  const goals = state.user.goals;
+  const byDay = new Map(daily.map(r => [r.date, r]));
+  const weekDates = dayRange(day.date, 7);
+  const weekRows = weekDates.map(d => byDay.get(d)).filter(Boolean);
+  const r = bentoReadiness(day, weekRows, goals);
+  const dayWos = allWorkouts.filter(w => isoDate(w.start_ts) === day.date);
+  renderBentoWorkouts(dayWos, r);
+  renderWorkoutList(allWorkouts.slice(0, 4));
+  renderWorkoutsTable(allWorkouts.slice(0, 5));
+};
+</script>
+  <script src="ogd-charts.js" defer></script>
+</body>
+</html>

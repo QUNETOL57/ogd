@@ -300,6 +300,443 @@
     host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${s}</svg>`;
   }
 
+
+  const RICH_TIPS = {
+  "readiness": {
+    "intro": "Готовность организма — интегральный индекс 0–100: 35% вегетатика (RHR, ночной dip, стресс, SpO₂), 35% сон (длительность к OSD, долг, регулярность), 30% баланс нагрузки (ACWR, TSB, монотонность).",
+    "variants": [
+      {
+        "label": "В форме",
+        "tone": "good",
+        "range": "75–100",
+        "text": "Можно тренироваться, включая интенсивные сессии"
+      },
+      {
+        "label": "Умеренно",
+        "tone": "warn",
+        "range": "55–74",
+        "text": "Лучше без интенсивных нагрузок; подойдёт Z2 или среднее кардио"
+      },
+      {
+        "label": "Восстановление",
+        "tone": "bad",
+        "range": "0–54",
+        "text": "Нужен отдых или лёгкая активность"
+      },
+      {
+        "label": "Нет данных",
+        "tone": "",
+        "range": "—",
+        "text": "Недостаточно замеров для расчёта"
+      }
+    ]
+  },
+  "acwr": {
+    "intro": "ACWR (EWMA 7/28) — отношение острой нагрузки за 7 дней к хронической за 28 дней со сглаживанием.",
+    "variants": [
+      {
+        "label": "Недостаточно",
+        "tone": "warn",
+        "range": "<0.8",
+        "text": "Нагрузка ниже базы, форма может снижаться"
+      },
+      {
+        "label": "Оптимум",
+        "tone": "good",
+        "range": "0.8–1.3",
+        "text": "Безопасный коридор, можно держать план"
+      },
+      {
+        "label": "Внимание",
+        "tone": "warn",
+        "range": "1.3–1.5",
+        "text": "Нагрузка растёт быстрее базы, не увеличивать объём"
+      },
+      {
+        "label": "Риск перегрузки",
+        "tone": "bad",
+        "range": ">1.5",
+        "text": "Резкий скачок (Gabbett), нужны разгрузочные дни"
+      },
+      {
+        "label": "Нет данных",
+        "tone": "",
+        "range": "—",
+        "text": "Недостаточно истории нагрузки"
+      }
+    ]
+  },
+  "monotony": {
+    "intro": "Монотонность (Foster, 1998) — средняя дневная нагрузка за 7 дней, делённая на её стандартное отклонение; Strain = недельная нагрузка × монотонность.",
+    "variants": [
+      {
+        "label": "Разнообразно",
+        "tone": "good",
+        "range": "<1.5",
+        "text": "Достаточно контраста нагрузок и отдыха"
+      },
+      {
+        "label": "Норма",
+        "tone": "good",
+        "range": "1.5–2.0",
+        "text": "Допустимый микроцикл"
+      },
+      {
+        "label": "Перегрузка",
+        "tone": "warn",
+        "range": ">2.0",
+        "text": "Слишком ровная нагрузка без разгрузочных дней, риск перетренированности"
+      },
+      {
+        "label": "Нет данных",
+        "tone": "",
+        "range": "—",
+        "text": "Недостаточно дней с нагрузкой"
+      }
+    ]
+  },
+  "sleepDebt": {
+    "intro": "Кумулятивный долг сна (Kitamura, 2016) — накопленный недосып относительно нормы OSD; около 4 дней на компенсацию каждого часа.",
+    "variants": [
+      {
+        "label": "Норма",
+        "tone": "good",
+        "range": "0–59 мин",
+        "text": "Долг небольшой, режим сбалансирован"
+      },
+      {
+        "label": "Умеренный долг",
+        "tone": "warn",
+        "range": "60–119 мин",
+        "text": "Добавьте +25–30 мин сна сегодня"
+      },
+      {
+        "label": "Высокий долг",
+        "tone": "bad",
+        "range": "≥120 мин",
+        "text": "Хронический недосып: приоритет — сон и разгрузка"
+      },
+      {
+        "label": "SJL норма",
+        "tone": "good",
+        "range": "<30 мин",
+        "text": "Стабильный режим сна"
+      },
+      {
+        "label": "SJL умеренный",
+        "tone": "warn",
+        "range": "30–60 мин",
+        "text": "Умеренный сдвиг середины сна"
+      },
+      {
+        "label": "SJL выраженный",
+        "tone": "bad",
+        "range": ">60 мин",
+        "text": "Выраженный социальный джетлаг"
+      },
+      {
+        "label": "Нет данных",
+        "tone": "",
+        "range": "—",
+        "text": "Нет сведений о сне/норме OSD"
+      }
+    ]
+  },
+  "nocturnalDip": {
+    "intro": "Ночной провал ЧСС (%) = (утренний RHR − минимальный пульс во сне) / утренний RHR × 100.",
+    "variants": [
+      {
+        "label": "Норма",
+        "tone": "good",
+        "range": "10–20%",
+        "text": "Здоровый вегетативный провал"
+      },
+      {
+        "label": "Глубокий",
+        "tone": "good",
+        "range": ">20%",
+        "text": "Обычно при хорошем восстановлении; ориентируйтесь на самочувствие"
+      },
+      {
+        "label": "Сглажен",
+        "tone": "bad",
+        "range": "<10%",
+        "text": "Признак перегрузки, недовосстановления или начинающегося ОРВИ"
+      },
+      {
+        "label": "Нет данных",
+        "tone": "",
+        "range": "—",
+        "text": "Нет ночного пульса"
+      }
+    ]
+  },
+  "hints": {
+    "intro": "Рекомендации собираются по научным порогам: вегетатика (Buchheit, 2014), ACWR (Gabbett), монотонность (Foster, 1998), долг сна (Kitamura, 2016) и остаточная усталость мышц.",
+    "variants": [
+      {
+        "label": "Зелёная",
+        "tone": "good",
+        "range": "норма",
+        "text": "Всё в пределах нормы: оптимальное окно для нагрузки, ровный фон восстановления или локальная усталость <50%"
+      },
+      {
+        "label": "Жёлтая",
+        "tone": "warn",
+        "range": "предупреждение",
+        "text": "Монотонность >2.0, долг сна ≥60 мин или усталость мышц ≥50%"
+      },
+      {
+        "label": "Красная",
+        "tone": "bad",
+        "range": "снизить нагрузку",
+        "text": "Вегетативный перегруз (dip <10%, SleepHR z >1.5, SpO₂ <94%) или скачок ACWR >1.5"
+      }
+    ]
+  },
+  "muscle": {
+    "intro": "Остаточная усталость мышц: силовые Open Gym (RIR/%1ПМ) + плавание, сноуборд, бег, теннис из Mi Fitness; спад экспоненциальный, t½ 24–48 ч.",
+    "variants": [
+      {
+        "label": "Готова",
+        "tone": "good",
+        "range": "<25%",
+        "text": "Можно нагружать мышцу"
+      },
+      {
+        "label": "Восстанавливается",
+        "tone": "warn",
+        "range": "25–50%",
+        "text": "Умеренная нагрузка и щадящий объём"
+      },
+      {
+        "label": "Утомлена",
+        "tone": "bad",
+        "range": ">50%",
+        "text": "Тренируйте другие группы или дайте отдых"
+      }
+    ]
+  },
+  "pmcChart": {
+    "intro": "Модель Banister / Coggan PMC: CTL (фитнес) — 42 дня, ATL (усталость) — 7 дней, TSB (форма) = CTL − ATL. Модельная нагрузка = TRIMP по пульсу + силовой INOL, не TL устройства.",
+    "variants": [
+      {
+        "label": "Свежая форма",
+        "tone": "good",
+        "range": ">+15",
+        "text": "При простое возможна потеря фитнеса"
+      },
+      {
+        "label": "Оптимально",
+        "tone": "good",
+        "range": "+5…+15",
+        "text": "Окно для высокой нагрузки"
+      },
+      {
+        "label": "Нейтрально",
+        "tone": "",
+        "range": "−5…+5",
+        "text": "Плановый тренировочный режим"
+      },
+      {
+        "label": "Усталость",
+        "tone": "warn",
+        "range": "−15…−5",
+        "text": "Снизить интенсивность"
+      },
+      {
+        "label": "Перегрузка",
+        "tone": "bad",
+        "range": "<−15",
+        "text": "Высокая усталость, нужен отдых"
+      }
+    ]
+  },
+  "acwrChart": {
+    "intro": "EWMA ACWR (Williams и др., 2017): острая нагрузка 7 дней против хронической 28 дней; переключатель «Монотонность» — критерий Foster (1998).",
+    "variants": [
+      {
+        "label": "Недостаточно",
+        "tone": "warn",
+        "range": "ACWR <0.8",
+        "text": "Нагрузка ниже базы"
+      },
+      {
+        "label": "Оптимум",
+        "tone": "good",
+        "range": "0.8–1.3",
+        "text": "Зелёный безопасный коридор"
+      },
+      {
+        "label": "Внимание",
+        "tone": "warn",
+        "range": "1.3–1.5",
+        "text": "Не увеличивать объём"
+      },
+      {
+        "label": "Риск",
+        "tone": "bad",
+        "range": ">1.5",
+        "text": "Резкий скачок, снизить нагрузку"
+      },
+      {
+        "label": "Разнообразно",
+        "tone": "good",
+        "range": "Монотонность <1.5",
+        "text": "Достаточно контраста"
+      },
+      {
+        "label": "Норма",
+        "tone": "good",
+        "range": "1.5–2.0",
+        "text": "Допустимый микроцикл"
+      },
+      {
+        "label": "Перегрузка",
+        "tone": "warn",
+        "range": ">2.0",
+        "text": "Слишком ровная нагрузка"
+      }
+    ]
+  },
+  "sleepChart": {
+    "intro": "Столбцы — часы сна за ночь; зелёная пунктирная линия — норма OSD; оранжевая — накопленный долг сна (Kitamura, 2016): ~4 дня на компенсацию 1 часа.",
+    "variants": [
+      {
+        "label": "Сон ≥ OSD",
+        "tone": "good",
+        "range": "норма",
+        "text": "Долг не растёт"
+      },
+      {
+        "label": "Сон < OSD",
+        "tone": "warn",
+        "range": "дефицит",
+        "text": "Долг растёт; ~4 дня на компенсацию 1 часа"
+      },
+      {
+        "label": "Долг норма",
+        "tone": "good",
+        "range": "0–59 мин",
+        "text": "Небольшой долг"
+      },
+      {
+        "label": "Долг умеренный",
+        "tone": "warn",
+        "range": "60–119 мин",
+        "text": "Стоит добавить сон"
+      },
+      {
+        "label": "Долг высокий",
+        "tone": "bad",
+        "range": "≥120 мин",
+        "text": "Хронический недосып"
+      },
+      {
+        "label": "SJL норма",
+        "tone": "good",
+        "range": "<30 мин",
+        "text": "Стабильный режим"
+      },
+      {
+        "label": "SJL умеренный",
+        "tone": "warn",
+        "range": "30–60 мин",
+        "text": "Умеренный сдвиг"
+      },
+      {
+        "label": "SJL выраженный",
+        "tone": "bad",
+        "range": ">60 мин",
+        "text": "Выраженный джетлаг"
+      },
+      {
+        "label": "Режим стабилен",
+        "tone": "good",
+        "range": "SD <30 мин",
+        "text": "Регулярный сон"
+      },
+      {
+        "label": "Режим нерегулярен",
+        "tone": "bad",
+        "range": "SD >60 мин",
+        "text": "Большой разброс времени сна"
+      }
+    ]
+  },
+  "autonomicChart": {
+    "intro": "Вегетативный коридор (Buchheit, 2014): утренний RHR и пульс во сне на фоне 28-дневной нормы μ ± 1 SD.",
+    "variants": [
+      {
+        "label": "Норма",
+        "tone": "good",
+        "range": "Z-score −1…+1",
+        "text": "RHR в личном коридоре"
+      },
+      {
+        "label": "Внимание",
+        "tone": "warn",
+        "range": "Z-score +1…+1.5",
+        "text": "Отклонение выше обычного"
+      },
+      {
+        "label": "Стресс/перегрузка",
+        "tone": "bad",
+        "range": "Z-score >+1.5",
+        "text": "Признак недовосстановления или ОРВИ"
+      },
+      {
+        "label": "Dip норма",
+        "tone": "good",
+        "range": "10–20%",
+        "text": "Здоровый ночной провал"
+      },
+      {
+        "label": "Dip сглажен",
+        "tone": "warn",
+        "range": "<10%",
+        "text": "Вегетативная перегрузка"
+      },
+      {
+        "label": "Dip глубокий",
+        "tone": "good",
+        "range": ">20%",
+        "text": "Хорошее восстановление"
+      },
+      {
+        "label": "SpO₂ норма",
+        "tone": "good",
+        "range": "≥94%",
+        "text": "Нормальное насыщение"
+      },
+      {
+        "label": "SpO₂ низкая",
+        "tone": "bad",
+        "range": "<94%",
+        "text": "Повод снизить нагрузку"
+      }
+    ]
+  }
+};
+  const RICH_TIP_DC = {"info-readiness": "readiness", "info-acwr": "acwr", "info-monotony": "monotony", "info-sleepDebt": "sleepDebt", "info-nocturnalDip": "nocturnalDip", "info-hints": "hints", "info-muscle": "muscle", "info-pmcChart": "pmcChart", "info-acwrChart": "acwrChart", "info-sleepChart": "sleepChart", "info-autonomicChart": "autonomicChart"};
+  const escTip = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function richTipHtml(cfg) {
+    const rows = (cfg.variants || []).map(v => `<span class="rec-tip-item"><span class="rec-tip-head"><span class="rec-tip-badge ${escTip(v.tone || '')}">${escTip(v.label)}</span>${v.range ? `<span class="rec-tip-range">${escTip(v.range)}</span>` : ''}</span>${v.text ? `<span class="rec-tip-desc">${escTip(v.text)}</span>` : ''}</span>`).join('');
+    return `<span class="rec-tip"><span class="rec-tip-intro">${escTip(cfg.intro)}</span>${rows ? `<span class="rec-tip-section">Возможные варианты</span><span class="rec-tip-list">${rows}</span>` : ''}</span>`;
+  }
+  function initRichTooltips() {
+    document.querySelectorAll('.rec-info-btn[data-dc-id]').forEach(btn => {
+      const key = RICH_TIP_DC[btn.dataset.dcId];
+      const cfg = RICH_TIPS[key];
+      if (!cfg) return;
+      const pop = document.createElement('span');
+      pop.className = 'rec-tip-pop';
+      pop.innerHTML = richTipHtml(cfg);
+      btn.classList.add('has-rich-tip');
+      btn.appendChild(pop);
+    });
+  }
+
   function initCharts() {
     const days = ['19.11','21.11','23.11','25.11','27.11','29.11','01.12','03.12','05.12','07.12','09.12','11.12','13.12','15.12','17.12','18.12'];
     // 1. PMC (CTL 42d, ATL 7d, TSB)
@@ -377,5 +814,6 @@
   document.addEventListener('DOMContentLoaded', () => {
     initMuscleWidget();
     initCharts();
+    initRichTooltips();
   });
 })();
