@@ -19,7 +19,7 @@ from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, HTTPException
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import BigInteger, Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, JSON, String, Text, UniqueConstraint, create_engine, delete, func, or_, select, text
+from sqlalchemy import BigInteger, Boolean, Column, Date, DateTime, Float, ForeignKey, Index, Integer, JSON, MetaData, String, Table, Text, UniqueConstraint, create_engine, delete, func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import DeclarativeBase, Session, mapped_column, sessionmaker
 
@@ -44,6 +44,14 @@ XIAOMI_LOGIN_TTL = 300
 
 class BaseModelDB(DeclarativeBase):
     pass
+
+
+_metric_daily_meta = MetaData()
+metric_daily = Table(
+    "metric_daily", _metric_daily_meta,
+    Column("user_id", Integer), Column("local_date", Date), Column("key", String), Column("source", String),
+    Column("total", Float), Column("avg_value", Float), Column("low", Float), Column("high", Float), Column("cnt", BigInteger),
+)
 
 
 class User(BaseModelDB):
@@ -292,6 +300,14 @@ class PhysiologyChoice(BaseModel):
     include_sport_fatigue: bool = True
 
 
+def _refresh_metric_daily():
+    try:
+        with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
+            conn.execute(text("REFRESH MATERIALIZED VIEW CONCURRENTLY metric_daily"))
+    except Exception:
+        logging.exception("Failed to refresh metric_daily materialized view")
+
+
 @app.on_event("startup")
 def startup():
     BaseModelDB.metadata.create_all(engine)
@@ -323,6 +339,11 @@ def startup():
         conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS include_sport_fatigue BOOLEAN NOT NULL DEFAULT true"))
         conn.execute(text("ALTER TABLE metrics ADD COLUMN IF NOT EXISTS source VARCHAR(16) NOT NULL DEFAULT 'import'"))
         conn.execute(text("ALTER TABLE workouts ADD COLUMN IF NOT EXISTS source VARCHAR(16) NOT NULL DEFAULT 'import'"))
+        conn.execute(text("""CREATE MATERIALIZED VIEW IF NOT EXISTS metric_daily AS
+            SELECT user_id, local_date, key, source,
+                   sum(value) AS total, avg(value) AS avg_value, min(value) AS low, max(value) AS high, count(*) AS cnt
+            FROM metrics GROUP BY user_id, local_date, key, source"""))
+        conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ux_metric_daily_user_date_key_source ON metric_daily (user_id, local_date, key, source)"))
         conn.execute(text("ALTER TABLE imports DROP CONSTRAINT IF EXISTS imports_user_id_digest_key"))
         conn.execute(text("CREATE INDEX IF NOT EXISTS ix_imports_user_digest ON imports (user_id, digest)"))
         conn.execute(text("UPDATE imports SET status = 'done' WHERE status IS NULL"))
@@ -645,6 +666,7 @@ def _run_import_job(job_id: int, path: str, password: str, user_id: int):
             "UPDATE imports SET status = 'done', metrics = :metrics, workouts = :workouts, error_message = NULL, finished_at = now() WHERE id = :job_id"
         ).bindparams(metrics=metric_count, workouts=workout_count, job_id=job_id))
         db.commit()
+        _refresh_metric_daily()
     except (RuntimeError, zipfile.BadZipFile, zipfile.LargeZipFile, OSError) as exc:
         db.rollback()
         _fail_import(job_id, "Не удалось открыть архив: проверьте пароль и формат файла")
@@ -731,10 +753,10 @@ def _period_start(period, last_date):
 def dashboard(period: str = "all", user: User = Depends(current_user), db: Session = Depends(get_db)):
     last_date = db.scalar(select(func.max(Metric.local_date)).where(Metric.user_id == user.id))
     start = _period_start(period, last_date)
-    query = select(Metric.local_date, Metric.key, Metric.source, func.sum(Metric.value), func.avg(Metric.value), func.min(Metric.value), func.max(Metric.value)).where(Metric.user_id == user.id)
+    query = select(metric_daily.c.local_date, metric_daily.c.key, metric_daily.c.source, metric_daily.c.total, metric_daily.c.avg_value, metric_daily.c.low, metric_daily.c.high).where(metric_daily.c.user_id == user.id)
     if start:
-        query = query.where(Metric.local_date >= start)
-    rows = db.execute(query.group_by(Metric.local_date, Metric.key, Metric.source).order_by(Metric.local_date)).all()
+        query = query.where(metric_daily.c.local_date >= start)
+    rows = db.execute(query.order_by(metric_daily.c.local_date)).all()
     aggregated = {}
     for day, key, source, total, avg, low, high in rows:
         aggregated.setdefault((day, key), {})[source] = (total, avg, low, high)
@@ -786,20 +808,19 @@ def recovery_telemetry(
 
     m_rows = db.execute(
         select(
-            Metric.local_date, Metric.key, Metric.source,
-            func.sum(Metric.value), func.avg(Metric.value), func.min(Metric.value), func.max(Metric.value),
+            metric_daily.c.local_date, metric_daily.c.key, metric_daily.c.source,
+            metric_daily.c.total, metric_daily.c.avg_value, metric_daily.c.low, metric_daily.c.high,
         )
         .where(
-            Metric.user_id == user.id,
-            Metric.local_date >= since_date,
-            Metric.local_date <= anchor,
-            Metric.key.in_((
+            metric_daily.c.user_id == user.id,
+            metric_daily.c.local_date >= since_date,
+            metric_daily.c.local_date <= anchor,
+            metric_daily.c.key.in_((
                 "sleep_minutes", "sleep_bedtime", "sleep_waketime", "rhr",
                 "sleep_hr", "sleep_min_hr", "stress", "spo2",
             )),
         )
-        .group_by(Metric.local_date, Metric.key, Metric.source)
-        .order_by(Metric.local_date)
+        .order_by(metric_daily.c.local_date)
     ).all()
     aggregated = {}
     for d, key, source, total, avg, low, high in m_rows:
@@ -958,11 +979,36 @@ def _merge_raw(workouts):
     return merged
 
 
-def _gym_payload(gym):
-    return {"id": f"gym:{gym.id}", "name": gym.name, "kind": "opengym", "source": "opengym", "start_ts": gym.start_ts, "end_ts": gym.end_ts, "duration_s": max(0, gym.end_ts - gym.start_ts), "calories": None, "distance_m": None, "avg_hr": None, "min_hr": None, "max_hr": None, "swolf": None, "zones": None, "load": None, "vit": None, "gym": {"id": gym.id, "name": gym.name, "start_ts": gym.start_ts, "end_ts": gym.end_ts, "detail": gym.detail}, "merged": False, "mi_count": 0}
+def _gym_summary(detail):
+    entries = (detail or {}).get("entries") if isinstance(detail, dict) else None
+    sets = reps = exercises = 0
+    volume = 0.0
+    for entry in entries or []:
+        if not isinstance(entry, dict):
+            continue
+        done = [st for st in (entry.get("sets") or []) if isinstance(st, dict) and st.get("done") is not False]
+        if not done:
+            continue
+        exercises += 1
+        sets += len(done)
+        for st in done:
+            r = float(st.get("r") or 0)
+            w = float(st.get("w") or 0)
+            reps += r
+            volume += w * r
+    return {"sets": sets, "reps": round(reps, 1), "volume_kg": round(volume, 1), "exercises": exercises}
 
 
-def _workout_payload(workouts_or_one, gym=None):
+def _gym_payload(gym, include_gym_detail=True):
+    gym_info = {"id": gym.id, "name": gym.name, "start_ts": gym.start_ts, "end_ts": gym.end_ts}
+    if include_gym_detail:
+        gym_info["detail"] = gym.detail
+    else:
+        gym_info["summary"] = _gym_summary(gym.detail)
+    return {"id": f"gym:{gym.id}", "name": gym.name, "kind": "opengym", "source": "opengym", "start_ts": gym.start_ts, "end_ts": gym.end_ts, "duration_s": max(0, gym.end_ts - gym.start_ts), "calories": None, "distance_m": None, "avg_hr": None, "min_hr": None, "max_hr": None, "swolf": None, "zones": None, "load": None, "vit": None, "gym": gym_info, "merged": False, "mi_count": 0}
+
+
+def _workout_payload(workouts_or_one, gym=None, include_gym_detail=True):
     """Open Gym is the primary record; one or more Mi Band records fill in pulse, calories and distance."""
     if isinstance(workouts_or_one, (list, tuple)):
         items = sorted(workouts_or_one, key=lambda w: (w.start_ts, w.id))
@@ -1003,7 +1049,9 @@ def _workout_payload(workouts_or_one, gym=None):
             "swolf": swolf, "zones": zones,
             "load": round(sum(loads), 1) if loads else None,
             "vit": max(vits) if vits else None,
-            "gym": {"id": gym.id, "name": gym.name, "start_ts": gym.start_ts, "end_ts": gym.end_ts, "detail": gym.detail},
+            "gym": ({"id": gym.id, "name": gym.name, "start_ts": gym.start_ts, "end_ts": gym.end_ts, "detail": gym.detail}
+                    if include_gym_detail else
+                    {"id": gym.id, "name": gym.name, "start_ts": gym.start_ts, "end_ts": gym.end_ts, "summary": _gym_summary(gym.detail)}),
             "merged": True, "mi_count": len(items),
         }
     return {"id": primary.id, "name": primary.name, "kind": primary.kind, "source": "import", "start_ts": primary.start_ts, "end_ts": primary.end_ts, "duration_s": _active_duration(primary), "calories": primary.calories, "distance_m": primary.distance_m, "avg_hr": primary.avg_hr, "min_hr": primary.min_hr, "max_hr": primary.max_hr, "swolf": primary.swolf if primary.swolf is not None else _raw_number(primary.raw, "avg_swolf"), "zones": _workout_zones(primary.raw), "load": _raw_number(primary.raw, "train_load"), "vit": _raw_number(primary.raw, "vitality"), "avg_pace": _raw_number(primary.raw, "avg_pace"), "stroke_count": _raw_number(primary.raw, "stroke_count"), "avg_stroke_freq": _raw_number(primary.raw, "avg_stroke_frequency"), "max_stroke_freq": _raw_number(primary.raw, "max_stroke_freq"), "main_posture": _raw_number(primary.raw, "main_posture"), "gym": None, "merged": False, "mi_count": 1}
@@ -1040,8 +1088,8 @@ def workouts(period: str = "all", user: User = Depends(current_user), db: Sessio
         else:
             result.append(_workout_payload(workout))
     for gid, items in grouped.items():
-        result.append(_workout_payload(items, gym_by_id[gid]))
-    result.extend(_gym_payload(gym) for gym in gym_rows if gym.id not in grouped)
+        result.append(_workout_payload(items, gym_by_id[gid], include_gym_detail=False))
+    result.extend(_gym_payload(gym, include_gym_detail=False) for gym in gym_rows if gym.id not in grouped)
     result.sort(key=lambda w: w["start_ts"], reverse=True)
     return {"workouts": result[:1000]}
 
@@ -1417,6 +1465,7 @@ def xiaomi_disconnect(user: User = Depends(current_user), db: Session = Depends(
     db.execute(delete(Workout).where(Workout.user_id == user.id, Workout.source == "xiaomi"))
     db.query(XiaomiConnection).filter_by(user_id=user.id).delete()
     db.commit()
+    _refresh_metric_daily()
     XIAOMI_LOGINS.pop(user.id, None)
     XIAOMI_SYNCING.discard(user.id)
     return {"ok": True}
@@ -1507,6 +1556,7 @@ def _run_xiaomi_sync(user_id: int):
                 connection.last_sync_at = datetime.now(timezone.utc)
                 connection.last_error = None
                 db.commit()
+                _refresh_metric_daily()
             except Exception as exc:
                 db.rollback()
                 logging.exception("Xiaomi sync failed for user %s", user_id)
@@ -1601,16 +1651,55 @@ def compare(user: User = Depends(current_user), db: Session = Depends(get_db)):
     tz = _user_tz(user)
     start_ts = int(datetime.combine(start, datetime.min.time(), tz).timestamp())
     end_ts = int(datetime.combine(anchor + timedelta(days=1), datetime.min.time(), tz).timestamp())
-    _, own_days = _comparison_training(db, user.id, start_ts, end_ts, user.merge_window_minutes, tz)
+    shared_ids = [person.id for person in shared]
+    metrics_by_user = {}
+    workouts_by_user = {}
+    gyms_by_user = {}
+    if shared_ids:
+        metric_rows = db.execute(
+            select(
+                metric_daily.c.user_id, metric_daily.c.key, metric_daily.c.source,
+                func.sum(metric_daily.c.total), func.sum(metric_daily.c.avg_value * metric_daily.c.cnt), func.sum(metric_daily.c.cnt),
+            )
+            .where(
+                metric_daily.c.user_id.in_(shared_ids),
+                metric_daily.c.local_date >= start,
+                metric_daily.c.local_date <= anchor,
+            )
+            .group_by(metric_daily.c.user_id, metric_daily.c.key, metric_daily.c.source)
+        ).all()
+        for uid, key, source, total, avg_sum, cnt in metric_rows:
+            picked = metrics_by_user.setdefault(uid, {})
+            if key not in picked or source == "import":
+                if key in {"steps", "calories"}:
+                    picked[key] = float(total or 0)
+                else:
+                    picked[key] = float(avg_sum or 0) / max(1.0, float(cnt or 0))
+        for row in db.scalars(select(Workout).where(
+            Workout.user_id.in_(shared_ids), Workout.start_ts >= start_ts, Workout.start_ts < end_ts,
+        )).all():
+            workouts_by_user.setdefault(row.user_id, []).append(row)
+        for row in db.scalars(select(GymWorkout).where(
+            GymWorkout.user_id.in_(shared_ids), GymWorkout.start_ts >= start_ts, GymWorkout.start_ts < end_ts,
+        )).all():
+            gyms_by_user.setdefault(row.user_id, []).append(row)
+
+    def training_summary(person):
+        rows = workouts_by_user.get(person.id, [])
+        gym_rows = gyms_by_user.get(person.id, [])
+        person_tz = _user_tz(person)
+        pairs = pair_workouts(rows, gym_rows, window_seconds(person.merge_window_minutes))
+        count = len(gym_rows) + sum(1 for row in rows if row.id not in pairs)
+        days = {datetime.fromtimestamp(stamp, person_tz).date().isoformat() for stamp in (row.start_ts for row in rows)}
+        days.update(datetime.fromtimestamp(gym.start_ts, person_tz).date().isoformat() for gym in gym_rows)
+        return count, days
+
+    _, own_days = training_summary(user)
     result = []
     for person in shared:
-        metrics = db.execute(select(Metric.key, Metric.source, func.sum(Metric.value), func.avg(Metric.value)).where(Metric.user_id == person.id, Metric.local_date >= start, Metric.local_date <= anchor).group_by(Metric.key, Metric.source)).all()
-        picked = {}
-        for key, source, total, avg in metrics:
-            if key not in picked or source == "import":
-                picked[key] = (total, avg)
-        stats = {key: round(float(total if key in {"steps", "calories"} else avg)) for key, (total, avg) in picked.items() if key in {"steps", "calories", "heart_rate", "sleep_minutes"}}
-        workout_count, workout_days = _comparison_training(db, person.id, start_ts, end_ts, person.merge_window_minutes, _user_tz(person))
+        picked = metrics_by_user.get(person.id, {})
+        stats = {key: round(picked[key]) for key in ("steps", "calories", "heart_rate", "sleep_minutes") if key in picked}
+        workout_count, workout_days = training_summary(person)
         result.append({"username": person.username, "is_me": person.id == user.id, "last_30_days": stats, "workouts": workout_count, "common_workout_days": len(workout_days & own_days)})
     return {"people": result, "needs_consent": False, "period_start": start.isoformat(), "period_end": anchor.isoformat()}
 
