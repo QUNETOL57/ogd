@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "nextNumber": 5,
+  "nextNumber": 6,
   "comments": [
     {
       "id": "c-542aba9db4fc",
@@ -97,6 +97,30 @@
       "sentAt": 1797587015609,
       "resolvedAt": 1797587043181,
       "resolution": "Добавили классы .cat-* для .bento-next-icon в карточке тренера: гантель окрашивается в розовый .cat-strength (#f74f9e), бег — в оранжевый .cat-running (#fe9a00), ходьба — в фиолетовый .cat-walking (#b48cff) и т.д. по палитре тренировок."
+    },
+    {
+      "id": "c-1cd62f1ec90e",
+      "number": 5,
+      "body": "Смотри, сейчас на странице состояния используются квадратные бейджи. Я хочу, чтобы ты переделал все текущие бэйджи на такие квадратные, в том числе здесь.",
+      "anchor": {
+        "artboardId": "ui03-tokens-badges",
+        "dcId": "ui03-v2-badges",
+        "path": "body > main:nth-of-type(1) > div:nth-of-type(1) > article:nth-of-type(2)",
+        "tag": "article",
+        "text": "#UI-3.2 Бейджи, теги источников и дельты Статусы .bento-badge, .gym-cmp-badge, .gym-tag, .wo-pill-stat и направленные дельты .bento-delta / .wo-swim-delta. Нейтральный В форме (good) Средне (warn) Вос",
+        "html": "<article class=\"cat-item\" data-dc-id=\"ui03-v2-badges\">\n      <div class=\"cat-item-head\">\n        <div class=\"cat-item-title\"><span class=\"cat-var-num pink\">#UI-3.2</span><b>Бейджи, теги источников и дельты</b></div>\n      </div>\n      <p class=\"cat-item-desc\">Статусы .bento-badge, .gym-cmp-badge, .gym-tag, .wo-pill-stat и направленные дельты .bento-delta / .wo-swim-delta.</p>\n      <div class=\"cat-stack\">\n      <div class=\"actions\" id=\"view-dashboard\" style=\"gap:8px\">\n        <span class=\"bento-badge\">Нейтральный</span>\n        <span class=\"bento-badge good\">В форме (good)</span>\n        <span class=\"bento-badge warn\">Средне (warn)</span>\n        <span class=\"bento-badge bad\">Восстановление (bad)</span>\n        <span class=\"bento-badge pink\">Open Gym + Mi Fitness</span>\n        <span class=\"gym-cmp-badge good\">PR по объёму и 1ПМ</span>\n        <span class=\"gym-cmp-badge warn\">лёгкий спад</span>\n        <span class=\"gym-cmp-badge bad\">ниже прошлого</span>\n      </div>\n      <div class=\"actions\" style=\"gap:8px\">\n        <span class=\"gym-tag\">Open Gym</span>\n        <span class=\"gym-tag miband\">Mi Fitness ×2</span>\n        <span class=\"wo-pill-stat\">Средн. <b>138</b></span>\n        <s",
+        "rect": {
+          "x": 32,
+          "y": 600.921875,
+          "width": 1205,
+          "height": 230.171875
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1797949906241,
+      "sentAt": 1797949909891,
+      "resolvedAt": 1797950098101,
+      "resolution": "Привёл бейджи к стилю страницы «Состояние»: квадратные (6px), серый фон #141414, цветной контур и цветной текст без цветной заливки; обновил .bento-badge, .gym-cmp-badge, .gym-tag и др. в каталоге, макетах и приложении."
     }
   ]
 }

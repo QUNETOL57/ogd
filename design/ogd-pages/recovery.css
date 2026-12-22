@@ -7,6 +7,7 @@
   --card-inner: #131313;
   --pink: #f74f9e;
   --green: #00ceb3;
+  --hint-good: #22c55e;
   --amber: #fe9a00;
   --yellow: #eab308;
   --purple: #b48cff;
@@ -105,7 +106,7 @@ h3 { font-size: 16px; font-weight: 650; letter-spacing: -.015em; }
 .rec-info-btn:hover, .rec-info-btn:focus-visible { color: var(--foreground); border-color: #404040; background: #1d1d1d; outline: none; }
 .rec-info-btn::after {
   content: attr(data-tip); position: absolute; right: 0; top: calc(100% + 8px);
-  width: 270px; max-width: 72vw; padding: 8px 10px; border-radius: 8px;
+  width: 330px; max-width: 72vw; padding: 8px 10px; border-radius: 8px;
   background: #111; border: 1px solid var(--border); color: #d4d4d4;
   font-size: 11.5px; font-weight: 450; line-height: 1.45; text-align: left;
   white-space: normal; box-shadow: 0 4px 14px #0008; z-index: 40;
@@ -157,7 +158,7 @@ h3 { font-size: 16px; font-weight: 650; letter-spacing: -.015em; }
 .hint-list { display: grid; gap: 8px; }
 .hint-row {
   background: var(--card-inner); border: 1px solid var(--border);
-  border-left: 3px solid var(--green); border-radius: 8px;
+  border-left: 3px solid var(--hint-good); border-radius: 8px;
   padding: 10px 12px; display: grid; gap: 4px;
 }
 .hint-row.warn { border-left-color: var(--amber); }
