@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#000000">
   <title>openGym dashboard</title>
-  <link rel="stylesheet" href="/styles.css?v=111">
-  <link rel="stylesheet" href="/extras.css?v=111">
+  <link rel="stylesheet" href="/styles.css?v=123">
+  <link rel="stylesheet" href="/extras.css?v=123">
 </head>
 <body>
   <main id="auth" class="auth-wrap" hidden>
@@ -44,13 +44,38 @@
       <nav class="nav">
         <button class="nav-item active" data-view="dashboard"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>Обзор</button>
         <button class="nav-item" data-view="recovery"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S4 15.4 4 9.9A4.1 4.1 0 0 1 12 7a4.1 4.1 0 0 1 8 2.9c0 5.5-8 10.6-8 10.6Z"/><path d="M8 12h2l1.5-2.5L13 14l1.5-2H16"/></svg></span>Состояние</button>
-        <button class="nav-item" data-view="statistics"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20V7"/></svg></span>Статистика</button>
         <button class="nav-item" data-view="workouts"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/></svg></span>Тренировки</button>
-        <button class="nav-item" data-view="compare"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 4 7l4 4M4 7h16"/><path d="m16 21 4-4-4-4M20 17H4"/></svg></span>Сравнение</button>
-        <button class="nav-item" data-view="settings"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h5M13 6h7M4 12h11M19 12h1M4 18h3M11 18h9"/><circle cx="11" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg></span>Настройки</button>
+        <button class="nav-item" data-view="statistics"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20V7"/></svg></span>Статистика</button>
+        <button class="nav-item nav-more" type="button" id="navMore" aria-haspopup="dialog" aria-expanded="false" aria-controls="moreSheet"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></span>Ещё</button>
+        <button class="nav-item nav-secondary" data-view="compare"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 4 7l4 4M4 7h16"/><path d="m16 21 4-4-4-4M20 17H4"/></svg></span>Сравнение</button>
+        <button class="nav-item nav-secondary" data-view="settings"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h5M13 6h7M4 12h11M19 12h1M4 18h3M11 18h9"/><circle cx="11" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg></span>Настройки</button>
       </nav>
       <div class="side-bottom"><div class="user-mini"><span class="avatar" id="avatar">O</span><span><b id="userName"></b><small>Личный профиль</small></span></div><button id="logout" class="text-btn">Выйти</button></div>
     </aside>
+
+    <div class="more-backdrop" id="moreBackdrop" hidden></div>
+    <section class="more-sheet" id="moreSheet" role="dialog" aria-modal="true" aria-labelledby="moreSheetTitle" hidden>
+      <div class="more-sheet-handle"></div>
+      <p class="more-sheet-title" id="moreSheetTitle">ЕЩЁ</p>
+      <div class="more-sheet-list">
+        <button class="more-sheet-item" type="button" data-view="compare" data-sheet-close>
+          <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 4 7l4 4M4 7h16"/><path d="m16 21 4-4-4-4M20 17H4"/></svg></span>
+          <span class="more-sheet-text"><b>Сравнение</b><small>Сравнить показатели с другими</small></span>
+          <span class="more-sheet-chev" aria-hidden="true">›</span>
+        </button>
+        <button class="more-sheet-item" type="button" data-view="settings" data-sheet-close>
+          <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h5M13 6h7M4 12h11M19 12h1M4 18h3M11 18h9"/><circle cx="11" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg></span>
+          <span class="more-sheet-text"><b>Настройки</b><small>Профиль, цели, интеграции и доступ</small></span>
+          <span class="more-sheet-chev" aria-hidden="true">›</span>
+        </button>
+        <button class="more-sheet-item" type="button" data-view="settings" data-sheet-cat="profile" data-sheet-close>
+          <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c.7-3.5 3-5.5 6.5-5.5s5.8 2 6.5 5.5"/></svg></span>
+          <span class="more-sheet-text"><b>Профиль и выход</b><small><span id="moreSheetUser">Профиль</span> · личный кабинет</small></span>
+          <span class="more-sheet-chev" aria-hidden="true">›</span>
+        </button>
+      </div>
+      <button class="more-sheet-close" type="button" id="moreSheetClose">Закрыть</button>
+    </section>
 
     <section class="main-area">
       <header class="topbar"><div class="topbar-head"><a class="topbar-brand" href="/" aria-label="openGym dashboard — обзор"><span class="brand-logo"><span class="logo-line"><svg viewBox="80 169 352 174" aria-hidden="true"><path d="M80 242h352v28H80zM80 199h36v114H80zM131 169h47v174h-47zM334 169h47v174h-47zM396 199h36v114h-36z"/></svg><span class="logo-word">open<span>Gym</span></span></span><span class="logo-caption">dashboard</span></span></a><div class="topbar-title"><span class="breadcrumb">ЗДОРОВЬЕ</span><h1 id="pageTitle">Обзор</h1></div></div><div class="top-actions"><button class="text-btn" id="logoutMobile" type="button">Выйти</button></div></header>
@@ -491,7 +516,7 @@
   <dialog id="importDialog" class="dialog"><form id="importForm"><button class="dialog-close" type="button" data-close>×</button><div class="eyebrow">ИМПОРТ ДАННЫХ</div><h2>Архив данных</h2><p class="muted">Выберите ZIP и введите пароль архива. Файл не распаковывается в общую папку.</p><label>ZIP-файл<input name="file" type="file" accept=".zip,application/zip" required></label><label>Пароль архива<input name="password" type="password" autocomplete="off" required></label><div class="dialog-actions"><button class="btn outline" type="button" data-close>Отмена</button><button class="btn primary" type="submit">Импортировать</button></div><p class="error" id="importError"></p></form></dialog>
   <div id="tip" class="tip"></div>
   <div id="toast" class="toast" role="status"></div>
-  <script src="/body-geometry.js?v=111" defer></script>
-  <script src="/app.js?v=111" defer></script>
+  <script src="/body-geometry.js?v=123" defer></script>
+  <script src="/app.js?v=123" defer></script>
 </body>
 </html>

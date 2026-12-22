@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "nextNumber": 25,
+  "nextNumber": 26,
   "comments": [
     {
       "id": "c-241b5d899655",
@@ -577,6 +577,30 @@
       "sentAt": 1797859029298,
       "resolvedAt": 1797859124858,
       "resolution": "Убрал правило, прижимавшее карточку входа к верху в низком landscape-окне; теперь на 844px страница входа центрируется по вертикали и горизонтали, как на остальных разрешениях."
+    },
+    {
+      "id": "c-fd21bc9df3c6",
+      "number": 25,
+      "body": "сейчас не везде на макетаз правильно отрисовано меню, тут правильно, давай продумаем варианты как меню сократить предложи варианты как его исправить",
+      "anchor": {
+        "artboardId": "recovery-390",
+        "dcId": "sidebar",
+        "path": "#app > aside:nth-of-type(1)",
+        "tag": "aside",
+        "text": "Обзор Состояние Статистика Тренировки Сравнение Настройки",
+        "html": "<aside class=\"sidebar\" data-dc-id=\"sidebar\">\n      <a class=\"brand\" href=\"#\" aria-label=\"openGym dashboard\" data-dc-id=\"brand-logo\">\n        <span class=\"brand-logo\">\n          <span class=\"logo-line\">\n            <svg viewBox=\"80 169 352 174\" aria-hidden=\"true\"><path d=\"M80 242h352v28H80zM80 199h36v114H80zM131 169h47v174h-47zM334 169h47v174h-47zM396 199h36v114h-36z\"></path></svg>\n            <span class=\"logo-word\">open<span>Gym</span></span>\n          </span>\n          <span class=\"logo-caption\">dashboard</span>\n        </span>\n      </a>\n      <div class=\"side-label\">РАЗДЕЛЫ</div>\n      <nav class=\"nav\" data-dc-id=\"main-nav\">\n        <a class=\"nav-item\" href=\"#\" data-dc-id=\"nav-dashboard\"><span class=\"nav-icon\"><svg viewBox=\"0 0 24 24\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"9\" rx=\"1.5\"></rect><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"1.5\"></rect><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\" rx=\"1.5\"></rect><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\" rx=\"1.5\"></rect></svg></span>Обзор</a>\n        <a class=\"nav-item active\" href=\"#\" data-dc-id=\"nav-recovery\"><span class=\"nav-icon\"><svg viewBox=\"0 0 24 24\"><path d=\"M12 20.5S4 15.4 4 9.9A4.1 4.1 0 0 1 12 7a4.1 4.1 0 0 1 8 2.9c0 5.5-8 10.6-8 1",
+        "rect": {
+          "x": 0,
+          "y": 5104,
+          "width": 375,
+          "height": 60
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1797936026896,
+      "sentAt": 1797936029066,
+      "resolvedAt": 1797938988009,
+      "resolution": "Реализован выбранный вариант 2: на мобильных (≤960px) в нижнем меню остаются Обзор, Состояние, Статистика, Тренировки и «Ещё»; Сравнение, Настройки и Профиль перенесены в шторку «Ещё». На десктопе сохранено полное меню из 6 пунктов. Также обновлён интерфейс приложения."
     }
   ]
 }
