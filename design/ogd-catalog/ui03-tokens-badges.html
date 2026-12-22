@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#000000">
-  <title>UI-03 · Токены, бейджи, дельты и иконки спорта</title>
+  <title>UI-03 · Токены, бейджи, подсказки, дельты и иконки спорта</title>
   <link rel="stylesheet" href="ogd-design.css">
   <link rel="stylesheet" href="tweaks.css">
 </head>
@@ -13,10 +13,10 @@
     <header class="cat-header" data-dc-id="cat-header">
       <div class="cat-header-main">
         <span class="cat-id-pill">UI-03</span>
-        <h1>Токены, бейджи, дельты и иконки спорта</h1>
+        <h1>Токены, бейджи, подсказки, дельты и иконки спорта</h1>
         <p>Система дизайн-токенов, статусных бейджей, цветовых дельт, иконок 9 видов спорта и логотипов.</p>
       </div>
-      <div class="cat-meta-pills"><span class="cat-code-pill">:root</span><span class="cat-code-pill">.bento-badge</span><span class="cat-code-pill">.sport-icon</span><span class="cat-code-pill">.bento-delta</span></div>
+      <div class="cat-meta-pills"><span class="cat-code-pill">:root</span><span class="cat-code-pill">.bento-badge</span><span class="cat-code-pill">.rec-tip</span><span class="cat-code-pill">.sport-icon</span><span class="cat-code-pill">.bento-delta</span></div>
     </header>
     <div class="cat-stack"><article class="cat-item" data-dc-id="ui03-v1-tokens">
       <div class="cat-item-head">
@@ -29,7 +29,7 @@
       <div class="cat-item-head">
         <div class="cat-item-title"><span class="cat-var-num pink">#UI-3.2</span><b>Бейджи, теги источников и дельты</b></div>
       </div>
-      <p class="cat-item-desc">Статусы .bento-badge, .gym-cmp-badge, .gym-tag, .wo-pill-stat и направленные дельты .bento-delta / .wo-swim-delta.</p>
+      <p class="cat-item-desc">Квадратные статусные бейджи (radius 6px, серый фон #141414, цветной контур и текст): .bento-badge, .gym-cmp-badge, .gym-tag, .wo-pill-stat и направленные дельты .bento-delta / .wo-swim-delta.</p>
       <div class="cat-stack">
       <div class="actions" id="view-dashboard" style="gap:8px">
         <span class="bento-badge">Нейтральный</span>
@@ -57,7 +57,7 @@
         <span class="wo-swim-delta bad">↑ 3 SWOLF</span>
       </div>
     </div>
-      <div class="cat-props"><span class="cat-prop"><b>variants:</b> good / warn / bad / pink / flat</span></div>
+      <div class="cat-props"><span class="cat-prop"><b>variants:</b> good / warn / bad / pink / flat</span><span class="cat-prop"><b>shape:</b> square 6px radius</span></div>
     </article><article class="cat-item" data-dc-id="ui03-v3-sports">
       <div class="cat-item-head">
         <div class="cat-item-title"><span class="cat-var-num amber">#UI-3.3</span><b>Иконки спорта (.sport-icon.cat-* и маркеры графика)</b></div>
@@ -75,6 +75,49 @@
       <div class="panel" style="display:grid;place-items:center;padding:20px"><span class="brand-logo"><span class="logo-line"><svg viewBox="80 169 352 174" aria-hidden="true"><path d="M80 242h352v28H80zM80 199h36v114H80zM131 169h47v174h-47zM334 169h47v174h-47zM396 199h36v114h-36z"/></svg><span class="logo-word">open<span>Gym</span></span></span><span class="logo-caption">dashboard</span></span></div>
     </div>
       <div class="cat-props"><span class="cat-prop"><b>sizes:</b> 30px auth / 18px sidebar / 15px mobile</span></div>
+    </article><article class="cat-item" data-dc-id="ui03-v5-tooltips">
+      <div class="cat-item-head">
+        <div class="cat-item-title"><span class="cat-var-num purple">#UI-3.5</span><b>Информационные подсказки (.rec-info-btn / .rec-tip)</b></div>
+      </div>
+      <p class="cat-item-desc">Кнопка «i» и всплывающая подсказка: вводный текст, разделитель, заголовок «Возможные варианты», квадратные бейджи статусов, диапазоны и пояснения. Пример — готовность организма.</p>
+      <div class="cat-grid-2">
+        <div class="panel cat-tooltip-demo">
+          <span class="eyebrow">ОТКРЫТАЯ ПОДСКАЗКА · ГОТОВНОСТЬ ОРГАНИЗМА</span>
+          <div class="rec-tip">
+          <p class="rec-tip-intro">Готовность организма — интегральный индекс 0–100: 35% вегетатика (RHR, ночной dip, стресс, SpO₂), 35% сон (длительность к OSD, долг, регулярность), 30% баланс нагрузки (ACWR, TSB, монотонность).</p>
+          <p class="rec-tip-section">Возможные варианты</p>
+          <div class="rec-tip-list">
+            <div class="rec-tip-item"><div class="rec-tip-head"><span class="rec-tip-badge good">В форме</span><span class="rec-tip-range">75–100</span></div><p class="rec-tip-desc">Можно тренироваться, включая интенсивные сессии</p></div>
+            <div class="rec-tip-item"><div class="rec-tip-head"><span class="rec-tip-badge warn">Умеренно</span><span class="rec-tip-range">55–74</span></div><p class="rec-tip-desc">Лучше без интенсивных нагрузок; подойдёт Z2 или среднее кардио</p></div>
+            <div class="rec-tip-item"><div class="rec-tip-head"><span class="rec-tip-badge bad">Восстановление</span><span class="rec-tip-range">0–54</span></div><p class="rec-tip-desc">Нужен отдых или лёгкая активность</p></div>
+            <div class="rec-tip-item"><div class="rec-tip-head"><span class="rec-tip-badge">Нет данных</span><span class="rec-tip-range">—</span></div><p class="rec-tip-desc">Недостаточно замеров для расчёта</p></div>
+          </div>
+        </div>
+        </div>
+        <div class="panel cat-tooltip-demo">
+          <span class="eyebrow">ИНТЕРАКТИВНЫЙ ТРИГГЕР</span>
+          <p class="muted tiny">Наведите курсор или сфокусируйтесь на кнопке «i» рядом с бейджем «Умеренно».</p>
+          <div class="cat-tooltip-trigger">
+            <span class="rec-badge warn">Умеренно</span>
+            <button type="button" class="rec-info-btn" aria-label="Информационная подсказка">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 10.5v6"/><circle cx="12" cy="7.5" r=".7" fill="currentColor" stroke="none"/></svg>
+              <span class="rec-tip-pop">
+                <span class="rec-tip">
+                  <span class="rec-tip-intro">Готовность организма — интегральный индекс 0–100: 35% вегетатика (RHR, ночной dip, стресс, SpO₂), 35% сон (длительность к OSD, долг, регулярность), 30% баланс нагрузки (ACWR, TSB, монотонность).</span>
+                  <span class="rec-tip-section">Возможные варианты</span>
+                  <span class="rec-tip-list">
+                    <span class="rec-tip-item"><span class="rec-tip-head"><span class="rec-tip-badge good">В форме</span><span class="rec-tip-range">75–100</span></span><span class="rec-tip-desc">Можно тренироваться, включая интенсивные сессии</span></span>
+                    <span class="rec-tip-item"><span class="rec-tip-head"><span class="rec-tip-badge warn">Умеренно</span><span class="rec-tip-range">55–74</span></span><span class="rec-tip-desc">Лучше без интенсивных нагрузок; подойдёт Z2 или среднее кардио</span></span>
+                    <span class="rec-tip-item"><span class="rec-tip-head"><span class="rec-tip-badge bad">Восстановление</span><span class="rec-tip-range">0–54</span></span><span class="rec-tip-desc">Нужен отдых или лёгкая активность</span></span>
+                    <span class="rec-tip-item"><span class="rec-tip-head"><span class="rec-tip-badge">Нет данных</span><span class="rec-tip-range">—</span></span><span class="rec-tip-desc">Недостаточно замеров для расчёта</span></span>
+                  </span>
+                </span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="cat-props"><span class="cat-prop"><b>classes:</b> .rec-info-btn / .rec-tip-pop / .rec-tip</span><span class="cat-prop"><b>variants:</b> good / warn / bad / neutral</span><span class="cat-prop"><b>shape:</b> badges 6px radius</span></div>
     </article></div>
   </main>
   <div id="tip" class="tip"></div>

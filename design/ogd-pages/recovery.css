@@ -7,6 +7,7 @@
   --card-inner: #131313;
   --pink: #f74f9e;
   --green: #00ceb3;
+  --hint-good: #22c55e;
   --amber: #fe9a00;
   --yellow: #eab308;
   --purple: #b48cff;
@@ -105,13 +106,44 @@ h3 { font-size: 16px; font-weight: 650; letter-spacing: -.015em; }
 .rec-info-btn:hover, .rec-info-btn:focus-visible { color: var(--foreground); border-color: #404040; background: #1d1d1d; outline: none; }
 .rec-info-btn::after {
   content: attr(data-tip); position: absolute; right: 0; top: calc(100% + 8px);
-  width: 270px; max-width: 72vw; padding: 8px 10px; border-radius: 8px;
+  width: 330px; max-width: 72vw; padding: 8px 10px; border-radius: 8px;
   background: #111; border: 1px solid var(--border); color: #d4d4d4;
   font-size: 11.5px; font-weight: 450; line-height: 1.45; text-align: left;
   white-space: normal; box-shadow: 0 4px 14px #0008; z-index: 40;
   opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .12s, visibility .12s;
 }
 .rec-info-btn:hover::after, .rec-info-btn:focus-visible::after { opacity: 1; visibility: visible; }
+
+/* Rich info tooltips with variant chips */
+.rec-info-btn.has-rich-tip::after { display: none; }
+.rec-tip-pop {
+  position: absolute; right: 0; top: calc(100% + 8px);
+  width: 370px; max-width: 72vw; max-height: min(76vh, 620px); overflow: auto;
+  padding: 12px; border-radius: 8px;
+  background: #0d0d0d; border: 1px solid #292929; color: #d4d4d4;
+  box-shadow: 0 4px 14px #0008; z-index: 40;
+  opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .12s, visibility .12s;
+  text-align: left; white-space: normal; font-weight: 450;
+}
+.rec-info-btn:hover .rec-tip-pop, .rec-info-btn:focus-visible .rec-tip-pop { opacity: 1; visibility: visible; }
+.rec-tip { display: grid; gap: 9px; }
+.rec-tip-intro { display: block; color: var(--muted); font-size: 11px; line-height: 1.5; padding-bottom: 10px; border-bottom: 1px solid #252525; }
+.rec-tip-section { display: block; margin: 0; color: #8a8a8a; font-size: 9.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+.rec-tip-list { display: grid; gap: 0; }
+.rec-tip-item { display: grid; gap: 3px; padding: 8px 0; border-top: 1px solid #1f1f1f; }
+.rec-tip-item:first-child { padding-top: 1px; border-top: 0; }
+.rec-tip-head { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.rec-tip-badge {
+  display: inline-flex; align-items: center; padding: 2px 7px;
+  border: 1px solid var(--border); border-radius: 6px; background: #141414;
+  color: var(--muted); font-size: 10px; font-weight: 650; line-height: 1.35; white-space: nowrap;
+}
+.rec-tip-badge.good { color: #8be63f; border-color: #2b401b; }
+.rec-tip-badge.warn { color: #ffb64d; border-color: #36240c; }
+.rec-tip-badge.bad { color: #ff7a81; border-color: #381518; }
+.rec-tip-badge.info { color: var(--purple); border-color: #29203a; }
+.rec-tip-range { font-size: 10px; color: var(--muted); font-family: ui-monospace, monospace; }
+
 .kpi-tile > .rec-info-btn { top: 12px; right: 12px; }
 .muscle-controls .rec-info-btn { margin-left: 0; }
 
@@ -157,7 +189,7 @@ h3 { font-size: 16px; font-weight: 650; letter-spacing: -.015em; }
 .hint-list { display: grid; gap: 8px; }
 .hint-row {
   background: var(--card-inner); border: 1px solid var(--border);
-  border-left: 3px solid var(--green); border-radius: 8px;
+  border-left: 3px solid var(--hint-good); border-radius: 8px;
   padding: 10px 12px; display: grid; gap: 4px;
 }
 .hint-row.warn { border-left-color: var(--amber); }

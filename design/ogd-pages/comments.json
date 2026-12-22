@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "nextNumber": 26,
+  "nextNumber": 31,
   "comments": [
     {
       "id": "c-241b5d899655",
@@ -601,6 +601,123 @@
       "sentAt": 1797936029066,
       "resolvedAt": 1797938988009,
       "resolution": "Реализован выбранный вариант 2: на мобильных (≤960px) в нижнем меню остаются Обзор, Состояние, Статистика, Тренировки и «Ещё»; Сравнение, Настройки и Профиль перенесены в шторку «Ещё». На десктопе сохранено полное меню из 6 пунктов. Также обновлён интерфейс приложения."
+    },
+    {
+      "id": "c-3e1429c42e20",
+      "number": 26,
+      "body": "Хочу, чтобы при клике на день здесь переключался дашборд на нужный день.",
+      "anchor": {
+        "artboardId": "dash-844",
+        "dcId": "bento-sleep-week",
+        "path": "#bentoSleepWeek",
+        "tag": "div",
+        "text": "",
+        "html": "<div class=\"bento-sleep-week\" id=\"bentoSleepWeek\" data-dc-id=\"bento-sleep-week\"><span class=\" \" title=\"11.12.26 · 6ч 51м\"><i style=\"height:25.5%\"></i></span><span class=\" \" title=\"12.12.26 · 6ч 32м\"><i style=\"height:16%\"></i></span><span class=\" \" title=\"13.12.26 · 6ч 42м\"><i style=\"height:21%\"></i></span><span class=\" goal\" title=\"14.12.26 · 7ч 34м\"><i style=\"height:47%\"></i></span><span class=\" \" title=\"15.12.26 · 7ч 05м\"><i style=\"height:32.5%\"></i></span><span class=\" goal\" title=\"16.12.26 · 8ч 00м\"><i style=\"height:60%\"></i></span><span class=\"today goal\" title=\"17.12.26 · 7ч 42м\"><i style=\"height:51%\"></i></span></div>",
+        "rect": {
+          "x": 28,
+          "y": 1617.40625,
+          "width": 777,
+          "height": 44
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1797949253961,
+      "sentAt": 1797949357997,
+      "resolvedAt": 1797949511764,
+      "resolution": "Неделя сна в дашборде теперь кликабельна: клик или Enter/Space по дню переключает выбранную дату и перерисовывает сводку дня; добавлены hover/focus-состояния и подсказка «нажмите, чтобы открыть день»."
+    },
+    {
+      "id": "c-0c3874a5ca08",
+      "number": 27,
+      "body": "Тут то же самое по клику на день идет переключение на другой день",
+      "anchor": {
+        "artboardId": "dash-844",
+        "dcId": "bento-week-chart",
+        "path": "#bentoWeekChart",
+        "tag": "div",
+        "text": "0к 4к 7к 11к 15к 10к пт сб вс пн вт ср чт",
+        "html": "<div class=\"bento-chart-host\" id=\"bentoWeekChart\" data-dc-id=\"bento-week-chart\"><svg class=\"bento-chart-svg\" viewBox=\"0 0 777 208\" width=\"777\" height=\"208\" role=\"img\"><line x1=\"38\" y1=\"184\" x2=\"765\" y2=\"184\" class=\"b-grid\"></line><text x=\"31\" y=\"187.5\" text-anchor=\"end\" class=\"b-axis\">0к</text><line x1=\"38\" y1=\"142\" x2=\"765\" y2=\"142\" class=\"b-grid\"></line><text x=\"31\" y=\"145.5\" text-anchor=\"end\" class=\"b-axis\">4к</text><line x1=\"38\" y1=\"100\" x2=\"765\" y2=\"100\" class=\"b-grid\"></line><text x=\"31\" y=\"103.5\" text-anchor=\"end\" class=\"b-axis\">7к</text><line x1=\"38\" y1=\"58\" x2=\"765\" y2=\"58\" class=\"b-grid\"></line><text x=\"31\" y=\"61.5\" text-anchor=\"end\" class=\"b-axis\">11к</text><line x1=\"38\" y1=\"16\" x2=\"765\" y2=\"16\" class=\"b-grid\"></line><text x=\"31\" y=\"19.5\" text-anchor=\"end\" class=\"b-axis\">15к</text><line x1=\"38\" y1=\"71.6674957875311\" x2=\"765\" y2=\"71.6674957875311\" class=\"b-goal\"></line><text x=\"763\" y=\"66.6674957875311\" text-anchor=\"end\" class=\"b-goal-label\">10к</text><rect x=\"75.88857142857142\" y=\"31.27272727272728\" width=\"12.48\" height=\"152.72727272727272\" rx=\"3\" fill=\"#262626\"></rect><rect x=\"91.48857142857143\" y=\"52.3575383134077\" width=\"12.48\" height=\"131.6424616865923\" rx=\"4\" fill=\"",
+        "rect": {
+          "x": 28,
+          "y": 2143.0859375,
+          "width": 777,
+          "height": 208
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1797949267194,
+      "sentAt": 1797949357997,
+      "resolvedAt": 1797949511764,
+      "resolution": "Столбцы графика шагов за неделю теперь кликабельны и с клавиатуры: клик по дню переключает дашборд на этот день и обновляет подпись, карточки и графики."
+    },
+    {
+      "id": "c-954529f3af11",
+      "number": 28,
+      "body": "Здесь подсказки хочу видеть варианты готовности, которые бывают в форме восстановления и остальные, которые есть также нужно сделать с остальными подсказками и пускай там будут все возможные варианты, указанные, которые бывают",
+      "anchor": {
+        "artboardId": "recovery-1440",
+        "dcId": "readiness-hero",
+        "path": "#app > section:nth-of-type(1) > main:nth-of-type(1) > section:nth-of-type(1) > article:nth-of-type(1)",
+        "tag": "article",
+        "text": "ИНДЕКС СОСТОЯНИЯ Готовность организма В форме 84 / 100 Модель: Buchheit + Kitamura + PMC Вегетатика (35%) 88% RHR 54 (z −0.3) · Ночной провал 15.2% · Стресс 28 Сон и долг (35%) 76% 7ч 05м сегодня · До",
+        "html": "<article class=\"panel readiness-card\" data-dc-id=\"readiness-hero\">\n            <div class=\"panel-head\">\n              <div>\n                <span class=\"eyebrow\">ИНДЕКС СОСТОЯНИЯ</span>\n                <h3 style=\"margin-top:4px\">Готовность организма</h3>\n              </div>\n              <div class=\"rec-head-tools\"><span class=\"badge good\">В форме</span><button type=\"button\" class=\"rec-info-btn\" data-dc-id=\"info-readiness\" data-tip=\"Готовность организма — интегральный индекс 0–100. На 35% из вегетатики (утренний RHR, ночной провал ЧСС, стресс, SpO₂), на 35% из сна (длительность к норме OSD, накопленный долг, регулярность) и на 30% из баланса нагрузки (ACWR, TSB, монотонность). 75+ — в форме, 55–74 — умеренно, ниже 55 — восстановление.\" aria-label=\"Информационная подсказка\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"></circle><path d=\"M12 10.5v6\"></path><circle cx=\"12\" cy=\"7.5\" r=\".7\" fill=\"currentColor\" stroke=\"none\"></circle></svg></button></div>\n            </div>\n            <div class=\"readiness-score-row\">\n              <div class=\"readiness-big\"><b>84</b><span>/ 100</span></div>\n              <span class=\"tiny\">Модель: Buchheit + Kitamura + PMC<",
+        "rect": {
+          "x": 264,
+          "y": 174,
+          "width": 598.53125,
+          "height": 335
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1797949327135,
+      "sentAt": 1797949357997,
+      "resolvedAt": 1797950770725,
+      "resolution": "Подсказки переделаны в богатые тултипы: каждый возможный вариант показан отдельной квадратной плашкой с цветным контуром/текстом, диапазоном и пояснением — для готовности («В форме», «Умеренно», «Восстановление», «Нет данных») и всех остальных метрик."
+    },
+    {
+      "id": "c-732141f08c6a",
+      "number": 29,
+      "body": "Сделай зеленой подсказки не голубым, а зеленым, потому что сейчас они именно голубы есть голубые, желтые и красные, пускай будет зеленые желтые красные.",
+      "anchor": {
+        "artboardId": "recovery-1440",
+        "dcId": "coach-insights",
+        "path": "#app > section:nth-of-type(1) > main:nth-of-type(1) > section:nth-of-type(1) > article:nth-of-type(2)",
+        "tag": "article",
+        "text": "РЕКОМЕНДАЦИИ Научные подсказки на сегодня 3 вывода Системное окно для силовой TSB +6 · ACWR 1.12 Сердечно-сосудистая нагрузка сбалансирована, RHR в базовом коридоре (−0.3 SD). Можно планировать интенс",
+        "html": "<article class=\"panel hints-card\" data-dc-id=\"coach-insights\">\n            <div class=\"panel-head\">\n              <div>\n                <span class=\"eyebrow\">РЕКОМЕНДАЦИИ</span>\n                <h3 style=\"margin-top:4px\">Научные подсказки на сегодня</h3>\n              </div>\n              <div class=\"rec-head-tools\"><span class=\"badge info\">3 вывода</span><button type=\"button\" class=\"rec-info-btn\" data-dc-id=\"info-hints\" data-tip=\"Рекомендации собираются по научным порогам: вегетатика (Buchheit, 2014), скачок нагрузки ACWR (Gabbett), монотонность (Foster, 1998), долг сна (Kitamura, 2016) и остаточная усталость мышц. Красные строки — повод снизить нагрузку, жёлтые — предупреждение, зелёные — всё в пределах нормы.\" aria-label=\"Информационная подсказка\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"></circle><path d=\"M12 10.5v6\"></path><circle cx=\"12\" cy=\"7.5\" r=\".7\" fill=\"currentColor\" stroke=\"none\"></circle></svg></button></div>\n            </div>\n            <div class=\"hint-list\">\n              <div class=\"hint-row\">\n                <div class=\"hint-top\"><span>Системное окно для силовой</span><span class=\"hint-tag\">TSB +6 · ACWR 1.12</span></div>\n       ",
+        "rect": {
+          "x": 264,
+          "y": 523,
+          "width": 1132.9921875,
+          "height": 310.515625
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1797949349015,
+      "sentAt": 1797949357997,
+      "resolvedAt": 1797949511764,
+      "resolution": "Заменил голубой/бирюзовый цвет зелёных подсказок на настоящий зелёный (#22c55e), сохранив жёлтые и красные уровни."
+    },
+    {
+      "id": "c-c8c1fe612d4a",
+      "number": 30,
+      "body": "что за зеленый используется тут ?",
+      "anchor": {
+        "artboardId": "recovery-1440",
+        "dcId": "coach-insights",
+        "path": "#app > section:nth-of-type(1) > main:nth-of-type(1) > section:nth-of-type(1) > article:nth-of-type(2)",
+        "tag": "article",
+        "text": "РЕКОМЕНДАЦИИ Научные подсказки на сегодня 3 вывода Системное окно для силовой TSB +6 · ACWR 1.12 Сердечно-сосудистая нагрузка сбалансирована, RHR в базовом коридоре (−0.3 SD). Можно планировать интенс",
+        "html": "<article class=\"panel hints-card\" data-dc-id=\"coach-insights\">\n            <div class=\"panel-head\">\n              <div>\n                <span class=\"eyebrow\">РЕКОМЕНДАЦИИ</span>\n                <h3 style=\"margin-top:4px\">Научные подсказки на сегодня</h3>\n              </div>\n              <div class=\"rec-head-tools\"><span class=\"badge info\">3 вывода</span><button type=\"button\" class=\"rec-info-btn\" data-dc-id=\"info-hints\" data-tip=\"Рекомендации собираются по научным порогам: вегетатика (Buchheit, 2014), скачок нагрузки ACWR (Gabbett), монотонность (Foster, 1998), долг сна (Kitamura, 2016) и остаточная усталость мышц. Возможные варианты: зелёная — всё в пределах нормы, оптимальное окно для нагрузки, ровный фон восстановления или локальная усталость &lt;50%; жёлтая — предупреждение: монотонность &gt;2.0, долг сна ≥60 мин или усталость мышц ≥50%; красная — снизить нагрузку: вегетативный перегруз (dip &lt;10%, SleepHR z &gt;1.5, SpO₂ &lt;94%) или скачок ACWR &gt;1.5.\" aria-label=\"Информационная подсказка\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"></circle><path d=\"M12 10.5v6\"></path><circle cx=\"12\" cy=\"7.5\" r=\".7\" fill=\"currentColor\" stroke=\"none\"></circl",
+        "rect": {
+          "x": 264,
+          "y": 523,
+          "width": 1132.9921875,
+          "height": 310.515625
+        }
+      },
+      "status": "pending",
+      "createdAt": 1797950730166
     }
   ]
 }

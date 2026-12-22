@@ -294,7 +294,17 @@ function bentoBarsChart(hostId,data,o={}){
   });
   const svg=bentoChartSvg(hostId,s,W,H);if(!svg)return;
   svg.querySelectorAll('.b-hit').forEach(hit=>{
-    hit.addEventListener('pointermove',e=>{showTip(e.clientX,e.clientY,data[Number(hit.dataset.i)].tip||'')});
+    const item=data[Number(hit.dataset.i)];
+    if(item&&item.date&&o.onSelect){
+      hit.style.cursor='pointer';
+      hit.setAttribute('tabindex','0');
+      hit.setAttribute('role','button');
+      hit.setAttribute('aria-label',`Открыть день ${fmtDate(item.date)}`);
+      const choose=()=>o.onSelect(item.date);
+      hit.addEventListener('click',choose);
+      hit.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose()}});
+    }
+    hit.addEventListener('pointermove',e=>{showTip(e.clientX,e.clientY,item?.tip||'')});
     hit.addEventListener('pointerleave',hideTip);
   });
 }
@@ -380,6 +390,13 @@ function bentoReadiness(day,weekRows,goals){
   if(!day)return null;
   // Same mock readiness as the "Состояние" artboards: 35% autonomic + 35% sleep/debt + 30% load.
   return{score:84,autonomic:88,sleep:76,load:89,tone:'good',label:'В форме'};
+}
+function selectDashboardDate(date){
+  if(!date)return;
+  const rows=state.heatDaily.length?state.heatDaily:state.daily;
+  if(!rows.some(r=>r.date===date))return;
+  state.selectedDate=date;
+  if(document.body.dataset.ogdView==='dashboard')renderDailyDashboard();
 }
 function renderDailyDashboard(){
   const rows=state.heatDaily.length?state.heatDaily:state.daily;
@@ -469,8 +486,8 @@ function renderBentoSleep(day,weekDates,byDay,goals){
   document.getElementById('bentoSleepDebt').textContent='−52 мин';
   document.getElementById('bentoSleepConsistency').textContent='±26 мин';
   const minS=360,maxS=560;
-  if($('#bentoSleepWeek'))$('#bentoSleepWeek').innerHTML=weekDates.map(d=>{const row=byDay.get(d),m=row?.sleep_min,i=m>0?bentoClamp((m-minS)/(maxS-minS)*100,12,100):4;return `<span class="${d===state.selectedDate?'today':''} ${m>=sleepNorm?'goal':''}" title="${esc(fmtDate(d))}${m>0?` · ${fmtMin(m)}`:''}"><i style="height:${i}%"></i></span>`}).join('');
-  if($('#bentoSleepWeekLabels'))$('#bentoSleepWeekLabels').innerHTML=weekDates.map(d=>`<small class="${d===state.selectedDate?'today':''}">${bentoWeekday(d)}</small>`).join('');
+  if($('#bentoSleepWeek'))$('#bentoSleepWeek').innerHTML=weekDates.map(d=>{const row=byDay.get(d),m=row?.sleep_min,i=m>0?bentoClamp((m-minS)/(maxS-minS)*100,12,100):4;return `<span class="${d===state.selectedDate?'today':''} ${m>=sleepNorm?'goal':''}" data-date="${d}" role="button" tabindex="0" aria-label="Открыть день ${esc(fmtDate(d))}" title="${esc(fmtDate(d))}${m>0?` · ${fmtMin(m)}`:''} · нажмите, чтобы открыть день"><i style="height:${i}%"></i></span>`}).join('');
+  if($('#bentoSleepWeekLabels'))$('#bentoSleepWeekLabels').innerHTML=weekDates.map(d=>`<small class="${d===state.selectedDate?'today':''}" data-date="${d}" role="button" tabindex="0" aria-label="Открыть день ${esc(fmtDate(d))}">${bentoWeekday(d)}</small>`).join('');
 }
 function renderBentoCoach(day,workouts,weekRows,goals,r){
   const host=$('#bentoCoach');if(!host)return;
@@ -510,11 +527,11 @@ function renderBentoWeek(weekDates,prevDates,byDay,date,goals){
   const goal=Number(goals.steps)||0;
   const data=weekDates.map((d,i)=>{
     const row=byDay.get(d),prev=byDay.get(prevDates[i]);
-    return{label:bentoWeekday(d),value:row?.steps??0,prev:prev?.steps??null,today:d===date,color:d===date?'var(--pink)':(goal>0&&(row?.steps??0)>=goal)?'var(--b-steps)':'#4a4a4a',tip:`${fmtDate(d)}\nШаги: ${row?.steps!=null?fmt(row.steps):'—'}${prev?.steps!=null?`\nПрошлая неделя: ${fmt(prev.steps)}`:''}`};
+    return{date:d,label:bentoWeekday(d),value:row?.steps??0,prev:prev?.steps??null,today:d===date,color:d===date?'var(--pink)':(goal>0&&(row?.steps??0)>=goal)?'var(--b-steps)':'#4a4a4a',tip:`${fmtDate(d)}\nШаги: ${row?.steps!=null?fmt(row.steps):'—'}${prev?.steps!=null?`\nПрошлая неделя: ${fmt(prev.steps)}`:''}\nНажмите, чтобы открыть день`};
   });
   const hasData=weekDates.some(d=>byDay.get(d)?.steps!=null);
   if(!hasData){bentoEmpty('bentoWeekChart','Нет шагов за эту неделю');}
-  else bentoBarsChart('bentoWeekChart',data,{goal,goalLabel:goal>0?`${Math.round(goal/1000)}к`:'цель',height:208,yFmt:v=>`${Math.round(v/1000)}к`});
+  else bentoBarsChart('bentoWeekChart',data,{goal,goalLabel:goal>0?`${Math.round(goal/1000)}к`:'цель',height:208,yFmt:v=>`${Math.round(v/1000)}к`,onSelect:selectDashboardDate});
   const vals=weekDates.map(d=>byDay.get(d)?.steps).filter(v=>v!=null);
   const best=vals.length?weekDates.reduce((a,d)=>((byDay.get(d)?.steps??-1)>(byDay.get(a)?.steps??-1)?d:a),weekDates[0]):null;
   const avg=vals.length?Math.round(vals.reduce((a,b)=>a+b,0)/vals.length):null;
@@ -2903,6 +2920,20 @@ function setImportSection(open){const body=$('#importSectionBody'),toggle=$('#im
 
   window.addEventListener('DOMContentLoaded', () => {
     renderCurrentView();
+    const bindDateTargets=(sel)=>{
+      const host=$(sel);if(!host)return;
+      host.addEventListener('click',e=>{const t=e.target.closest('[data-date]');if(t)selectDashboardDate(t.dataset.date)});
+      host.addEventListener('keydown',e=>{
+        if(e.key!=='Enter'&&e.key!==' ')return;
+        const t=e.target.closest('[data-date]');if(!t)return;
+        e.preventDefault();selectDashboardDate(t.dataset.date);
+      });
+    };
+    bindDateTargets('#bentoSleepWeek');
+    bindDateTargets('#bentoSleepWeekLabels');
+    $('#dayPrev')?.addEventListener('click',()=>{const rows=(state.heatDaily.length?state.heatDaily:state.daily).map(r=>r.date).sort();const i=rows.indexOf(state.selectedDate);if(i>0)selectDashboardDate(rows[i-1])});
+    $('#dayNext')?.addEventListener('click',()=>{const rows=(state.heatDaily.length?state.heatDaily:state.daily).map(r=>r.date).sort();const i=rows.indexOf(state.selectedDate);if(i>=0&&i<rows.length-1)selectDashboardDate(rows[i+1])});
+    $('#dayPicker')?.addEventListener('change',e=>selectDashboardDate(e.target.value));
     if (typeof ResizeObserver === 'function' && document.body.dataset.ogdView === 'workouts') {
       const host = document.getElementById('woHeatPanel');
       let lastW = host ? host.clientWidth : 0;

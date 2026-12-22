@@ -411,7 +411,17 @@ function bentoBarsChart(hostId,data,o={}){
   });
   const svg=bentoChartSvg(hostId,s,W,H);if(!svg)return;
   svg.querySelectorAll('.b-hit').forEach(hit=>{
-    hit.addEventListener('pointermove',e=>{showTip(e.clientX,e.clientY,data[Number(hit.dataset.i)].tip||'')});
+    const item=data[Number(hit.dataset.i)];
+    if(item&&item.date&&o.onSelect){
+      hit.style.cursor='pointer';
+      hit.setAttribute('tabindex','0');
+      hit.setAttribute('role','button');
+      hit.setAttribute('aria-label',`Открыть день ${fmtDate(item.date)}`);
+      const choose=()=>o.onSelect(item.date);
+      hit.addEventListener('click',choose);
+      hit.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose()}});
+    }
+    hit.addEventListener('pointermove',e=>{showTip(e.clientX,e.clientY,item?.tip||'')});
     hit.addEventListener('pointerleave',hideTip);
   });
 }
@@ -501,6 +511,13 @@ function effectiveSleepNorm(goals,rec){
   const goal=Number(goals?.sleep_minutes);
   return Number.isFinite(goal)&&goal>0?goal:450;
 }
+function selectDashboardDate(date){
+  if(!date)return;
+  const rows=state.heatDaily.length?state.heatDaily:state.daily;
+  if(!rows.some(r=>r.date===date))return;
+  state.selectedDate=date;
+  if(state.view==='dashboard')renderDailyDashboard();
+}
 function renderDailyDashboard(){
   const rows=state.heatDaily.length?state.heatDaily:state.daily;
   const available=rows.map(r=>r.date).filter(Boolean).sort();
@@ -510,6 +527,8 @@ function renderDailyDashboard(){
   const workouts=all.filter(w=>isoDate(w.start_ts)===date).sort((a,b)=>a.start_ts-b.start_ts);
   const picker=$('#dayPicker');if(picker){picker.value=date;picker.min=first||date;picker.max=latest||date}
   $('#dayPrev').disabled=!first||date<=first;$('#dayNext').disabled=!latest||date>=latest;
+  const todayIso=isoDate(Math.floor(Date.now()/1000)),currentDate=available.includes(todayIso)?todayIso:(latest||todayIso),todayBtn=$('#dayToday');
+  if(todayBtn){todayBtn.disabled=date===currentDate;todayBtn.title=date===currentDate?'Вы на текущем дне':(todayIso===currentDate?'Вернуться к текущему дню':'Вернуться к последнему дню с данными')}
   $('#dailyCaption').textContent=day?bentoDateLong(date):'За эту дату данных нет';
   const goals=state.user?.goals||{};
   const weekDates=dayRange(date,7),prevDates=dayRange(date,7,-7);
@@ -603,8 +622,8 @@ function renderBentoSleep(day,weekDates,byDay,goals,rec){
   const midSd=rec?.summary?.midpoint_sd_min;
   document.getElementById('bentoSleepConsistency').textContent=midSd!=null?`±${Math.round(midSd)} мин`:'—';
   const minS=360,maxS=560;
-  if($('#bentoSleepWeek'))$('#bentoSleepWeek').innerHTML=weekDates.map(d=>{const row=byDay.get(d),m=row?.sleep_min,i=m>0?bentoClamp((m-minS)/(maxS-minS)*100,12,100):4;return `<span class="${d===state.selectedDate?'today':''} ${m>=sleepNorm&&sleepNorm?'goal':''}" title="${esc(fmtDate(d))}${m>0?` · ${fmtMin(m)}`:''}"><i style="height:${i}%"></i></span>`}).join('');
-  if($('#bentoSleepWeekLabels'))$('#bentoSleepWeekLabels').innerHTML=weekDates.map(d=>`<small class="${d===state.selectedDate?'today':''}">${bentoWeekday(d)}</small>`).join('');
+  if($('#bentoSleepWeek'))$('#bentoSleepWeek').innerHTML=weekDates.map(d=>{const row=byDay.get(d),m=row?.sleep_min,i=m>0?bentoClamp((m-minS)/(maxS-minS)*100,12,100):4;return `<span class="${d===state.selectedDate?'today':''} ${m>=sleepNorm&&sleepNorm?'goal':''}" data-date="${d}" role="button" tabindex="0" aria-label="Открыть день ${esc(fmtDate(d))}" title="${esc(fmtDate(d))}${m>0?` · ${fmtMin(m)}`:''} · нажмите, чтобы открыть день"><i style="height:${i}%"></i></span>`}).join('');
+  if($('#bentoSleepWeekLabels'))$('#bentoSleepWeekLabels').innerHTML=weekDates.map(d=>`<small class="${d===state.selectedDate?'today':''}" data-date="${d}" role="button" tabindex="0" aria-label="Открыть день ${esc(fmtDate(d))}">${bentoWeekday(d)}</small>`).join('');
 }
 function renderBentoCoach(day,workouts,weekRows,goals,r,rec){
   const host=$('#bentoCoach');if(!host)return;
@@ -645,11 +664,11 @@ function renderBentoWeek(weekDates,prevDates,byDay,date,goals){
   const goal=Number(goals.steps)||0;
   const data=weekDates.map((d,i)=>{
     const row=byDay.get(d),prev=byDay.get(prevDates[i]);
-    return{label:bentoWeekday(d),value:row?.steps??0,prev:prev?.steps??null,today:d===date,color:d===date?'var(--pink)':(goal>0&&(row?.steps??0)>=goal)?'var(--b-steps)':'#4a4a4a',tip:`${fmtDate(d)}\nШаги: ${row?.steps!=null?fmt(row.steps):'—'}${prev?.steps!=null?`\nПрошлая неделя: ${fmt(prev.steps)}`:''}`};
+    return{date:d,label:bentoWeekday(d),value:row?.steps??0,prev:prev?.steps??null,today:d===date,color:d===date?'var(--pink)':(goal>0&&(row?.steps??0)>=goal)?'var(--b-steps)':'#4a4a4a',tip:`${fmtDate(d)}\nШаги: ${row?.steps!=null?fmt(row.steps):'—'}${prev?.steps!=null?`\nПрошлая неделя: ${fmt(prev.steps)}`:''}\nНажмите, чтобы открыть день`};
   });
   const hasData=weekDates.some(d=>byDay.get(d)?.steps!=null);
   if(!hasData){bentoEmpty('bentoWeekChart','Нет шагов за эту неделю');}
-  else bentoBarsChart('bentoWeekChart',data,{goal,goalLabel:goal>0?`${Math.round(goal/1000)}к`:'цель',height:208,yFmt:v=>`${Math.round(v/1000)}к`});
+  else bentoBarsChart('bentoWeekChart',data,{goal,goalLabel:goal>0?`${Math.round(goal/1000)}к`:'цель',height:208,yFmt:v=>`${Math.round(v/1000)}к`,onSelect:selectDashboardDate});
   const vals=weekDates.map(d=>byDay.get(d)?.steps).filter(v=>v!=null);
   const best=vals.length?weekDates.reduce((a,d)=>((byDay.get(d)?.steps??-1)>(byDay.get(a)?.steps??-1)?d:a),weekDates[0]):null;
   const avg=vals.length?Math.round(vals.reduce((a,b)=>a+b,0)/vals.length):null;
@@ -878,8 +897,10 @@ function movingAvg(arr,win){
 
 const tipEl=$('#tip');
 let activeChartCanvas=null;
-function showTip(x,y,text){
-  tipEl.textContent=text;tipEl.style.display='block';
+function showTip(x,y,text,rich=false){
+  tipEl.classList.toggle('rec-tip-mode',!!rich);
+  if(rich)tipEl.innerHTML=text;else tipEl.textContent=text;
+  tipEl.style.display='block';
   const r=tipEl.getBoundingClientRect();
   let left=x+12,top=y-r.height-10;
   if(left+r.width>window.innerWidth-8)left=x-r.width-12;
@@ -890,10 +911,15 @@ function showTip(x,y,text){
 function hideTip(){tipEl.style.display='none'}
 let pinnedRecTip=null;
 function recTipPoint(btn){const r=btn.getBoundingClientRect();return[Math.min(window.innerWidth-20,Math.max(20,r.left+r.width/2)),r.top]}
+function recTipHtml(key){
+  const cfg=REC_TIPS[key];if(!cfg)return '';
+  const rows=(cfg.variants||[]).map(v=>`<div class="rec-tip-item"><div class="rec-tip-head"><span class="rec-tip-badge ${esc(v.tone||'')}">${esc(v.label)}</span>${v.range?`<span class="rec-tip-range">${esc(v.range)}</span>`:''}</div>${v.text?`<p class="rec-tip-desc">${esc(v.text)}</p>`:''}</div>`).join('');
+  return `<div class="rec-tip"><p class="rec-tip-intro">${esc(cfg.intro)}</p>${rows?`<p class="rec-tip-section">Возможные варианты</p><div class="rec-tip-list">${rows}</div>`:''}</div>`;
+}
 function showRecTip(btn,pin=false){
-  const text=REC_TIPS[btn.dataset.recTip];if(!text)return;
+  const key=btn.dataset.recTip,text=recTipHtml(key);if(!text)return;
   const [x,y]=recTipPoint(btn);
-  showTip(x,y,text);btn.setAttribute('aria-expanded','true');
+  showTip(x,y,text,true);btn.setAttribute('aria-expanded','true');
   if(pin)pinnedRecTip=btn;
 }
 function closeRecTip(){document.querySelectorAll('.rec-info-btn[aria-expanded="true"]').forEach(b=>b.setAttribute('aria-expanded','false'));pinnedRecTip=null;hideTip()}
@@ -2970,17 +2996,421 @@ function recMuscleLevel(v){if(v>=0.55)return 4;if(v>=0.40)return 3;if(v>=0.25)re
 function recFmtMin(m){if(m==null)return'—';const v=Math.round(Math.abs(Number(m)));const h=Math.floor(v/60),mm=v%60;return h?`${h}ч ${String(mm).padStart(2,'0')}м`:`${mm} мин`}
 
 const REC_TIPS={
-  readiness:'Готовность организма — интегральный индекс 0–100. На 35% из вегетатики (утренний RHR, ночной провал ЧСС, стресс, SpO₂), на 35% из сна (длительность к норме OSD, накопленный долг, регулярность) и на 30% из баланса нагрузки (ACWR, TSB, монотонность). 75+ — в форме, 55–74 — умеренно, ниже 55 — восстановление.',
-  acwr:'ACWR (EWMA 7/28) — отношение острой нагрузки за последние 7 дней к хронической за 28 дней со сглаживанием. Коридор 0.8–1.3 считается оптимальным: выше 1.5 — резкий скачок и риск перегрузки (Gabbett), ниже 0.8 — нагрузка недостаточна для поддержания формы.',
-  monotony:'Монотонность (Foster, 1998) — средняя дневная нагрузка за 7 дней, делённая на её стандартное отклонение. Показатель выше 2.0 означает слишком ровный микроцикл без разгрузочных дней. Strain = суммарная недельная нагрузка × монотонность.',
-  sleepDebt:'Кумулятивный долг сна (Kitamura, 2016) — накопленный недосып относительно вашей нормы OSD. Долг уменьшается со скоростью около 1 часа за 4 дня, поэтому подсказка показывает, сколько дней нужно на компенсацию. Социальный джетлаг (SJL) — сдвиг середины сна между буднями и выходными.',
-  nocturnalDip:'Ночной провал ЧСС (%) = (утренний RHR − минимальный пульс во сне) / утренний RHR × 100. Нормальный dip — примерно 10–20%. Сглаженный провал (<10%) или повышенный пульс во сне — признак вегетативной перегрузки, недовосстановления или начинающегося ОРВИ.',
-  hints:'Рекомендации собираются по научным порогам: вегетатика (Buchheit, 2014), скачок нагрузки ACWR (Gabbett), монотонность (Foster, 1998), долг сна (Kitamura, 2016) и остаточная усталость мышц. Красные строки — повод снизить нагрузку, жёлтые — предупреждение, зелёные — всё в пределах нормы.',
-  muscle:'Остаточная усталость мышц рассчитывается по силовым тренировкам Open Gym (RIR и %1ПМ) и несиловым нагрузкам Mi Fitness: плавание, сноуборд, бег, теннис. Усталость спадает экспоненциально с периодом полураспада 24–48 ч: <25% — мышца готова, 25–50% — восстанавливается, >50% — утомлена. Пол анатомического силуэта берётся из Настроек → Физиология и модель нагрузки.',
-  pmcChart:'Модель Banister / Coggan PMC: CTL (фитнес) — экспоненциальное среднее модельной нагрузки в AU с периодом 42 дня, ATL (усталость) — 7 дней, TSB (форма) = CTL − ATL. Столбцы — TSB: выше нуля форма свежая, ниже — накопленная усталость. Модельная нагрузка = TRIMP по пульсу + силовой INOL, это не TL устройства из Mi Fitness.',
-  acwrChart:'EWMA ACWR (Williams и др., 2017): острая нагрузка с весом 7 дней против хронической с весом 28 дней. Зелёная зона 0.8–1.3 — безопасный коридор, порог 1.5 — резкий скачок. Переключатель «Монотонность» показывает критерий Foster (1998) с порогом 2.0.',
-  sleepChart:'Столбцы — сколько часов вы спали за ночь. Зелёная пунктирная линия — индивидуальная норма OSD, оранжевая линия по правой оси — накопленный долг сна по Kitamura (2016): примерно 4 дня на компенсацию каждого часа долга.',
-  autonomicChart:'Вегетативный коридор (Buchheit, 2014): утренний RHR и пульс во сне на фоне 28-дневной нормы μ ± 1 SD. Выход выше +1.5 SD, сглаженный ночной dip или низкая SpO₂ указывают на стресс или недовосстановление. Z-score — отклонение RHR от личной нормы в стандартных отклонениях.'
+  "readiness": {
+    "intro": "Готовность организма — интегральный индекс 0–100: 35% вегетатика (RHR, ночной dip, стресс, SpO₂), 35% сон (длительность к OSD, долг, регулярность), 30% баланс нагрузки (ACWR, TSB, монотонность).",
+    "variants": [
+      {
+        "label": "В форме",
+        "tone": "good",
+        "range": "75–100",
+        "text": "Можно тренироваться, включая интенсивные сессии"
+      },
+      {
+        "label": "Умеренно",
+        "tone": "warn",
+        "range": "55–74",
+        "text": "Лучше без интенсивных нагрузок; подойдёт Z2 или среднее кардио"
+      },
+      {
+        "label": "Восстановление",
+        "tone": "bad",
+        "range": "0–54",
+        "text": "Нужен отдых или лёгкая активность"
+      },
+      {
+        "label": "Нет данных",
+        "tone": "",
+        "range": "—",
+        "text": "Недостаточно замеров для расчёта"
+      }
+    ]
+  },
+  "acwr": {
+    "intro": "ACWR (EWMA 7/28) — отношение острой нагрузки за 7 дней к хронической за 28 дней со сглаживанием.",
+    "variants": [
+      {
+        "label": "Недостаточно",
+        "tone": "warn",
+        "range": "<0.8",
+        "text": "Нагрузка ниже базы, форма может снижаться"
+      },
+      {
+        "label": "Оптимум",
+        "tone": "good",
+        "range": "0.8–1.3",
+        "text": "Безопасный коридор, можно держать план"
+      },
+      {
+        "label": "Внимание",
+        "tone": "warn",
+        "range": "1.3–1.5",
+        "text": "Нагрузка растёт быстрее базы, не увеличивать объём"
+      },
+      {
+        "label": "Риск перегрузки",
+        "tone": "bad",
+        "range": ">1.5",
+        "text": "Резкий скачок (Gabbett), нужны разгрузочные дни"
+      },
+      {
+        "label": "Нет данных",
+        "tone": "",
+        "range": "—",
+        "text": "Недостаточно истории нагрузки"
+      }
+    ]
+  },
+  "monotony": {
+    "intro": "Монотонность (Foster, 1998) — средняя дневная нагрузка за 7 дней, делённая на её стандартное отклонение; Strain = недельная нагрузка × монотонность.",
+    "variants": [
+      {
+        "label": "Разнообразно",
+        "tone": "good",
+        "range": "<1.5",
+        "text": "Достаточно контраста нагрузок и отдыха"
+      },
+      {
+        "label": "Норма",
+        "tone": "good",
+        "range": "1.5–2.0",
+        "text": "Допустимый микроцикл"
+      },
+      {
+        "label": "Перегрузка",
+        "tone": "warn",
+        "range": ">2.0",
+        "text": "Слишком ровная нагрузка без разгрузочных дней, риск перетренированности"
+      },
+      {
+        "label": "Нет данных",
+        "tone": "",
+        "range": "—",
+        "text": "Недостаточно дней с нагрузкой"
+      }
+    ]
+  },
+  "sleepDebt": {
+    "intro": "Кумулятивный долг сна (Kitamura, 2016) — накопленный недосып относительно нормы OSD; около 4 дней на компенсацию каждого часа.",
+    "variants": [
+      {
+        "label": "Норма",
+        "tone": "good",
+        "range": "0–59 мин",
+        "text": "Долг небольшой, режим сбалансирован"
+      },
+      {
+        "label": "Умеренный долг",
+        "tone": "warn",
+        "range": "60–119 мин",
+        "text": "Добавьте +25–30 мин сна сегодня"
+      },
+      {
+        "label": "Высокий долг",
+        "tone": "bad",
+        "range": "≥120 мин",
+        "text": "Хронический недосып: приоритет — сон и разгрузка"
+      },
+      {
+        "label": "SJL норма",
+        "tone": "good",
+        "range": "<30 мин",
+        "text": "Стабильный режим сна"
+      },
+      {
+        "label": "SJL умеренный",
+        "tone": "warn",
+        "range": "30–60 мин",
+        "text": "Умеренный сдвиг середины сна"
+      },
+      {
+        "label": "SJL выраженный",
+        "tone": "bad",
+        "range": ">60 мин",
+        "text": "Выраженный социальный джетлаг"
+      },
+      {
+        "label": "Нет данных",
+        "tone": "",
+        "range": "—",
+        "text": "Нет сведений о сне/норме OSD"
+      }
+    ]
+  },
+  "nocturnalDip": {
+    "intro": "Ночной провал ЧСС (%) = (утренний RHR − минимальный пульс во сне) / утренний RHR × 100.",
+    "variants": [
+      {
+        "label": "Норма",
+        "tone": "good",
+        "range": "10–20%",
+        "text": "Здоровый вегетативный провал"
+      },
+      {
+        "label": "Глубокий",
+        "tone": "good",
+        "range": ">20%",
+        "text": "Обычно при хорошем восстановлении; ориентируйтесь на самочувствие"
+      },
+      {
+        "label": "Сглажен",
+        "tone": "bad",
+        "range": "<10%",
+        "text": "Признак перегрузки, недовосстановления или начинающегося ОРВИ"
+      },
+      {
+        "label": "Нет данных",
+        "tone": "",
+        "range": "—",
+        "text": "Нет ночного пульса"
+      }
+    ]
+  },
+  "hints": {
+    "intro": "Рекомендации собираются по научным порогам: вегетатика (Buchheit, 2014), ACWR (Gabbett), монотонность (Foster, 1998), долг сна (Kitamura, 2016) и остаточная усталость мышц.",
+    "variants": [
+      {
+        "label": "Зелёная",
+        "tone": "good",
+        "range": "норма",
+        "text": "Всё в пределах нормы: оптимальное окно для нагрузки, ровный фон восстановления или локальная усталость <50%"
+      },
+      {
+        "label": "Жёлтая",
+        "tone": "warn",
+        "range": "предупреждение",
+        "text": "Монотонность >2.0, долг сна ≥60 мин или усталость мышц ≥50%"
+      },
+      {
+        "label": "Красная",
+        "tone": "bad",
+        "range": "снизить нагрузку",
+        "text": "Вегетативный перегруз (dip <10%, SleepHR z >1.5, SpO₂ <94%) или скачок ACWR >1.5"
+      }
+    ]
+  },
+  "muscle": {
+    "intro": "Остаточная усталость мышц: силовые Open Gym (RIR/%1ПМ) + плавание, сноуборд, бег, теннис из Mi Fitness; спад экспоненциальный, t½ 24–48 ч.",
+    "variants": [
+      {
+        "label": "Готова",
+        "tone": "good",
+        "range": "<25%",
+        "text": "Можно нагружать мышцу"
+      },
+      {
+        "label": "Восстанавливается",
+        "tone": "warn",
+        "range": "25–50%",
+        "text": "Умеренная нагрузка и щадящий объём"
+      },
+      {
+        "label": "Утомлена",
+        "tone": "bad",
+        "range": ">50%",
+        "text": "Тренируйте другие группы или дайте отдых"
+      }
+    ]
+  },
+  "pmcChart": {
+    "intro": "Модель Banister / Coggan PMC: CTL (фитнес) — 42 дня, ATL (усталость) — 7 дней, TSB (форма) = CTL − ATL. Модельная нагрузка = TRIMP по пульсу + силовой INOL, не TL устройства.",
+    "variants": [
+      {
+        "label": "Свежая форма",
+        "tone": "good",
+        "range": ">+15",
+        "text": "При простое возможна потеря фитнеса"
+      },
+      {
+        "label": "Оптимально",
+        "tone": "good",
+        "range": "+5…+15",
+        "text": "Окно для высокой нагрузки"
+      },
+      {
+        "label": "Нейтрально",
+        "tone": "",
+        "range": "−5…+5",
+        "text": "Плановый тренировочный режим"
+      },
+      {
+        "label": "Усталость",
+        "tone": "warn",
+        "range": "−15…−5",
+        "text": "Снизить интенсивность"
+      },
+      {
+        "label": "Перегрузка",
+        "tone": "bad",
+        "range": "<−15",
+        "text": "Высокая усталость, нужен отдых"
+      }
+    ]
+  },
+  "acwrChart": {
+    "intro": "EWMA ACWR (Williams и др., 2017): острая нагрузка 7 дней против хронической 28 дней; переключатель «Монотонность» — критерий Foster (1998).",
+    "variants": [
+      {
+        "label": "Недостаточно",
+        "tone": "warn",
+        "range": "ACWR <0.8",
+        "text": "Нагрузка ниже базы"
+      },
+      {
+        "label": "Оптимум",
+        "tone": "good",
+        "range": "0.8–1.3",
+        "text": "Зелёный безопасный коридор"
+      },
+      {
+        "label": "Внимание",
+        "tone": "warn",
+        "range": "1.3–1.5",
+        "text": "Не увеличивать объём"
+      },
+      {
+        "label": "Риск",
+        "tone": "bad",
+        "range": ">1.5",
+        "text": "Резкий скачок, снизить нагрузку"
+      },
+      {
+        "label": "Разнообразно",
+        "tone": "good",
+        "range": "Монотонность <1.5",
+        "text": "Достаточно контраста"
+      },
+      {
+        "label": "Норма",
+        "tone": "good",
+        "range": "1.5–2.0",
+        "text": "Допустимый микроцикл"
+      },
+      {
+        "label": "Перегрузка",
+        "tone": "warn",
+        "range": ">2.0",
+        "text": "Слишком ровная нагрузка"
+      }
+    ]
+  },
+  "sleepChart": {
+    "intro": "Столбцы — часы сна за ночь; зелёная пунктирная линия — норма OSD; оранжевая — накопленный долг сна (Kitamura, 2016): ~4 дня на компенсацию 1 часа.",
+    "variants": [
+      {
+        "label": "Сон ≥ OSD",
+        "tone": "good",
+        "range": "норма",
+        "text": "Долг не растёт"
+      },
+      {
+        "label": "Сон < OSD",
+        "tone": "warn",
+        "range": "дефицит",
+        "text": "Долг растёт; ~4 дня на компенсацию 1 часа"
+      },
+      {
+        "label": "Долг норма",
+        "tone": "good",
+        "range": "0–59 мин",
+        "text": "Небольшой долг"
+      },
+      {
+        "label": "Долг умеренный",
+        "tone": "warn",
+        "range": "60–119 мин",
+        "text": "Стоит добавить сон"
+      },
+      {
+        "label": "Долг высокий",
+        "tone": "bad",
+        "range": "≥120 мин",
+        "text": "Хронический недосып"
+      },
+      {
+        "label": "SJL норма",
+        "tone": "good",
+        "range": "<30 мин",
+        "text": "Стабильный режим"
+      },
+      {
+        "label": "SJL умеренный",
+        "tone": "warn",
+        "range": "30–60 мин",
+        "text": "Умеренный сдвиг"
+      },
+      {
+        "label": "SJL выраженный",
+        "tone": "bad",
+        "range": ">60 мин",
+        "text": "Выраженный джетлаг"
+      },
+      {
+        "label": "Режим стабилен",
+        "tone": "good",
+        "range": "SD <30 мин",
+        "text": "Регулярный сон"
+      },
+      {
+        "label": "Режим нерегулярен",
+        "tone": "bad",
+        "range": "SD >60 мин",
+        "text": "Большой разброс времени сна"
+      }
+    ]
+  },
+  "autonomicChart": {
+    "intro": "Вегетативный коридор (Buchheit, 2014): утренний RHR и пульс во сне на фоне 28-дневной нормы μ ± 1 SD.",
+    "variants": [
+      {
+        "label": "Норма",
+        "tone": "good",
+        "range": "Z-score −1…+1",
+        "text": "RHR в личном коридоре"
+      },
+      {
+        "label": "Внимание",
+        "tone": "warn",
+        "range": "Z-score +1…+1.5",
+        "text": "Отклонение выше обычного"
+      },
+      {
+        "label": "Стресс/перегрузка",
+        "tone": "bad",
+        "range": "Z-score >+1.5",
+        "text": "Признак недовосстановления или ОРВИ"
+      },
+      {
+        "label": "Dip норма",
+        "tone": "good",
+        "range": "10–20%",
+        "text": "Здоровый ночной провал"
+      },
+      {
+        "label": "Dip сглажен",
+        "tone": "warn",
+        "range": "<10%",
+        "text": "Вегетативная перегрузка"
+      },
+      {
+        "label": "Dip глубокий",
+        "tone": "good",
+        "range": ">20%",
+        "text": "Хорошее восстановление"
+      },
+      {
+        "label": "SpO₂ норма",
+        "tone": "good",
+        "range": "≥94%",
+        "text": "Нормальное насыщение"
+      },
+      {
+        "label": "SpO₂ низкая",
+        "tone": "bad",
+        "range": "<94%",
+        "text": "Повод снизить нагрузку"
+      }
+    ]
+  }
 };
 function recInfoBtn(key){return `<button type="button" class="rec-info-btn" data-rec-tip="${key}" aria-label="Информационная подсказка" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 10.5v6"/><circle cx="12" cy="7.5" r=".7" fill="currentColor" stroke="none"/></svg></button>`}
 
@@ -3225,6 +3655,9 @@ function closeMoreSheet(){const sheet=$('#moreSheet'),bd=$('#moreBackdrop'),btn=
 $('#navMore')?.addEventListener('click',()=>{const sheet=$('#moreSheet');if(sheet&&sheet.hidden)openMoreSheet();else closeMoreSheet()});
 $('#moreBackdrop')?.addEventListener('click',closeMoreSheet);
 $('#moreSheetClose')?.addEventListener('click',closeMoreSheet);
+$('#dayToday')?.addEventListener('click',()=>{const rows=state.heatDaily.length?state.heatDaily:state.daily;const available=rows.map(r=>r.date).filter(Boolean).sort();if(!available.length)return;const today=isoDate(Math.floor(Date.now()/1000));selectDashboardDate(available.includes(today)?today:available.at(-1))});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#moreSheet')?.hidden)closeMoreSheet()});
 window.addEventListener('resize',()=>{if(window.innerWidth>960)closeMoreSheet()});
+const bindDateTargets=sel=>{const host=$(sel);if(!host)return;host.addEventListener('click',e=>{const t=e.target.closest('[data-date]');if(t)selectDashboardDate(t.dataset.date)});host.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const t=e.target.closest('[data-date]');if(!t)return;e.preventDefault();selectDashboardDate(t.dataset.date)})};
+bindDateTargets('#bentoSleepWeek');bindDateTargets('#bentoSleepWeekLabels');
 boot();
