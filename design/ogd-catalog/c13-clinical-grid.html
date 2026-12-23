@@ -3,7 +3,6 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#000000">
   <title>C-13 · Клинические графики (HR, Stress/SpO2, Cal/Load, Weight)</title>
   <link rel="stylesheet" href="ogd-design.css">
   <link rel="stylesheet" href="tweaks.css">
@@ -22,14 +21,14 @@
       <div class="cat-item-head">
         <div class="cat-item-title"><span class="cat-var-num pink">#13.1</span><b>Пульс: покой, средний и разброс (#hrChart)</b></div>
       </div>
-      <p class="cat-item-desc">Вертикальные усы мин–макс за день (--border), кривая среднего пульса (--red) и пульса покоя RHR (--green).</p>
+      <p class="cat-item-desc">Вертикальные усы мин–макс за день (--border), кривая среднего пульса (--red) и пульса покоя RHR (--cyan).</p>
       <div class="panel"><div class="panel-head"><div><h3>Пульс по дням</h3></div><div class="legend"><span><i class="dot red"></i>Средний</span><span><i class="dot green"></i>В покое (RHR)</span></div></div><div class="chart-box short"><canvas id="hrChart"></canvas></div></div>
       <div class="cat-props"><span class="cat-prop"><b>fn:</b> renderHr()</span><span class="cat-prop"><b>whiskers:</b> hr_min..hr_max</span></div>
     </article><article class="cat-item" data-dc-id="c13-v2-stress">
       <div class="cat-item-head">
         <div class="cat-item-title"><span class="cat-var-num amber">#13.2</span><b>Стресс и SpO₂ (#stressChart)</b></div>
       </div>
-      <p class="cat-item-desc">Две линии по шкале 0–100: уровень стресса (--amber) и сатурация SpO₂ % (#9be700).</p>
+      <p class="cat-item-desc">Две линии по шкале 0–100: уровень стресса (--amber) и сатурация SpO₂ % (--lime).</p>
       <div class="panel"><div class="panel-head"><div><h3>Стресс и SpO₂</h3></div><div class="legend"><span><i class="dot amber"></i>Стресс</span><span><i class="dot lime"></i>SpO₂, %</span></div></div><div class="chart-box short"><canvas id="stressChart"></canvas></div></div>
       <div class="cat-props"><span class="cat-prop"><b>fn:</b> renderStress()</span><span class="cat-prop"><b>yAxis:</b> 0..100</span></div>
     </article><article class="cat-item" data-dc-id="c13-v3-cal">
@@ -43,7 +42,7 @@
       <div class="cat-item-head">
         <div class="cat-item-title"><span class="cat-var-num purple">#13.4</span><b>Вес (#weightChart)</b></div>
       </div>
-      <p class="cat-item-desc">Линия измерений веса с точками (--green), автоматический фоллбэк на годовую историю при отсутствии свежих замеров.</p>
+      <p class="cat-item-desc">Линия измерений веса с точками (--cyan), автоматический фоллбэк на годовую историю при отсутствии свежих замеров.</p>
       <div class="panel"><div class="panel-head"><div><h3>Вес</h3></div><div class="legend"><span><i class="dot green"></i>Вес, кг</span></div></div><div class="chart-box short"><canvas id="weightChart"></canvas></div></div>
       <div class="cat-props"><span class="cat-prop"><b>fn:</b> renderWeight()</span><span class="cat-prop"><b>points:</b> r=2.5</span></div>
     </article></div>

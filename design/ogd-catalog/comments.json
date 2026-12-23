@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "nextNumber": 6,
+  "nextNumber": 7,
   "comments": [
     {
       "id": "c-542aba9db4fc",
@@ -121,6 +121,30 @@
       "sentAt": 1797949909891,
       "resolvedAt": 1797950098101,
       "resolution": "Привёл бейджи к стилю страницы «Состояние»: квадратные (6px), серый фон #141414, цветной контур и цветной текст без цветной заливки; обновил .bento-badge, .gym-cmp-badge, .gym-tag и др. в каталоге, макетах и приложении."
+    },
+    {
+      "id": "c-06efcfdf9bf1",
+      "number": 6,
+      "body": "верни тут разделение по группа цветов",
+      "anchor": {
+        "artboardId": "ui03-tokens-badges",
+        "dcId": "ui03-v1-tokens",
+        "path": "body > main:nth-of-type(1) > div:nth-of-type(1) > article:nth-of-type(1)",
+        "tag": "article",
+        "text": "#UI-3.1 Палитра и CSS-токены (:root & #view-dashboard) Уникальные цвета системы без дублей: единый список, одинаковые значения объединены, алиасы указаны в подписи. --background #000000 --card #0e0e0e",
+        "html": "<article class=\"cat-item\" data-dc-id=\"ui03-v1-tokens\">\n      <div class=\"cat-item-head\">\n        <div class=\"cat-item-title\"><span class=\"cat-var-num\">#UI-3.1</span><b>Палитра и CSS-токены (:root &amp; #view-dashboard)</b></div>\n      </div>\n      <p class=\"cat-item-desc\">Уникальные цвета системы без дублей: единый список, одинаковые значения объединены, алиасы указаны в подписи.</p>\n      <div class=\"cat-swatch-grid\"><div class=\"cat-swatch\" title=\"--background\"><div class=\"cat-swatch-chip\" style=\"background:#000000\"></div><b>--background</b><small>#000000</small></div><div class=\"cat-swatch\" title=\"--card\"><div class=\"cat-swatch-chip\" style=\"background:#0e0e0e\"></div><b>--card</b><small>#0e0e0e</small></div><div class=\"cat-swatch\" title=\"--card-inner\"><div class=\"cat-swatch-chip\" style=\"background:#131313\"></div><b>--card-inner</b><small>#131313</small></div><div class=\"cat-swatch\" title=\"--surface\"><div class=\"cat-swatch-chip\" style=\"background:#111111\"></div><b>--surface</b><small>#111111</small></div><div class=\"cat-swatch\" title=\"--surface-raised\"><div class=\"cat-swatch-chip\" style=\"background:#141414\"></div><b>--surface-raised</b><small>#141414</small></div><div class=\"cat-sw",
+        "rect": {
+          "x": 32,
+          "y": 151.25,
+          "width": 1216,
+          "height": 1225.421875
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1798011159266,
+      "sentAt": 1798011201248,
+      "resolvedAt": 1798011237542,
+      "resolution": "Вернул группировку палитры UI-03: «Поверхности и текст», «Акценты и семантика», «Графики и дашборд», «Спорт и статусы» — при сохранении 48 уникальных токенов без дублей и единого стиля названий."
     }
   ]
 }

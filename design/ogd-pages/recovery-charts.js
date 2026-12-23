@@ -1,3 +1,7 @@
+
+const __cssVarCache = new Map();
+function cssColor(name){let v=__cssVarCache.get(name);if(v===undefined){v=getComputedStyle(document.documentElement).getPropertyValue(name).trim();__cssVarCache.set(name,v)}return v}
+
 (function () {
   const MUSCLES = [
     'trapezius', 'front-delts', 'side-delts', 'rear-delts', 'chest', 'lats', 'upper-back', 'serratus',
@@ -237,8 +241,8 @@
     for (let k = 0; k <= 4; k++) {
       const y = pad.t + (ph / 4) * k;
       const val = cfg.yMax - (cfg.yMax - cfg.yMin) * (k / 4);
-      s += `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="#191919" stroke-width="1"/>`;
-      s += `<text x="${pad.l - 6}" y="${y + 3}" text-anchor="end" fill="#777" font-size="10">${cfg.yFmt ? cfg.yFmt(val) : Math.round(val)}</text>`;
+      s += `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="${cssColor('--border')}" stroke-width="1"/>`;
+      s += `<text x="${pad.l - 6}" y="${y + 3}" text-anchor="end" fill="${cssColor('--muted')}" font-size="10">${cfg.yFmt ? cfg.yFmt(val) : Math.round(val)}</text>`;
     }
     if (cfg.bands) {
       cfg.bands.forEach(b => {
@@ -286,14 +290,14 @@
       for (let k = 0; k <= 2; k++) {
         const y = pad.t + (ph / 2) * k;
         const val = cfg.rMax - (cfg.rMax - cfg.rMin) * (k / 2);
-        s += `<text x="${W - pad.r + 5}" y="${y + 3}" fill="${cfg.rColor || '#9a9a9a'}" font-size="9.5">${cfg.rFmt ? cfg.rFmt(val) : Math.round(val)}</text>`;
+        s += `<text x="${W - pad.r + 5}" y="${y + 3}" fill="${cfg.rColor || cssColor('--muted')}" font-size="9.5">${cfg.rFmt ? cfg.rFmt(val) : Math.round(val)}</text>`;
       }
     }
     // X ticks
     const step = Math.max(1, Math.floor(n / 6));
     cfg.labels.forEach((lbl, i) => {
       if (i % step === 0 || i === n - 1) {
-        s += `<text x="${X(i)}" y="${H - 5}" text-anchor="middle" fill="#777" font-size="10">${lbl}</text>`;
+        s += `<text x="${X(i)}" y="${H - 5}" text-anchor="middle" fill="${cssColor('--muted')}" font-size="10">${lbl}</text>`;
       }
     });
 
@@ -745,11 +749,11 @@
     const tsb = ctl.map((c, i) => c - atl[i]);
     svgChart('chartPmc', {
       labels: days, yMin: -20, yMax: 65,
-      hLines: [{ val: 0, color: '#333', dash: '2 3' }],
-      bars: [{ data: tsb, zero: 0, color: v => v >= 0 ? '#00ceb338' : '#fb414a38' }],
+      hLines: [{ val: 0, color: cssColor('--border-strong'), dash: '2 3' }],
+      bars: [{ data: tsb, zero: 0, color: v => v >= 0 ? cssColor('--cyan')+'38' : cssColor('--red')+'38' }],
       lines: [
-        { data: ctl, color: '#00ceb3', width: 2.2 },
-        { data: atl, color: '#f74f9e', width: 2.2 }
+        { data: ctl, color: cssColor('--cyan'), width: 2.2 },
+        { data: atl, color: cssColor('--pink'), width: 2.2 }
       ]
     });
 
@@ -761,18 +765,18 @@
       if (acwrMode === 'acwr') {
         svgChart('chartAcwr', {
           labels: days, yMin: 0.4, yMax: 1.8, yFmt: v => v.toFixed(1),
-          bands: [{ from: 0.8, to: 1.3, fill: '#00ceb314' }],
+          bands: [{ from: 0.8, to: 1.3, fill: cssColor('--cyan')+'14' }],
           hLines: [
-            { val: 1.5, color: '#fb414a', dash: '4 3', label: '1.5 риск' },
-            { val: 0.8, color: '#264d46', dash: '3 3', label: '0.8' }
+            { val: 1.5, color: cssColor('--red'), dash: '4 3', label: '1.5 риск' },
+            { val: 0.8, color: cssColor('--cyan'), dash: '3 3', label: '0.8' }
           ],
-          lines: [{ data: acwr, color: '#fe9a00', width: 2.2, dots: true, dotColor: v => v > 1.5 ? '#fb414a' : v >= 0.8 && v <= 1.3 ? '#00ceb3' : '#fe9a00' }]
+          lines: [{ data: acwr, color: cssColor('--amber'), width: 2.2, dots: true, dotColor: v => v > 1.5 ? cssColor('--red') : v >= 0.8 && v <= 1.3 ? cssColor('--cyan') : cssColor('--amber') }]
         });
       } else {
         svgChart('chartAcwr', {
           labels: days, yMin: 0.5, yMax: 2.5, yFmt: v => v.toFixed(1),
-          hLines: [{ val: 2.0, color: '#fb414a', dash: '4 3', label: '2.0 порог' }],
-          lines: [{ data: mono, color: '#b48cff', width: 2.2, dots: true, dotColor: v => v > 2.0 ? '#fb414a' : '#b48cff' }]
+          hLines: [{ val: 2.0, color: cssColor('--red'), dash: '4 3', label: '2.0 порог' }],
+          lines: [{ data: mono, color: cssColor('--purple'), width: 2.2, dots: true, dotColor: v => v > 2.0 ? cssColor('--red') : cssColor('--purple') }]
         });
       }
     };
@@ -791,10 +795,10 @@
     const debtMin  = [0,24,72,128,96,42,35,68,118,125,78,56,95,104,78,52];
     svgChart('chartSleepDebt', {
       labels: days, yMin: 0, yMax: 10, yFmt: v => `${v.toFixed(0)}ч`,
-      rMin: 0, rMax: 180, rColor: '#fe9a00', rFmt: v => `${Math.round(v)}м`,
-      hLines: [{ val: 7.5, color: '#00ceb3', dash: '4 4', label: 'OSD 7.5ч' }],
-      bars: [{ data: sleepHrs, zero: 0, color: v => v < 7.0 ? '#b48cff66' : '#b48cffcc' }],
-      lines: [{ data: debtMin, yMin: 0, yMax: 180, color: '#fe9a00', width: 2.2, dots: true }]
+      rMin: 0, rMax: 180, rColor: cssColor('--amber'), rFmt: v => `${Math.round(v)}м`,
+      hLines: [{ val: 7.5, color: cssColor('--cyan'), dash: '4 4', label: 'OSD 7.5ч' }],
+      bars: [{ data: sleepHrs, zero: 0, color: v => v < 7.0 ? cssColor('--purple')+'66' : cssColor('--purple')+'cc' }],
+      lines: [{ data: debtMin, yMin: 0, yMax: 180, color: cssColor('--amber'), width: 2.2, dots: true }]
     });
 
     // 4. Autonomic Z-corridor (Buchheit)
@@ -802,11 +806,11 @@
     const sleepHr = [49,48,50,53,50,48,47,49,51,50,48,47,49,50,48,47];
     svgChart('chartAutonomic', {
       labels: days, yMin: 42, yMax: 64,
-      bands: [{ from: 52.5, to: 56.5, fill: '#ffffff0a' }],
-      hLines: [{ val: 54.5, color: '#333', dash: '2 3', label: 'μ RHR' }],
+      bands: [{ from: 52.5, to: 56.5, fill: cssColor('--foreground')+'0a' }],
+      hLines: [{ val: 54.5, color: cssColor('--border-strong'), dash: '2 3', label: 'μ RHR' }],
       lines: [
-        { data: rhr, color: '#fb414a', width: 2.1, dots: true, dotColor: v => v >= 57 ? '#fb414a' : '#00ceb3' },
-        { data: sleepHr, color: '#b48cff', width: 2.0, dots: true }
+        { data: rhr, color: cssColor('--red'), width: 2.1, dots: true, dotColor: v => v >= 57 ? cssColor('--red') : cssColor('--cyan') },
+        { data: sleepHr, color: cssColor('--purple'), width: 2.0, dots: true }
       ]
     });
   }

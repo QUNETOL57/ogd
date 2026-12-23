@@ -3,7 +3,6 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#000000">
   <title>UI-01 &amp; UI-02 · Навигация, кнопки, фильтры и формы</title>
   <link rel="stylesheet" href="ogd-design.css">
   <link rel="stylesheet" href="tweaks.css">
@@ -22,14 +21,14 @@
       <div class="cat-item-head">
         <div class="cat-item-title"><span class="cat-var-num">#UI-1.1</span><b>Desktop Sidebar (.sidebar, 236px)</b></div>
       </div>
-      <p class="cat-item-desc">Фиксированная боковая панель на ширине &gt;960px. Активный пункт подсвечен #f74f9e24 / #f74f9e.</p>
+      <p class="cat-item-desc">Фиксированная боковая панель на ширине &gt;960px. Активный пункт подсвечен var(--pink) 14% / var(--pink).</p>
       <div class="cat-sidebar-frame">
           <a class="brand" href="#"><span class="brand-logo"><span class="logo-line"><svg viewBox="80 169 352 174" aria-hidden="true"><path d="M80 242h352v28H80zM80 199h36v114H80zM131 169h47v174h-47zM334 169h47v174h-47zM396 199h36v114h-36z"/></svg><span class="logo-word">open<span>Gym</span></span></span><span class="logo-caption">dashboard</span></span></a>
           <div class="side-label">РАЗДЕЛЫ</div>
           <nav class="nav"><button class="nav-item active"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>Обзор</button><button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20V7"/></svg></span>Статистика</button><button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/></svg></span>Тренировки</button><button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 4 7l4 4M4 7h16"/><path d="m16 21 4-4-4-4M20 17H4"/></svg></span>Сравнение</button><button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h5M13 6h7M4 12h11M19 12h1M4 18h3M11 18h9"/><circle cx="11" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg></span>Настройки</button></nav>
           <div class="side-bottom"><div class="user-mini"><span class="avatar">Q</span><span><b>qunetol</b><small>Личный профиль</small></span></div><button class="text-btn" type="button">Выйти</button></div>
         </div>
-      <div class="cat-props"><span class="cat-prop"><b>width:</b> 236px (205px ≤1100px)</span><span class="cat-prop"><b>bg:</b> #030303</span><span class="cat-prop"><b>border-right:</b> 1px solid var(--border)</span></div>
+      <div class="cat-props"><span class="cat-prop"><b>width:</b> 236px (205px ≤1100px)</span><span class="cat-prop"><b>bg:</b> --background</span><span class="cat-prop"><b>border-right:</b> 1px solid var(--border)</span></div>
     </article><article class="cat-item" data-dc-id="ui01-v2-mobile-nav">
       <div class="cat-item-head">
         <div class="cat-item-title"><span class="cat-var-num pink">#UI-1.2</span><b>Mobile Topbar + Bottom Tab Bar (≤960px)</b></div>
@@ -39,7 +38,7 @@
           <header class="topbar" style="display:flex;margin-bottom:0"><div class="topbar-head"><a class="topbar-brand" style="display:inline-flex" href="#"><span class="brand-logo"><span class="logo-line"><svg viewBox="80 169 352 174" aria-hidden="true"><path d="M80 242h352v28H80zM80 199h36v114H80zM131 169h47v174h-47zM334 169h47v174h-47zM396 199h36v114h-36z"/></svg><span class="logo-word">open<span>Gym</span></span></span><span class="logo-caption">dashboard</span></span></a></div><div class="top-actions"><button class="text-btn" type="button">Выйти</button></div></header>
           <div class="cat-mobile-bar-frame"><button class="nav-item active"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>Обзор</button><button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20V7"/></svg></span>Статистика</button><button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/></svg></span>Тренировки</button><button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 4 7l4 4M4 7h16"/><path d="m16 21 4-4-4-4M20 17H4"/></svg></span>Сравнение</button><button class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h5M13 6h7M4 12h11M19 12h1M4 18h3M11 18h9"/><circle cx="11" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg></span>Настройки</button></div>
         </div>
-      <div class="cat-props"><span class="cat-prop"><b>breakpoint:</b> ≤960px</span><span class="cat-prop"><b>bg:</b> #030303e8 + blur(14px)</span><span class="cat-prop"><b>height:</b> 50px+</span></div>
+      <div class="cat-props"><span class="cat-prop"><b>breakpoint:</b> ≤960px</span><span class="cat-prop"><b>bg:</b> var(--background) 91% + blur(14px)</span><span class="cat-prop"><b>height:</b> 50px+</span></div>
     </article></div><article class="cat-item" data-dc-id="ui01-v3-toolbars">
       <div class="cat-item-head">
         <div class="cat-item-title"><span class="cat-var-num">#UI-1.3</span><b>Toolbars, Pills &amp; Day Nav</b></div>
@@ -49,7 +48,7 @@
           <div class="panel"><div class="toolbar daily-toolbar" style="margin:0"><div><h2>Сводка дня</h2><p class="muted">четверг, 17 декабря 2026 г.</p></div><div class="day-nav"><button class="btn outline" type="button">‹</button><input type="date" value="2026-12-17"><button class="btn outline" type="button">›</button></div></div></div>
           <div class="panel"><div class="toolbar" style="margin:0"><div><h2>Ваше здоровье</h2><p class="muted">2025-12-18 — 2026-12-17</p></div><div class="pills"><button>День</button><button>Неделя</button><button>Месяц</button><button>Год</button><button class="active">Всё время</button></div></div></div>
         </div>
-      <div class="cat-props"><span class="cat-prop"><b>classes:</b> .toolbar / .day-nav / .pills</span><span class="cat-prop"><b>active:</b> --pink (#f74f9e) / #000</span></div>
+      <div class="cat-props"><span class="cat-prop"><b>classes:</b> .toolbar / .day-nav / .pills</span><span class="cat-prop"><b>active:</b> --pink / --background</span></div>
     </article><article class="cat-item" data-dc-id="ui02-v1-buttons-inputs">
       <div class="cat-item-head">
         <div class="cat-item-title"><span class="cat-var-num amber">#UI-2.1</span><b>Кнопки, поля ввода, переключатели, Notice и Toast</b></div>
@@ -122,7 +121,7 @@
             </div>
           </div>
         </div>
-      <div class="cat-props"><span class="cat-prop"><b>classes:</b> .multi-select / .sport-option / .system-tag</span><span class="cat-prop"><b>colors:</b> #a3e635 / #ff6900</span></div>
+      <div class="cat-props"><span class="cat-prop"><b>classes:</b> .multi-select / .sport-option / .system-tag</span><span class="cat-prop"><b>colors:</b> --lime / --b-calories</span></div>
     </article>
   </main>
   <div id="tip" class="tip"></div>

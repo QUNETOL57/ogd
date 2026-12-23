@@ -464,7 +464,7 @@
     {
       "id": "green",
       "label": "Тепловая / Зона 2 (Teal)",
-      "var": "--green",
+      "var": "--cyan",
       "type": "color",
       "default": "#00ceb3"
     },

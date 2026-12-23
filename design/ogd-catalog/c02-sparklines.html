@@ -3,7 +3,6 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#000000">
   <title>C-02 · Sparklines &amp; Rings (вариации)</title>
   <link rel="stylesheet" href="ogd-design.css">
   <link rel="stylesheet" href="tweaks.css">
@@ -24,7 +23,7 @@
       </div>
       <p class="cat-item-desc">Сглаженная кривая (Q-кривые Безье) за 7 дней + конечная точка + пунктир цели. Используется в KPI-плитках Обзора.</p>
       <div class="cat-grid-3" id="c02GoalSparks"></div>
-      <div class="cat-props"><span class="cat-prop"><b>size:</b> 88×27</span><span class="cat-prop"><b>goal:</b> dashed #5c5c5c</span><span class="cat-prop"><b>endpoint:</b> circle r=2.4</span></div>
+      <div class="cat-props"><span class="cat-prop"><b>size:</b> 88×27</span><span class="cat-prop"><b>goal:</b> dashed --subtle</span><span class="cat-prop"><b>endpoint:</b> circle r=2.4</span></div>
     </article><article class="cat-item" data-dc-id="c02-v2-spark-plain">
       <div class="cat-item-head">
         <div class="cat-item-title"><span class="cat-var-num pink">#2.2</span><b>bentoSparkline без целевой линии</b></div>
@@ -55,18 +54,18 @@ window.OGD_RENDER_CATALOG = function() {
 
   const gHost = document.getElementById('c02GoalSparks');
   gHost.innerHTML = [
-    ['Шаги', [8200, 10400, 9600, 11200, 7800, 10800, 11420], '#8be63f', 10000],
-    ['Калории', [410, 520, 480, 610, 390, 560, 645], '#ff6b16', 500],
-    ['Сон', [420, 460, 445, 480, 390, 455, 462], '#8066f4', 450],
+    ['Шаги', [8200, 10400, 9600, 11200, 7800, 10800, 11420], cssColor('--lime'), 10000],
+    ['Калории', [410, 520, 480, 610, 390, 560, 645], cssColor('--b-calories'), 500],
+    ['Сон', [420, 460, 445, 480, 390, 455, 462], cssColor('--b-sleep'), 450],
   ].map(([lbl, vals, col, goal]) =>
     `<div class="panel" style="padding:12px"><div class="tiny muted" style="margin-bottom:6px">${lbl}</div>${bentoSparkline(vals, { color: col, goal, w: 140, h: 36 })}</div>`
   ).join('');
 
   const pHost = document.getElementById('c02PlainSparks');
   pHost.innerHTML = [
-    ['RHR (88×27)', [58, 57, 56, 56, 55, 56, 55], '#00ceb3', 88, 27],
-    ['Упражнение (118×28)', [1850, 2100, 2240, 2400], '#f74f9e', 118, 28],
-    ['Hero Тоннаж (220×46)', [7400, 8100, 8600, 9120, 9640], '#f74f9e', 220, 46],
+    ['RHR (88×27)', [58, 57, 56, 56, 55, 56, 55], cssColor('--cyan'), 88, 27],
+    ['Упражнение (118×28)', [1850, 2100, 2240, 2400], cssColor('--pink'), 118, 28],
+    ['Hero Тоннаж (220×46)', [7400, 8100, 8600, 9120, 9640], cssColor('--pink'), 220, 46],
   ].map(([lbl, vals, col, w, h]) =>
     `<div class="panel" style="padding:12px"><div class="tiny muted" style="margin-bottom:6px">${lbl}</div>${bentoSparkline(vals, { color: col, w, h })}</div>`
   ).join('');
@@ -81,12 +80,12 @@ window.OGD_RENDER_CATALOG = function() {
   ).join('');
 
   document.getElementById('c02WoGauges').innerHTML = [
-    ringCard('Аэробный эффект', 'Улучшение', '3.6', 3.6/5, '#00ceb3'),
-    ringCard('Анаэробный эффект', 'Базовый вклад', '2.4', 2.4/5, '#f74f9e'),
-    ringCard('VO₂ max', 'МПК / выносливость', '49', 49/70, '#9be700'),
-    ringCard('Нагрузка', 'Умеренная', '84', 84/200, '#fe9a00'),
-    ringCard('Активность', 'Баллы дня', '78', 78/100, '#b48cff'),
-    ringCard('SWOLF', 'Эффективность гребка', '42', 1-(42-30)/120, '#00ceb3'),
+    ringCard('Аэробный эффект', 'Улучшение', '3.6', 3.6/5, cssColor('--cyan')),
+    ringCard('Анаэробный эффект', 'Базовый вклад', '2.4', 2.4/5, cssColor('--pink')),
+    ringCard('VO₂ max', 'МПК / выносливость', '49', 49/70, cssColor('--lime')),
+    ringCard('Нагрузка', 'Умеренная', '84', 84/200, cssColor('--amber')),
+    ringCard('Активность', 'Баллы дня', '78', 78/100, cssColor('--purple')),
+    ringCard('SWOLF', 'Эффективность гребка', '42', 1-(42-30)/120, cssColor('--cyan')),
   ].join('');
 
 };

@@ -3,7 +3,6 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#000000">
   <title>C-01 · Bento Line Chart (5 вариаций)</title>
   <link rel="stylesheet" href="ogd-design.css">
   <link rel="stylesheet" href="tweaks.css">
@@ -22,7 +21,7 @@
       <div class="cat-item-head">
         <div class="cat-item-title"><span class="cat-var-num pink">#1.1</span><b>Пульс за день (bentoHrChart)</b></div>
       </div>
-      <p class="cat-item-desc">Сплошная кривая --b-hr (#f34c68), шаг сетки 20, пунктир среднего значения, маркеры тренировок цветами спорта и метка пика.</p>
+      <p class="cat-item-desc">Сплошная кривая --b-hr, шаг сетки 20, пунктир среднего значения, маркеры тренировок цветами спорта и метка пика.</p>
       <div class="panel"><div class="panel-head bento-card-head"><div><h3>Пульс за день</h3><p class="muted">Отметки тренировок и пик</p></div><span class="bento-badge">74 уд/мин в среднем</span></div><div class="bento-chart-host" id="c01DayHr"></div></div>
       <div class="cat-props"><span class="cat-prop"><b>zoneColoring:</b> false</span><span class="cat-prop"><b>yMin/yMax:</b> 40..180</span><span class="cat-prop"><b>avg:</b> dashed</span><span class="cat-prop"><b>markers:</b> sportChartColor</span></div>
     </article><article class="cat-item" data-dc-id="c01-v2-wohr">
@@ -64,7 +63,7 @@ window.OGD_RENDER_CATALOG = function() {
   // #1.1 Day HR
   const d1 = dayHr.map(p => ({ x: bentoMinuteOfDay(p.ts), y: p.value, value: p.value }));
   bentoLineChart('c01DayHr', d1, { height: 226, color: 'var(--b-hr)', yMin: 40, yMax: 180, yStep: 20, avg: 74,
-    markers: [{ x0: 510, x1: 558, color: '#00ceb3' }, { x0: 1110, x1: 1174, color: '#f74f9e' }],
+    markers: [{ x0: 510, x1: 558, color: cssColor('--cyan') }, { x0: 1110, x1: 1174, color: cssColor('--pink') }],
     xTicks: [0,360,720,1080,1440].map(m => ({ x: m, label: m === 1440 ? '24' : fmtClock(m/60) }))
   });
   // #1.2 Workout HR with zoneColoring
@@ -76,7 +75,7 @@ window.OGD_RENDER_CATALOG = function() {
   bentoLineChart('c01WoHr', pts.map(p => ({ x: p.ts, y: p.value, value: p.value })), {
     height: 226, zoneColoring: true, yMin, yMax, yStep: 20, avg: 126, xMin, xMax,
     bands: [{ x0: xMin + 300, x1: xMin + 950, color: 'rgba(247,79,158,0.06)' }],
-    markers: [{ x0: xMin + 360, x1: xMin + 420, color: '#f74f9e' }, { x0: xMin + 540, x1: xMin + 600, color: '#f74f9e' }, { x0: xMin + 740, x1: xMin + 800, color: '#f74f9e' }],
+    markers: [{ x0: xMin + 360, x1: xMin + 420, color: cssColor('--pink') }, { x0: xMin + 540, x1: xMin + 600, color: cssColor('--pink') }, { x0: xMin + 740, x1: xMin + 800, color: cssColor('--pink') }],
     xTicks: [0,0.25,0.5,0.75,1].map(f => ({ x: xMin + (xMax-xMin)*f, label: timeFmt(xMin + (xMax-xMin)*f) }))
   });
   // #1.3 Exercise mini HR
@@ -84,7 +83,7 @@ window.OGD_RENDER_CATALOG = function() {
   const exData = pts.filter(p => p.ts >= exStart && p.ts <= exEnd).map(p => ({ x: p.ts, y: p.value, value: p.value }));
   bentoLineChart('c01ExHr', exData, {
     height: 96, pad: { l: 32, r: 10, t: 10, b: 18 }, zoneColoring: true, yMin, yMax, yStep: 20, xMin: exStart, xMax: exEnd,
-    markers: [{ x0: xMin+360, x1: xMin+400, color: '#f74f9e', label: '#1' }, { x0: xMin+540, x1: xMin+580, color: '#00ceb3', label: '#2' }, { x0: xMin+740, x1: xMin+780, color: '#f74f9e', label: '#3' }],
+    markers: [{ x0: xMin+360, x1: xMin+400, color: cssColor('--pink'), label: '#1' }, { x0: xMin+540, x1: xMin+580, color: cssColor('--cyan'), label: '#2' }, { x0: xMin+740, x1: xMin+780, color: cssColor('--pink'), label: '#3' }],
     xTicks: [{ x: exStart, label: timeFmt(exStart) }, { x: exEnd, label: timeFmt(exEnd) }]
   });
   // #1.4 Summary-only dashed

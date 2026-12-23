@@ -3,7 +3,6 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#000000">
   <title>Состояние и нагрузка — Phone Compact 360px</title>
   <link rel="stylesheet" href="recovery.css">
   <link rel="stylesheet" href="tweaks.css">
@@ -86,7 +85,7 @@
             <div class="readiness-bars">
               <div class="r-bar-item">
                 <div class="r-bar-head"><span>Вегетатика (35%)</span><b>88%</b></div>
-                <div class="track"><i style="width:88%;background:var(--green)"></i></div>
+                <div class="track"><i style="width:88%;background:var(--cyan)"></i></div>
                 <div class="r-bar-sub">RHR 54 (z −0.3) · Ночной провал 15.2% · Стресс 28</div>
               </div>
               <div class="r-bar-item">
@@ -130,7 +129,7 @@
             <div class="kpi-tile" data-dc-id="kpi-nocturnal-dip">
               <div class="kpi-tile-top"><span>Ночной провал ЧСС</span><span class="rec-kpi-tools"><span class="badge good">15.2%</span><button type="button" class="rec-info-btn" data-dc-id="info-nocturnalDip" data-tip="Ночной провал ЧСС (%) = (утренний RHR − минимальный пульс во сне) / утренний RHR × 100. Возможные варианты: 10–20% — «Норма»: здоровый вегетативный провал; &gt;20% — «Глубокий»: обычно при хорошем восстановлении, ориентируйтесь на самочувствие; &lt;10% — «Сглажен»: признак вегетативной перегрузки, недовосстановления или начинающегося ОРВИ; «Нет данных» — нет ночного пульса." aria-label="Информационная подсказка"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 10.5v6"/><circle cx="12" cy="7.5" r=".7" fill="currentColor" stroke="none"/></svg></button></span></div>
               <div class="kpi-tile-val">47<small>уд/мин мин.</small></div>
-              <div class="track"><i style="width:76%;background:var(--green)"></i></div>
+              <div class="track"><i style="width:76%;background:var(--cyan)"></i></div>
               <div class="kpi-tile-note">Ср. сон 49 · норма dip 10–20% · SpO₂ 97.4%</div>
             </div>
           </div>
@@ -183,7 +182,7 @@
               <div class="fatigue-legend" data-dc-id="muscle-legend">
                 <span>Утомлена <i style="background:var(--red)"></i></span>
                 <span>Восстанавливается <i style="background:var(--amber)"></i><i style="background:var(--yellow)"></i></span>
-                <span>Готова <i style="background:var(--bm-base)"></i></span>
+                <span>Готова <i style="background:var(--surface-hover)"></i></span>
               </div>
               <p class="fatigue-desc">Усталость учитывает время после сессии, полураспад мышц (24 / 30 / 48 ч), активные спуски на сноуборде и интенсивность пульса в плавании.</p>
             </div>
@@ -211,9 +210,9 @@
               </div>
               <div class="rec-head-tools">
               <div class="legend">
-                <span><i style="background:var(--green)"></i>CTL (42 дн.)</span>
+                <span><i style="background:var(--cyan)"></i>CTL (42 дн.)</span>
                 <span><i style="background:var(--pink)"></i>ATL (7 дн.)</span>
-                <span><i style="background:#00ceb355"></i>TSB форма</span>
+                <span><i style="background:color-mix(in srgb, var(--cyan) 33.33%, transparent)"></i>TSB форма</span>
               </div>              <button type="button" class="rec-info-btn" data-dc-id="info-pmcChart" data-tip="Модель Banister / Coggan PMC: CTL (фитнес) — экспоненциальное среднее нагрузки с периодом 42 дня, ATL (усталость) — 7 дней, TSB (форма) = CTL − ATL. Возможные варианты TSB: &gt;+15 — свежая форма, при простое возможна потеря фитнеса; +5…+15 — оптимальное окно для высокой нагрузки; −5…+5 — нейтрально, плановый режим; −15…−5 — накопленная усталость, снизить интенсивность; &lt;−15 — высокая усталость/перегрузка, нужен отдых. Модельная нагрузка = TRIMP по пульсу + силовой INOL, это не TL устройства Mi Fitness." aria-label="Информационная подсказка"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 10.5v6"/><circle cx="12" cy="7.5" r=".7" fill="currentColor" stroke="none"/></svg></button>
               </div>
             </div>
@@ -221,7 +220,7 @@
             <div class="chart-foot">
               <span>Фитнес CTL: <b>49</b> (+11 за 30 дн.)</span>
               <span>Усталость ATL: <b>43</b></span>
-              <span>Форма TSB: <b style="color:var(--green)">+6 (оптимально)</b></span>
+              <span>Форма TSB: <b style="color:var(--cyan)">+6 (оптимально)</b></span>
             </div>
           </article>
 
@@ -240,7 +239,7 @@
             </div>
             <div class="chart-host" id="chartAcwr"></div>
             <div class="chart-foot">
-              <span>EWMA ACWR: <b style="color:var(--green)">1.12</b></span>
+              <span>EWMA ACWR: <b style="color:var(--cyan)">1.12</b></span>
               <span>Монотонность (7д): <b>1.42</b></span>
               <span>Strain: <b>485 AU</b></span>
             </div>
@@ -255,7 +254,7 @@
               <div class="rec-head-tools">
               <div class="legend">
                 <span><i style="background:var(--purple)"></i>Сон, ч</span>
-                <span><i style="background:var(--green)"></i>OSD 7.5 ч</span>
+                <span><i style="background:var(--cyan)"></i>OSD 7.5 ч</span>
                 <span><i style="background:var(--amber)"></i>Долг, мин</span>
               </div>              <button type="button" class="rec-info-btn" data-dc-id="info-sleepChart" data-tip="Столбцы — сколько часов вы спали за ночь. Зелёная пунктирная линия — индивидуальная норма OSD, оранжевая линия по правой оси — накопленный долг сна по Kitamura (2016): примерно 4 дня на компенсацию каждого часа долга. Возможные варианты: сон ≥ OSD — норма, долг не растёт; сон &lt; OSD — долг растёт; долг 0–59 мин — норма, 60–119 — умеренный, ≥120 — высокий. SJL &lt;30 мин — норма, 30–60 — умеренный сдвиг, &gt;60 — выраженный. SD середины сна &lt;30 мин — стабильно, 30–60 — умеренно, &gt;60 — нерегулярно." aria-label="Информационная подсказка"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 10.5v6"/><circle cx="12" cy="7.5" r=".7" fill="currentColor" stroke="none"/></svg></button>
               </div>
@@ -278,15 +277,15 @@
               <div class="legend">
                 <span><i style="background:var(--red)"></i>RHR утр.</span>
                 <span><i style="background:var(--purple)"></i>Пульс во сне</span>
-                <span><i style="background:#262626"></i>±1 SD норма</span>
+                <span><i style="background:var(--border-strong)"></i>±1 SD норма</span>
               </div>              <button type="button" class="rec-info-btn" data-dc-id="info-autonomicChart" data-tip="Вегетативный коридор (Buchheit, 2014): утренний RHR и пульс во сне на фоне 28-дневной нормы μ ± 1 SD. Возможные варианты: Z-score от −1 до +1 — норма, RHR в личном коридоре; +1…+1.5 — «Внимание»: отклонение выше обычного; &gt;+1.5 — «Стресс/перегрузка»: признак недовосстановления или ОРВИ. Ночной dip 10–20% — норма, &lt;10% — сглажен, &gt;20% — глубокий. SpO₂ ≥94% — норма, &lt;94% — повод снизить нагрузку." aria-label="Информационная подсказка"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 10.5v6"/><circle cx="12" cy="7.5" r=".7" fill="currentColor" stroke="none"/></svg></button>
               </div>
             </div>
             <div class="chart-host" id="chartAutonomic"></div>
             <div class="chart-foot">
               <span>RHR сегодня: <b>54 уд/мин</b> (μ 54.5)</span>
-              <span>Z-score: <b style="color:var(--green)">−0.3</b></span>
-              <span>Ночной Dip: <b style="color:var(--green)">15.2%</b></span>
+              <span>Z-score: <b style="color:var(--cyan)">−0.3</b></span>
+              <span>Ночной Dip: <b style="color:var(--cyan)">15.2%</b></span>
             </div>
           </article>
         </section>

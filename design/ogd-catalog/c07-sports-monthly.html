@@ -3,7 +3,6 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#000000">
   <title>C-07 &amp; C-08 · Виды спорта, Месяцы и Зоны</title>
   <link rel="stylesheet" href="ogd-design.css">
   <link rel="stylesheet" href="tweaks.css">
@@ -29,14 +28,14 @@
       <div class="cat-item-head">
         <div class="cat-item-title"><span class="cat-var-num pink">#8.1</span><b>Тренировки по месяцам (#monthlyWorkoutsChart)</b></div>
       </div>
-      <p class="cat-item-desc">Стековые столбцы за 12 месяцев по 4 группам: Плавание (--pink), Теннис (--green), Сноуборд (#9be700), Прочее (--amber).</p>
+      <p class="cat-item-desc">Стековые столбцы за 12 месяцев по 4 группам: Плавание (--pink), Теннис (--cyan), Сноуборд (--lime), Прочее (--amber).</p>
       <div class="panel"><div class="panel-head"><div><h3>Тренировки по месяцам</h3></div><div id="monthlyWorkoutLegend" class="legend"></div></div><div class="chart-box short"><canvas id="monthlyWorkoutsChart"></canvas></div></div>
       <div class="cat-props"><span class="cat-prop"><b>fn:</b> renderMonthlyWorkouts()</span><span class="cat-prop"><b>groups:</b> 4 stacked</span></div>
     </article></div><article class="cat-item" data-dc-id="c08-v2-zones">
       <div class="cat-item-head">
         <div class="cat-item-title"><span class="cat-var-num amber">#8.2</span><b>Пульсовые зоны по видам спорта (#zonesChart)</b></div>
       </div>
-      <p class="cat-item-desc">Стековые столбцы суммарного времени (часы) в 4 группах зон: Разминка (#9be700), Жиросжиг. (#00ceb3), Аэробная (#fe9a00), Анаэроб.+ (#fb414a).</p>
+      <p class="cat-item-desc">Стековые столбцы суммарного времени (часы) в 4 группах зон: Разминка (--lime), Жиросжиг. (--cyan), Аэробная (--amber), Анаэроб.+ (--red).</p>
       <div class="panel"><div class="panel-head"><div><h3>Пульсовые зоны в тренировках</h3></div><div class="legend"><span><i class="dot lime"></i>Разминка</span><span><i class="dot green"></i>Жиросжиг.</span><span><i class="dot amber"></i>Аэробная</span><span><i class="dot red"></i>Анаэроб.+</span></div></div><div class="chart-box short"><canvas id="zonesChart"></canvas></div></div>
       <div class="cat-props"><span class="cat-prop"><b>fn:</b> renderZones(wos)</span><span class="cat-prop"><b>unit:</b> часы</span></div>
     </article>
