@@ -34,7 +34,7 @@ INVITE_DAYS = 7
 DB_URL = os.environ["DATABASE_URL"]
 engine = create_engine(DB_URL, pool_pre_ping=True)
 SessionLocal = sessionmaker(engine, expire_on_commit=False)
-app = FastAPI(title="ogd — openGym dashboard", docs_url=None, redoc_url=None)
+app = FastAPI(title="SWYRE — dashboard", docs_url=None, redoc_url=None)
 app.add_middleware(GZipMiddleware, minimum_size=800)
 AUTH_ATTEMPTS = {}
 XIAOMI_LOGINS = {}

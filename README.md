@@ -1,4 +1,4 @@
-# ogd — openGym dashboard
+# SWYRE — dashboard
 
 Многопользовательский дашборд здоровья и тренировок с PostgreSQL, закрытой регистрацией по приглашениям и Docker Compose для Dokploy.
 
