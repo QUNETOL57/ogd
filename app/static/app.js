@@ -25,6 +25,7 @@ function notice(text,error=false){const el=$('#notice');el.textContent=text;el.h
 function inviteFromUrl(){const match=location.pathname.match(/^\/join\/([A-Za-z0-9]+)\/?$/);return match?match[1].toUpperCase():(new URLSearchParams(location.search).get('invite')||'').toUpperCase()||null}
 async function validateInvite(code){try{const result=await api(`/api/invites/${encodeURIComponent(code)}`);if(!result.valid){$('#authForm').hidden=true;$('#authError').textContent='Ссылка-приглашение недействительна, уже использована или истекла';return false}return true}catch(error){$('#authForm').hidden=true;$('#authError').textContent=error.message;return false}}
 function openAuth(mode='login'){state.authMode=mode;const register=mode==='register';$('#auth').hidden=false;$('#app').hidden=true;$('#confirmField').hidden=!register;$('#authForm [name=confirm]').disabled=!register;$('#authForm [name=confirm]').required=register;$('#authSubmit').textContent=register?'Создать аккаунт':'Войти';$('#authForm [name=password]').setAttribute('autocomplete',register?'new-password':'current-password');$('#authSwitch').hidden=!register;$('#authForm').hidden=false;$('#authError').textContent=''}
+const SWYRE_LOADER_MARKUP = '<div class="view-loader" role="status"><svg class="swyre-loader" viewBox="-6 -6 112 112" aria-hidden="true"><g fill="none" stroke="#f74f9e" stroke-width="11.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 52L29 29C47 11 57 43 76 16"/><path d="M10 72L32 50C51 31 60 67 81 37L88 27"/><path d="M25 83L38 70C55 53 66 88 85 60L95 45"/></g></svg><span>Загрузка…</span></div>';
 function skeletonMarkup(view){
   const line=(w,h=12,extra='')=>`<span class="skel" style="display:block;width:${w};height:${h}px;${extra}"></span>`;
   const bar=(w='100%',h=10)=>line(w,h);
@@ -69,13 +70,14 @@ function skeletonMarkup(view){
 function ensureViewSkeleton(view){
   const el=$(`#view-${view}`);if(!el)return null;
   let sk=el.querySelector(':scope > .view-skeleton');
-  if(!sk){sk=document.createElement('div');sk.className='view-skeleton';sk.innerHTML=skeletonMarkup(view);el.prepend(sk)}
+  if(!sk){sk=document.createElement('div');sk.className='view-skeleton';sk.innerHTML=SWYRE_LOADER_MARKUP+skeletonMarkup(view);el.prepend(sk)}
   return el;
 }
 function setViewLoading(view,on){
   const el=$(`#view-${view}`);if(!el)return;
   if(on)ensureViewSkeleton(view);
   el.classList.toggle('is-loading',!!on);
+  el.setAttribute('aria-busy',on?'true':'false');
 }
 async function boot(){const invite=inviteFromUrl();if(invite){state.invite=invite;openAuth('register');await validateInvite(invite);return}state.invite=null;try{state.user=await api('/api/me')}catch{openAuth('login');return}$('#auth').hidden=true;$('#userName').textContent=state.user.username;$('#avatar').textContent=state.user.username.slice(0,1).toUpperCase();$('#moreSheetUser').textContent=state.user.username;$('#adminPanel').hidden=!state.user.is_admin;$('#settingsAccessCategory').hidden=!state.user.is_admin;$('#shareToggle').checked=state.user.share_comparison;$('#mergeWindow').value=state.user.merge_window_minutes??60;$('#timezoneSelect').value=state.user.timezone||'Europe/Moscow';fillGoals(state.user.goals);fillPhysiology(state.user.physiology);const syncPromise=syncRoute(false);$('#app').hidden=false;await Promise.allSettled([syncPromise,loadDashboard()])}
 async function loginForm(e){e.preventDefault();const form=new FormData(e.currentTarget),payload={username:form.get('username'),password:form.get('password')};if(state.authMode==='register'){const confirm=form.get('confirm');if(payload.password!==confirm){$('#authError').textContent='Пароли не совпадают';return}payload.confirm=confirm;payload.invite=state.invite}try{await api(state.authMode==='register'?'/api/register':'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(state.authMode==='register'){location.replace('/');return}await boot()}catch(err){$('#authError').textContent=err.message}}

@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "title": "openGym — Страницы и разрешения (Desktop + 3 положения телефона)",
+  "title": "SWYRE — Страницы и разрешения (Desktop + 3 положения телефона)",
   "kind": "prototype",
-  "description": "Все экраны openGym dashboard в 4 разрешениях: Desktop 1440px и 3 положения телефона (Landscape 844px, Portrait 390px, Compact 360px).",
+  "description": "Все экраны SWYRE dashboard в 4 разрешениях: Desktop 1440px и 3 положения телефона (Landscape 844px, Portrait 390px, Compact 360px).",
   "artboards": [
     {
       "id": "auth-1440",
