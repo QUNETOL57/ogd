@@ -3,7 +3,6 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#000000">
   <title>C-11 &amp; C-12 · Сон: фазы и режим сна</title>
   <link rel="stylesheet" href="ogd-design.css">
   <link rel="stylesheet" href="tweaks.css">
@@ -22,14 +21,14 @@
       <div class="cat-item-head">
         <div class="cat-item-title"><span class="cat-var-num purple">#11.1</span><b>C-11 · Сон: фазы и длительность (#sleepStagesChart)</b></div>
       </div>
-      <p class="cat-item-desc">Стековые столбцы фаз сна (Глубокий --purple, REM #9be700, Лёгкий --pink) + скользящее среднее 14 дн. (--amber).</p>
+      <p class="cat-item-desc">Стековые столбцы фаз сна (Глубокий --purple, REM --lime, Лёгкий --pink) + скользящее среднее 14 дн. (--amber).</p>
       <div class="panel"><div class="panel-head"><div><h3>Сон: фазы и длительность</h3></div><div class="legend"><span><i class="dot purple"></i>Глубокий</span><span><i class="dot lime"></i>REM</span><span><i class="dot blue"></i>Лёгкий</span><span><i class="dot amber"></i>Ср. 14 дн.</span></div></div><div class="chart-box"><canvas id="sleepStagesChart"></canvas></div></div>
       <div class="cat-props"><span class="cat-prop"><b>fn:</b> renderSleep()</span><span class="cat-prop"><b>avg:</b> 14d movingAvg</span></div>
     </article><article class="cat-item" data-dc-id="c12-v1-schedule">
       <div class="cat-item-head">
         <div class="cat-item-title"><span class="cat-var-num amber">#12.1</span><b>C-12 · Режим сна: отбой и подъём (#sleepScheduleChart)</b></div>
       </div>
-      <p class="cat-item-desc">Вертикальные отрезки каждой ночи (#191919) и скользящие средние 14 дн. засыпания (--purple) и пробуждения (--amber).</p>
+      <p class="cat-item-desc">Вертикальные отрезки каждой ночи (--border) и скользящие средние 14 дн. засыпания (--purple) и пробуждения (--amber).</p>
       <div class="panel"><div class="panel-head"><div><h3>Режим сна: отбой и подъём</h3></div><div class="legend"><span><i class="dot purple"></i>Засыпание</span><span><i class="dot amber"></i>Пробуждение</span></div></div><div class="chart-box"><canvas id="sleepScheduleChart"></canvas></div></div>
       <div class="cat-props"><span class="cat-prop"><b>fn:</b> renderSleepSchedule()</span><span class="cat-prop"><b>yAxis:</b> 21:00..13:00 (21..37)</span></div>
     </article></div>

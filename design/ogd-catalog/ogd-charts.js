@@ -1,8 +1,11 @@
 /* Auto-extracted from app/static/app.js for offline Design Canvas parity */
+
+const __cssVarCache = new Map();
+function cssColor(name){let v=__cssVarCache.get(name);if(v===undefined){v=getComputedStyle(document.documentElement).getPropertyValue(name).trim();__cssVarCache.set(name,v)}return v}
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const state={user:null,period:'all',daily:[],heatDaily:[],workouts:[],allWorkouts:null,heatWorkouts:[],selectedDate:null,view:'dashboard',activeWorkout:null,workoutMetricKey:'steps',swimChartMode:'dist',snowChartMode:'time',authMode:'login',invite:null,hm:'steps',woCat:'all',woPeriod:'year',woSports:[],woSystems:[],woDay:null,woFiltersOpen:false,woSportMenuOpen:false,woSportQuery:'',woPeriodMenuOpen:false,woHeatScrollRight:true,xiaomi:null,xiaomiPoll:null,importOpen:null,dayHr:[],dayHrDate:null,imports:[],importsHidden:(()=>{try{return localStorage.getItem('ogd_imports_dismissed')==='1'}catch{return false}})(),importsPoll:null,importWatched:new Set()};
 const userTz=()=>state.user?.timezone||'Europe/Moscow';
-const colors={blue:'#f74f9e',green:'#00ceb3',amber:'#fe9a00',purple:'#b48cff',red:'#fb414a',cyan:'#00ceb3',muted:'#9a9a9a',border:'#191919'};
+const colors={blue:cssColor('--pink'),green:cssColor('--cyan'),amber:cssColor('--amber'),purple:cssColor('--purple'),red:cssColor('--red'),cyan:cssColor('--cyan'),muted:cssColor('--muted'),border:cssColor('--border')};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString('ru-RU');
 const isoDate=ts=>{const parts=new Intl.DateTimeFormat('en',{timeZone:userTz(),year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(ts*1000));const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));return `${p.year}-${p.month}-${p.day}`};
@@ -13,12 +16,12 @@ function capFirst(s){
   const str=String(s||'').trim();
   return str.replace(/\p{L}/u,ch=>ch.toUpperCase());
 }
-function shortDur(sec){const s=Math.max(0,Math.round(Number(sec)||0));if(s<60)return `${s} с`;const m=Math.floor(s/60),r=s%60;if(m<60)return r?`${m} м ${String(r).padStart(2,'0')} с`:`${m} мин`;const h=Math.floor(m/60),mm=m%60;return `${h} ч ${String(mm).padStart(2,'0')} м`;}
+function shortDur(sec){const s=Math.max(0,Math.round(Number(sec)||0));if(s<60)return `${s} с`;const m=Math.floor(s/60),r=s%60;if(m<60)return r?`${m} м ${String(r).padStart(2,'0')} с`:`${m} мин`;const h=Math.floor(m/60),mm=m%60;return `${h} ч ${String(mm).padStart(2,'0')} м`}
 const duration=s=>`${Math.floor((s||0)/3600)} ч ${String(Math.floor(((s||0)%3600)/60)).padStart(2,'0')} мин`;
 function toast(){}
 function notice(){}
 function palette(){
-  return {c1:colors.blue,c2:colors.green,c3:colors.amber,c4:colors.purple,c5:colors.red,c6:'#9be700',border:colors.border,muted:colors.muted,fg:'#d4d4d4'};
+  return {c1:colors.blue,c2:colors.green,c3:colors.amber,c4:colors.purple,c5:colors.red,c6:cssColor('--lime'),border:colors.border,muted:colors.muted,fg:cssColor('--foreground')};
 }
 
 function renderKpis(rows,wos){
@@ -93,13 +96,13 @@ function dayRange(iso,days,offset=0){const end=shiftIso(iso,offset),start=shiftI
 function dailyClockMean(rows,key){const vals=rows.map(r=>r[key]).filter(v=>v!=null&&Number.isFinite(Number(v))).map(v=>Number(v)<12?Number(v)+24:Number(v));return vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null}
 function dailyDisplay(value,key){if(value==null)return'—';if(key==='sleep_min')return fmtMin(value);if(key==='rhr'||key==='sleep_hr')return`${Math.round(value)} уд/мин`;if(key==='sleep_bedtime'||key==='sleep_waketime')return fmtClock(value);if(key==='intensity')return`${Math.round(value)} мин`;if(key==='calories')return`${fmt(Math.round(value))} ккал`;return fmt(Math.round(value))}
 const DAILY_TRENDS=[
-  {key:'steps',label:'Шаги',color:'#8be63f',unit:'шагов'},
-  {key:'calories',label:'Активные калории',color:'#ff6b16',unit:'ккал'},
-  {key:'intensity',label:'Активность',color:'#39c8ec',unit:'мин'},
-  {key:'rhr',label:'Пульс покоя',color:'#f34c68',unit:'уд/мин',lower:true},
-  {key:'sleep_min',label:'Основной сон',color:'#8066f4',unit:'мин'},
-  {key:'sleep_bedtime',label:'Время отхода ко сну',color:'#8066f4',unit:'мин',clock:true,lower:true},
-  {key:'sleep_waketime',label:'Время пробуждения',color:'#b5a8ff',unit:'мин',clock:true},
+  {key:'steps',label:'Шаги',color:cssColor('--lime'),unit:'шагов'},
+  {key:'calories',label:'Активные калории',color:cssColor('--b-calories'),unit:'ккал'},
+  {key:'intensity',label:'Активность',color:cssColor('--b-intensity'),unit:'мин'},
+  {key:'rhr',label:'Пульс покоя',color:cssColor('--b-hr'),unit:'уд/мин',lower:true},
+  {key:'sleep_min',label:'Основной сон',color:cssColor('--b-sleep'),unit:'мин'},
+  {key:'sleep_bedtime',label:'Время отхода ко сну',color:cssColor('--b-sleep'),unit:'мин',clock:true,lower:true},
+  {key:'sleep_waketime',label:'Время пробуждения',color:cssColor('--purple'),unit:'мин',clock:true},
 ];
 function renderDailySnapshot(day,workouts){
   const goals=state.user?.goals||{};
@@ -111,7 +114,7 @@ function renderDailySnapshot(day,workouts){
   const sleep=day?.sleep_min,deep=day?.sleep_deep,rem=day?.sleep_rem;
   const steps=goalProgress(day?.steps,goals.steps,`${fmt(goals.steps)} шагов`,'var(--pink)');
   const calories=goalProgress(day?.calories,goals.calories,`${fmt(goals.calories)} ккал`,'var(--amber)');
-  const intensity=goalProgress(day?.intensity,goals.intensity_minutes,`${goals.intensity_minutes} мин`,'var(--green)');
+  const intensity=goalProgress(day?.intensity,goals.intensity_minutes,`${goals.intensity_minutes} мин`,'var(--cyan)');
   const sleepGoal=goalProgress(sleep,goals.sleep_minutes,fmtMin(goals.sleep_minutes),'var(--purple)');
   const cards=[
     ['Шаги',day?.steps==null?'—':fmt(day.steps),steps.note||(day?.steps!=null?'за день':'Нет данных'),steps.bar],
@@ -138,7 +141,7 @@ function meanValue(values){const valid=values.filter(v=>v!=null&&Number.isFinite
 
 /* ---------- Бенто сводки дня ---------- */
 const BENTO_ZONE_NAMES=['Разминка','Жиросжиг.','Аэробная','Анаэробная','Максимум'];
-const BENTO_ZONE_COLORS=['#9be700','#00ceb3','#fe9a00','#fb414a','#b48cff'];
+const BENTO_ZONE_COLORS=[cssColor('--lime'),cssColor('--cyan'),cssColor('--amber'),cssColor('--red'),cssColor('--purple')];
 const HR_ZONE_BOUNDS=[114,133,152,171];
 function hrZoneColor(bpm){
   const v=Number(bpm)||0;
@@ -223,19 +226,19 @@ function bentoSparkline(values,o={}){
   let s='';
   if(o.goal!=null){
     const y=Y(Number(o.goal));
-    s+=`<line x1="${p}" y1="${y}" x2="${W-p}" y2="${y}" stroke="#5c5c5c" stroke-width="1" stroke-dasharray="2 3"/>`;
+    s+=`<line x1="${p}" y1="${y}" x2="${W-p}" y2="${y}" stroke="${cssColor('--subtle')}" stroke-width="1" stroke-dasharray="2 3"/>`;
   }
-  const pathD=bentoSmoothPath(pts);if(pts.length>1){const areaD=`${pathD} L${pts[pts.length-1][0].toFixed(1)},${H-p} L${pts[0][0].toFixed(1)},${H-p} Z`;s+=`<path d="${areaD}" fill="${o.color||'#8be63f'}" fill-opacity="0.12"/>`;}s+=`<path d="${pathD}" fill="none" stroke="${o.color||'#8be63f'}" stroke-width="1.75" stroke-linecap="round"/>`;
+  const pathD=bentoSmoothPath(pts);if(pts.length>1){const areaD=`${pathD} L${pts[pts.length-1][0].toFixed(1)},${H-p} L${pts[0][0].toFixed(1)},${H-p} Z`;s+=`<path d="${areaD}" fill="${o.color||cssColor('--lime')}" fill-opacity="0.12"/>`}s+=`<path d="${pathD}" fill="none" stroke="${o.color||cssColor('--lime')}" stroke-width="1.75" stroke-linecap="round"/>`;
   const last=pts[pts.length-1];
-  if(last)s+=`<circle cx="${last[0]}" cy="${last[1]}" r="2.4" fill="${o.color||'#8be63f'}"/>`;
+  if(last)s+=`<circle cx="${last[0]}" cy="${last[1]}" r="2.4" fill="${o.color||cssColor('--lime')}"/>`;
   return `<svg class="bento-spark" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">${s}</svg>`;
 }
 function bentoRing(pct,o={}){
   const size=o.size||96,sw=o.stroke||8,r=(size-sw)/2,c=2*Math.PI*r,value=bentoClamp(Number(pct)||0,0,100);
   return `<svg class="bento-ring" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true">
-    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#ffffff12" stroke-width="${sw}"/>
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${cssColor('--foreground')}12" stroke-width="${sw}"/>
     <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${o.color||'var(--pink)'}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${(c*value/100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${size/2} ${size/2})"/>
-    <text x="${size/2}" y="${size/2+(o.sub?-3:5)}" text-anchor="middle" class="bento-ring-value" fill="#e6e6e6">${o.label??Math.round(value)}</text>
+    <text x="${size/2}" y="${size/2+(o.sub?-3:5)}" text-anchor="middle" class="bento-ring-value" fill="${cssColor('--foreground')}">${o.label??Math.round(value)}</text>
     ${o.sub?`<text x="${size/2}" y="${size/2+14}" text-anchor="middle" class="bento-ring-sub">${esc(o.sub)}</text>`:''}
   </svg>`;
 }
@@ -283,10 +286,10 @@ function bentoBarsChart(hostId,data,o={}){
     const cx=pad.l+band*(i+.5),value=Number(d.value)||0;
     if(d.prev!=null){
       const hp=Math.max(2,ph*(Number(d.prev)||0)/top);
-      s+=`<rect x="${cx-bw*.54}" y="${pad.t+ph-hp}" width="${bw*.48}" height="${hp}" rx="3" fill="#262626"/>`;
+      s+=`<rect x="${cx-bw*.54}" y="${pad.t+ph-hp}" width="${bw*.48}" height="${hp}" rx="3" fill="${cssColor('--border-strong')}"/>`;
     }
     const h=Math.max(value?3:1,ph*value/top);
-    const color=d.color||(Number(o.goal)>0&&value>=Number(o.goal)?'#8be63f':'#4a4a4a');
+    const color=d.color||(Number(o.goal)>0&&value>=Number(o.goal)?cssColor('--lime'):cssColor('--subtle'));
     const bx=d.prev!=null?cx+bw*.06:cx-bw/2;
     const bwCurr=d.prev!=null?bw*.48:bw;
     s+=`<rect x="${bx}" y="${pad.t+ph-h}" width="${bwCurr}" height="${h}" rx="4" fill="${color}"/>`;
@@ -328,8 +331,8 @@ function bentoLineChart(hostId,data,o={}){
   }
   (o.bands||[]).forEach(b=>{
     const x0=X(Math.max(xMin,b.x0)),x1=X(Math.min(xMax,b.x1));
-    s+=`<rect x="${x0}" y="${pad.t}" width="${Math.max(2,x1-x0)}" height="${ph}" fill="${b.color||'#ffffff09'}" rx="4"/>`;
-    if(b.label&&x1-x0>36)s+=`<text x="${(x0+x1)/2}" y="${pad.t+ph-6}" text-anchor="middle" class="b-marker-label" fill="${b.labelColor||'#9a9a9a'}">${esc(b.label)}</text>`;
+    s+=`<rect x="${x0}" y="${pad.t}" width="${Math.max(2,x1-x0)}" height="${ph}" fill="${b.color||cssColor('--foreground')+'09'}" rx="4"/>`;
+    if(b.label&&x1-x0>36)s+=`<text x="${(x0+x1)/2}" y="${pad.t+ph-6}" text-anchor="middle" class="b-marker-label" fill="${b.labelColor||cssColor('--muted')}">${esc(b.label)}</text>`;
   });
   (o.markers||[]).forEach(m=>{
     const x0=X(Math.max(xMin,m.x0)),x1=X(Math.min(xMax,m.x1));
@@ -338,12 +341,12 @@ function bentoLineChart(hostId,data,o={}){
     if(m.label&&x1-x0>18)s+=`<text x="${(x0+x1)/2}" y="${pad.t+13}" text-anchor="middle" class="b-marker-label" fill="${m.color}">${esc(m.label)}</text>`;
   });
   const pts=data.map(d=>[X(d.x),Y(d.y)]);
-  const stroke=gradId?`url(#${gradId})`:(o.color||'#f34c68');
+  const stroke=gradId?`url(#${gradId})`:(o.color||cssColor('--b-hr'));
   if(pts.length>1){
     const dash=o.dashed?' stroke-dasharray="5 4"':'';
     s+=`<path d="${bentoSmoothPath(pts)}" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"${dash}/>`;
   }else{
-    s+=`<circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="4" fill="${o.zoneColoring?hrZoneColor(data[0].y):(o.color||'#f34c68')}"/>`;
+    s+=`<circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="4" fill="${o.zoneColoring?hrZoneColor(data[0].y):(o.color||cssColor('--b-hr'))}"/>`;
   }
   if(o.avg!=null){
     const y=Y(Number(o.avg));
@@ -355,7 +358,7 @@ function bentoLineChart(hostId,data,o={}){
     s+=`<text x="${X(t.x)}" y="${H-4}" text-anchor="middle" class="b-axis">${esc(t.label)}</text>`;
   });
   s+=`<line id="bento-guide" x1="0" y1="${pad.t}" x2="0" y2="${pad.t+ph}" class="b-guide" style="opacity:0"/>`;
-  s+=`<circle id="bento-dot" r="4" fill="${o.color||'#f34c68'}" stroke="#0b0b0b" stroke-width="2" style="opacity:0"/>`;
+  s+=`<circle id="bento-dot" r="4" fill="${o.color||cssColor('--b-hr')}" stroke="${cssColor('--background')}" stroke-width="2" style="opacity:0"/>`;
   const svg=bentoChartSvg(hostId,s,W,H);if(!svg)return;
   const guide=svg.querySelector('#bento-guide'),dot=svg.querySelector('#bento-dot');
   svg.addEventListener('pointermove',e=>{
@@ -425,7 +428,7 @@ function renderBentoReadiness(day,weekRows,goals,r){
   if(!day){host.innerHTML='<div class="bento-empty">Нет данных о готовности за этот день</div>';return}
   const score=r.score;
   const tone=score==null?['Нет данных','']:(score>=80&&(r.sleepScore==null||r.sleepScore>=80))?['В форме','good']:score>=65?['Средне','warn']:['Восстановление','bad'];
-  const bars=[[ 'Сон',r.sleepScore,'var(--b-sleep)'],['Восстановление',r.recovery,'var(--green)'],['Баланс нагрузки',r.loadScore,'var(--amber)']].filter(([,v])=>v!=null);
+  const bars=[[ 'Сон',r.sleepScore,'var(--b-sleep)'],['Восстановление',r.recovery,'var(--cyan)'],['Баланс нагрузки',r.loadScore,'var(--amber)']].filter(([,v])=>v!=null);
   const parts=[];
   if(r.sleepScore!=null)parts.push(`сон ${r.sleepScore}% цели`);
   if(day.rhr!=null)parts.push(`пульс покоя ${Math.round(day.rhr)} уд/мин`);
@@ -457,10 +460,10 @@ function renderBentoStats(day,weekDates,priorRows,goals,r){
       <div class="bento-stat-spark"><span class="bento-stat-goal">${goalText||(value!=null?'за день':'нет данных')}</span>${bentoSparkline(weekVals(cfg.key),{color:cfg.color,goal:cfg.goal||(cfg.key==='rhr'&&prior!=null?Math.round(prior):undefined),w:88,h:27})}</div>
       <span class="bento-mini-track"><i style="width:${bentoClamp(barPct,0,100)}%;background:${cfg.color}"></i></span>`;
   };
-  make('bentoStatSteps',{key:'steps',label:'Шаги',icon:'steps',color:'var(--b-steps)',goal:Number(goals.steps)||0,unit:'',display:v=>fmt(v)});
+  make('bentoStatSteps',{key:'steps',label:'Шаги',icon:'steps',color:'var(--lime)',goal:Number(goals.steps)||0,unit:'',display:v=>fmt(v)});
   make('bentoStatCalories',{key:'calories',label:'Калории',icon:'flame',color:'var(--b-calories)',goal:Number(goals.calories)||0,unit:'ккал',display:v=>fmt(v)});
   make('bentoStatSleep',{key:'sleep_min',label:'Сон',icon:'sleep',color:'var(--b-sleep)',goal:Number(goals.sleep_minutes)||0,unit:'',display:v=>bentoHours(v)});
-  make('bentoStatRhr',{key:'rhr',label:'Пульс покоя',icon:'heart',color:'var(--b-rhr)',goal:0,unit:'уд/мин',lower:true,absDelta:true,display:v=>fmt(Math.round(v))});
+  make('bentoStatRhr',{key:'rhr',label:'Пульс покоя',icon:'heart',color:'var(--red)',goal:0,unit:'уд/мин',lower:true,absDelta:true,display:v=>fmt(Math.round(v))});
 }
 function renderBentoSleep(day,weekDates,byDay,goals){
   const value=$('#bentoSleepValue'),badge=$('#bentoSleepBadge'),delta=$('#bentoSleepDelta'),stages=$('#bentoSleepStages'),legend=$('#bentoSleepLegend');
@@ -473,8 +476,8 @@ function renderBentoSleep(day,weekDates,byDay,goals){
   if(value)value.innerHTML=bentoHours(sleep);
   if(badge)badge.textContent=pct!=null?`${pct}% цели`:'за день';
   if(delta)delta.innerHTML=`${bentoDeltaChip(pct!=null?sleep-Number(goals.sleep_minutes):null,{unit:' мин'})}${pct!=null?`<div class="tiny muted" style="margin-top:3px">к цели ${fmtMin(goals.sleep_minutes)}</div>`:''}`;
-  if(stages)stages.innerHTML=deep+rem>0?[deep,rem,light].map((m,i)=>`<i style="width:${(m/total*100).toFixed(2)}%;background:${['var(--b-deep)','var(--b-rem)','var(--b-light)'][i]}"></i>`).join(''):`<i style="width:100%;background:var(--b-sleep)"></i>`;
-  if(legend)legend.innerHTML=deep+rem>0?[['Глубокий',deep,'var(--b-deep)'],['REM',rem,'var(--b-rem)'],['Лёгкий',light,'var(--b-light)']].map(([n,m,c])=>`<div><i style="background:${c}"></i>${n}<b>${fmtMin(m)}</b><small>${Math.round(m/total*100)}%</small></div>`).join(''):`<div><i style="background:var(--b-sleep)"></i>Сон<b>${fmtMin(sleep)}</b></div>`;
+  if(stages)stages.innerHTML=deep+rem>0?[deep,rem,light].map((m,i)=>`<i style="width:${(m/total*100).toFixed(2)}%;background:${['var(--purple)','var(--b-rem)','var(--b-light)'][i]}"></i>`).join(''):`<i style="width:100%;background:var(--b-sleep)"></i>`;
+  if(legend)legend.innerHTML=deep+rem>0?[['Глубокий',deep,'var(--purple)'],['REM',rem,'var(--b-rem)'],['Лёгкий',light,'var(--b-light)']].map(([n,m,c])=>`<div><i style="background:${c}"></i>${n}<b>${fmtMin(m)}</b><small>${Math.round(m/total*100)}%</small></div>`).join(''):`<div><i style="background:var(--b-sleep)"></i>Сон<b>${fmtMin(sleep)}</b></div>`;
   document.getElementById('bentoBedtime').textContent=fmtClock(day.sleep_bedtime);
   document.getElementById('bentoWakeTime').textContent=fmtClock(day.sleep_waketime);
   const sleepVals=weekDates.map(d=>byDay.get(d)?.sleep_min).filter(v=>v!=null);
@@ -524,10 +527,10 @@ function renderBentoWeek(weekDates,prevDates,byDay,date,goals){
   const goal=Number(goals.steps)||0;
   const data=weekDates.map((d,i)=>{
     const row=byDay.get(d),prev=byDay.get(prevDates[i]);
-    return{label:bentoWeekday(d),value:row?.steps??0,prev:prev?.steps??null,today:d===date,color:d===date?'var(--pink)':(goal>0&&(row?.steps??0)>=goal)?'var(--b-steps)':'#4a4a4a',tip:`${fmtDate(d)}\nШаги: ${row?.steps!=null?fmt(row.steps):'—'}${prev?.steps!=null?`\nПрошлая неделя: ${fmt(prev.steps)}`:''}`};
+    return{label:bentoWeekday(d),value:row?.steps??0,prev:prev?.steps??null,today:d===date,color:d===date?'var(--pink)':(goal>0&&(row?.steps??0)>=goal)?'var(--lime)':cssColor('--subtle'),tip:`${fmtDate(d)}\nШаги: ${row?.steps!=null?fmt(row.steps):'—'}${prev?.steps!=null?`\nПрошлая неделя: ${fmt(prev.steps)}`:''}`};
   });
   const hasData=weekDates.some(d=>byDay.get(d)?.steps!=null);
-  if(!hasData){bentoEmpty('bentoWeekChart','Нет шагов за эту неделю');}
+  if(!hasData){bentoEmpty('bentoWeekChart','Нет шагов за эту неделю')}
   else bentoBarsChart('bentoWeekChart',data,{goal,goalLabel:goal>0?`${Math.round(goal/1000)}к`:'цель',height:208,yFmt:v=>`${Math.round(v/1000)}к`});
   const vals=weekDates.map(d=>byDay.get(d)?.steps).filter(v=>v!=null);
   const best=vals.length?weekDates.reduce((a,d)=>((byDay.get(d)?.steps??-1)>(byDay.get(a)?.steps??-1)?d:a),weekDates[0]):null;
@@ -550,7 +553,7 @@ function renderBentoGoals(weekDates,byDay,allWorkouts,goals){
   const workouts=allWorkouts.filter(w=>weekDates.includes(isoDate(w.start_ts)));
   const sleepAvg=bentoAvg(weekRows,'sleep_min');
   const rows=[
-    {label:'Шаги за неделю',value:steps,goal:weeklySteps,format:v=>fmt(v),color:'var(--b-steps)'},
+    {label:'Шаги за неделю',value:steps,goal:weeklySteps,format:v=>fmt(v),color:'var(--lime)'},
     {label:'Минуты активности',value:intensity,goal:weeklyIntensity,format:v=>`${fmt(v)} мин`,color:'var(--b-intensity)'},
     {label:'Тренировки',value:workouts.length,goal:weeklyWorkouts,format:v=>fmt(v),color:'var(--pink)'},
     {label:'Сон, средний',value:sleepAvg,goal:Number(goals.sleep_minutes)||0,format:fmtMin,color:'var(--b-sleep)'},
@@ -579,9 +582,9 @@ function renderBentoProgression(day,weekDates,prevDates,byDay,allWorkouts,goals)
   const statusFor=(a,b,goal)=>{if(a==null)return['нет данных',''];if(goal>0&&a>=goal)return['в цели','good'];if(goal>0)return['ниже цели','warn'];return b==null?['—','']:a>=b?['растёт','good']:['ниже','warn']};
   const sleepGoal=Number(goals.sleep_minutes)||0,stepsGoal=Number(goals.steps)||0,calGoal=Number(goals.calories)||0,intGoal=Number(goals.intensity_minutes)||0;
   const rows=[
-    {name:'Шаги, среднее',today:day?.steps,a:bentoAvg(weekRows,'steps'),b:bentoAvg(prevRows,'steps'),deltaPct:true,unit:'%',key:'steps',color:'var(--b-steps)',formatter:v=>fmt(Math.round(v)),goal:stepsGoal},
+    {name:'Шаги, среднее',today:day?.steps,a:bentoAvg(weekRows,'steps'),b:bentoAvg(prevRows,'steps'),deltaPct:true,unit:'%',key:'steps',color:'var(--lime)',formatter:v=>fmt(Math.round(v)),goal:stepsGoal},
     {name:'Сон, среднее',today:day?.sleep_min,a:bentoAvg(weekRows,'sleep_min'),b:bentoAvg(prevRows,'sleep_min'),deltaAbs:true,unit:' мин',key:'sleep_min',color:'var(--b-sleep)',formatter:v=>fmtMin(v),goal:sleepGoal},
-    {name:'Пульс покоя',today:day?.rhr,a:bentoAvg(weekRows,'rhr'),b:bentoAvg(prevRows,'rhr'),deltaAbs:true,unit:'',key:'rhr',color:'var(--b-rhr)',formatter:v=>`${Math.round(v)}`,lower:true,goal:0},
+    {name:'Пульс покоя',today:day?.rhr,a:bentoAvg(weekRows,'rhr'),b:bentoAvg(prevRows,'rhr'),deltaAbs:true,unit:'',key:'rhr',color:'var(--red)',formatter:v=>`${Math.round(v)}`,lower:true,goal:0},
     {name:'Активность, среднее',today:day?.intensity,a:bentoAvg(weekRows,'intensity'),b:bentoAvg(prevRows,'intensity'),deltaPct:true,unit:'%',key:'intensity',color:'var(--b-intensity)',formatter:v=>`${Math.round(v)} мин`,goal:intGoal},
     {name:'Калории, среднее',today:day?.calories,a:bentoAvg(weekRows,'calories'),b:bentoAvg(prevRows,'calories'),deltaPct:true,unit:'%',key:'calories',color:'var(--b-calories)',formatter:v=>fmt(Math.round(v)),goal:calGoal},
     {name:'Нагрузка, день',today:dayLoad,a:weekLoad/7,b:prevLoad/7,deltaPct:true,unit:'%',key:null,color:'var(--pink)',formatter:v=>`${fmt(Math.round(v))} TL`,goal:0},
@@ -614,7 +617,7 @@ function bentoWorkoutCard(w,primary){
   const end=w.end_ts||((w.start_ts||0)+(w.duration_s||0));
   const hrPts=workoutHrPoints(w),zones=workoutZonesMinutes(w,hrPts);
   const metrics=[];
-  if(gym.ex.length){metrics.push(['Объём',fmt(Math.round(gym.vol)),' кг']);metrics.push(['Упражнений',gym.ex.length,'']);}
+  if(gym.ex.length){metrics.push(['Объём',fmt(Math.round(gym.vol)),' кг']);metrics.push(['Упражнений',gym.ex.length,''])}
   if(w.distance_m>0&&sportCat(w)!=='strength'){
     const swim=sportCat(w)==='swimming';
     metrics.push(['Дистанция',swim?Math.round(w.distance_m):w.distance_m>=1000?(w.distance_m/1000).toFixed(2).replace('.',','):Math.round(w.distance_m),swim?' м':w.distance_m>=1000?' км':' м']);
@@ -649,8 +652,8 @@ function renderBentoWorkouts(workouts,readiness){
   if(badge)badge.innerHTML=hasGym?'<span class="gym-tag">Open Gym</span><span class="gym-tag miband">Mi Fitness</span>':'<span class="gym-tag miband">Mi Fitness</span>';
   if(summary)summary.innerHTML=`<p><b>Коротко:</b> ${workouts.length} ${workouts.length===1?'тренировка':'тренировки'}, ${Math.round(minutes)} мин, ${fmt(Math.round(calories))} ккал${load?` и ${Math.round(load)} TL нагрузки`:''}. ${readiness?.score!=null&&readiness.score<60?'Лучше восстановиться.':'Восстановление идёт по плану.'}</p><span class="bento-next-workout"><i></i>Следующая — ${readiness?.score!=null&&readiness.score<60?'лёгкая':'лёгкое кардио'}</span>`;
 }
-function ensureBentoDayHr(date){renderBentoHr(state.dayHr||[],date);}
-function ensureDayHr(date){renderDayHr(state.dayHr||[],date);}
+function ensureBentoDayHr(date){renderBentoHr(state.dayHr||[],date)}
+function ensureDayHr(date){renderDayHr(state.dayHr||[],date)}
 function renderBentoHr(series,date){
   const all=state.allWorkouts??state.workouts;
   const workouts=all.filter(w=>isoDate(w.start_ts)===date).sort((a,b)=>a.start_ts-b.start_ts);
@@ -681,7 +684,7 @@ function renderBentoHr(series,date){
   const legend=$('#bentoHrZoneLegend');if(legend)legend.innerHTML=zones?bentoZoneLegend(zones):'<span class="muted tiny">Нет данных по зонам</span>';
 }
 function movingAvg(arr,win){
-  return arr.map((_,i)=>{let sum=0,cnt=0;for(let j=Math.max(0,i-win+1);j<=i;j++){if(arr[j]!=null){sum+=arr[j];cnt++;}}return cnt?sum/cnt:null});
+  return arr.map((_,i)=>{let sum=0,cnt=0;for(let j=Math.max(0,i-win+1);j<=i;j++){if(arr[j]!=null){sum+=arr[j];cnt++}}return cnt?sum/cnt:null});
 }
 
 const tipEl=$('#tip');
@@ -785,13 +788,13 @@ if(!window.__ogdGuideListeners){
 
 function attachHover(canvas,pad,n,onPoint){
   bindChartPointer(canvas,(clientX,clientY)=>{
-    if(!n){clearActiveChart(canvas);return false;}
+    if(!n){clearActiveChart(canvas);return false}
     const rect=canvas.getBoundingClientRect(),rx=clientX-rect.left,ry=clientY-rect.top;
     const plotW=rect.width-pad.l-pad.r;
-    if(rx<pad.l||rx>rect.width-pad.r||ry<pad.t||ry>rect.height-pad.b){clearActiveChart(canvas);return false;}
+    if(rx<pad.l||rx>rect.width-pad.r||ry<pad.t||ry>rect.height-pad.b){clearActiveChart(canvas);return false}
     const idx=n===1?0:Math.max(0,Math.min(n-1,Math.round(((rx-pad.l)/plotW)*(n-1))));
     const txt=onPoint(idx);
-    if(!txt){clearActiveChart(canvas);return false;}
+    if(!txt){clearActiveChart(canvas);return false}
     const gx=pad.l+(n===1?plotW/2:(idx/(n-1))*plotW);
     showGuide(canvas,pad,gx,ry);
     showTip(clientX,clientY,txt);
@@ -838,7 +841,7 @@ function sportLabel(w){
 function workoutTitle(w){return (w.source==='opengym'||w.kind==='opengym')?(w.name||'Силовая тренировка'):sportLabel(w)}
 function sourceTags(w){const tags=[];if(w.source==='opengym'||w.kind==='opengym')tags.push('<span class="gym-tag">Open Gym</span>');if(w.source==='import'||w.merged)tags.push(`<span class="gym-tag miband">Mi Fitness${w.mi_count>1?` ×${w.mi_count}`:''}</span>`);return tags.join('')}
 function sportColor(cat,pal){return{swimming:pal.c1,tennis:pal.c2,snowboarding:pal.c6,running:pal.c3,walking:pal.c4,rope:pal.c4,strength:pal.c5,cycling:pal.c4,other:pal.c5}[cat]||pal.c5}
-function sportChartColor(cat){return{swimming:'#00ceb3',tennis:'#9be700',snowboarding:'#60a5fa',running:'#fe9a00',walking:'#b48cff',rope:'#fb7185',strength:'#f74f9e',cycling:'#38bdf8',other:'#d4d4d4'}[cat]||'#d4d4d4'}
+function sportChartColor(cat){return{swimming:cssColor('--cyan'),tennis:cssColor('--lime'),snowboarding:cssColor('--blue'),running:cssColor('--amber'),walking:cssColor('--purple'),rope:cssColor('--rope'),strength:cssColor('--pink'),cycling:cssColor('--cycling'),other:cssColor('--foreground')}[cat]||cssColor('--foreground')}
 function monthKey(ts){return isoDate(ts).slice(0,7)}
 function catGroup(w){const c=sportCat(w);return['swimming','tennis','snowboarding'].includes(c)?c:'other'}
 
@@ -846,7 +849,7 @@ function renderSteps(rows){
   const d=setupCanvas('activityChart');if(!d)return;
   const{canvas,ctx,w,h}=d,pal=palette(),pad={l:46,r:10,t:10,b:24};
   const data=rows.filter(r=>r.steps!=null);
-  if(!data.length){drawEmpty(ctx,w,h,pal);canvas.onmousemove=null;return;}
+  if(!data.length){drawEmpty(ctx,w,h,pal);canvas.onmousemove=null;return}
   const vals=data.map(r=>r.steps),avg=movingAvg(vals,14);
   const maxY=Math.max(10000,Math.ceil(Math.max(...vals,1000)/2000)*2000);
   drawGrid(ctx,pad,w,h,maxY,0,pal,v=>v>=1000?`${Math.round(v/1000)}k`:`${Math.round(v)}`);
@@ -854,7 +857,7 @@ function renderSteps(rows){
   const plotW=w-pad.l-pad.r,plotH=h-pad.t-pad.b,barW=Math.min(28,Math.max(1.5,plotW/Math.max(1,data.length)*0.72));
   data.forEach((r,i)=>{
     const x=pad.l+(data.length===1?plotW/2:(i/(data.length-1))*plotW)-barW/2,bh=(r.steps/maxY)*plotH;
-    ctx.fillStyle=r.steps>=10000?pal.c1:'#2a2a2a';ctx.globalAlpha=r.steps>=10000?0.65:0.9;ctx.fillRect(x,pad.t+plotH-bh,barW,bh);
+    ctx.fillStyle=r.steps>=10000?pal.c1:cssColor('--border-strong');ctx.globalAlpha=r.steps>=10000?0.65:0.9;ctx.fillRect(x,pad.t+plotH-bh,barW,bh);
   });
   ctx.globalAlpha=1;
   const gy=pad.t+plotH*(1-10000/maxY);
@@ -1167,10 +1170,10 @@ function renderSnowboard(wos){
     const x=xAt(i)-barW/2;
     if(totalS>(s.duration_s||0)){
       const totH=Math.min(maxH,totalS/3600),th=(totH/maxH)*plotH;
-      ctx.fillStyle='#ffffff';ctx.globalAlpha=0.1;ctx.fillRect(x,pad.t+plotH-th,barW,th);
+      ctx.fillStyle=cssColor('--foreground');ctx.globalAlpha=0.1;ctx.fillRect(x,pad.t+plotH-th,barW,th);
     }
     const bh=(actH/maxH)*plotH;
-    ctx.fillStyle='#60a5fa';ctx.globalAlpha=0.72;ctx.fillRect(x,pad.t+plotH-bh,barW,bh);
+    ctx.fillStyle=cssColor('--blue');ctx.globalAlpha=0.72;ctx.fillRect(x,pad.t+plotH-bh,barW,bh);
   });
   ctx.globalAlpha=1;
   const hrMin=80,hrMax=180;
@@ -1526,11 +1529,11 @@ function renderWorkoutHeatmap(){
   let hovered=null;
   const paint=()=>{
     ctx.clearRect(0,0,d.w,d.h);
-    ctx.globalAlpha=1;ctx.fillStyle='#b0b0b0';ctx.font=daySize+'px sans-serif';
+    ctx.globalAlpha=1;ctx.fillStyle=cssColor('--foreground');ctx.font=daySize+'px sans-serif';
     ['Пн','','Ср','','Пт','','Вс'].forEach((lbl,row)=>{if(lbl)ctx.fillText(lbl,0,top+row*(size+gap)+8)});
     let lastMonth=-1;
     cells.forEach(c=>{
-      if(c.row===0&&c.d.getUTCMonth()!==lastMonth){lastMonth=c.d.getUTCMonth();ctx.globalAlpha=1;ctx.fillStyle='#b0b0b0';ctx.font=monthSize+'px sans-serif';ctx.fillText(MONTHS[lastMonth],left+c.col*(size+gap),14)}
+      if(c.row===0&&c.d.getUTCMonth()!==lastMonth){lastMonth=c.d.getUTCMonth();ctx.globalAlpha=1;ctx.fillStyle=cssColor('--foreground');ctx.font=monthSize+'px sans-serif';ctx.fillText(MONTHS[lastMonth],left+c.col*(size+gap),14)}
       const x=left+c.col*(size+gap),y=top+c.row*(size+gap),inRange=c.iso>=startIso&&c.iso<=today,ws=inRange?(byDay.get(c.iso)||[]):[];
       let alpha=.06,color=pal.muted;
       if(!inRange)alpha=.02;
@@ -1539,8 +1542,8 @@ function renderWorkoutHeatmap(){
       ctx.globalAlpha=alpha;ctx.fillStyle=color;ctx.beginPath();
       if(ctx.roundRect)ctx.roundRect(x,y,size,size,2);else ctx.rect(x,y,size,size);
       ctx.fill();
-      if(state.woDay===c.iso){ctx.globalAlpha=1;ctx.strokeStyle='#fff';ctx.lineWidth=1.6;ctx.strokeRect(x-1,y-1,size+2,size+2)}
-      if(hovered?.iso===c.iso){ctx.globalAlpha=.95;ctx.strokeStyle='#fff';ctx.lineWidth=1.2;ctx.strokeRect(x-.5,y-.5,size+1,size+1)}
+      if(state.woDay===c.iso){ctx.globalAlpha=1;ctx.strokeStyle=cssColor('--foreground');ctx.lineWidth=1.6;ctx.strokeRect(x-1,y-1,size+2,size+2)}
+      if(hovered?.iso===c.iso){ctx.globalAlpha=.95;ctx.strokeStyle=cssColor('--foreground');ctx.lineWidth=1.2;ctx.strokeRect(x-.5,y-.5,size+1,size+1)}
     });
     ctx.globalAlpha=1;
   };
@@ -1696,11 +1699,11 @@ const RAW_META={
   avg_spo2:['Средний SpO₂',v=>`${Number(v).toFixed(1)}%`]
 };
 const METRIC_META={
-  steps:{label:'Шаги',unit:'шаг',color:'#f74f9e',sum:true},
-  calories:{label:'Активные калории',unit:'ккал',color:'#fe9a00',sum:true},
-  intensity:{label:'Интенсивность',unit:'мин',color:'#9be700',sum:true},
-  stress:{label:'Стресс',unit:'',color:'#b48cff',sum:false},
-  spo2:{label:'SpO₂',unit:'%',color:'#00ceb3',sum:false}
+  steps:{label:'Шаги',unit:'шаг',color:cssColor('--pink'),sum:true},
+  calories:{label:'Активные калории',unit:'ккал',color:cssColor('--amber'),sum:true},
+  intensity:{label:'Интенсивность',unit:'мин',color:cssColor('--lime'),sum:true},
+  stress:{label:'Стресс',unit:'',color:cssColor('--purple'),sum:false},
+  spo2:{label:'SpO₂',unit:'%',color:cssColor('--cyan'),sum:false}
 };
 function ringCard(label,sub,valText,pct,color){
   const r=23,c=2*Math.PI*r,dash=Math.max(0,Math.min(1,pct))*c;
@@ -1860,7 +1863,7 @@ function enrichGymSets(exStats,gym,hrPts,stepPts=[]){
   return{ordered,avgGapSec,timedCount};
 }
 const GYM_GROUP_ORDER=['Ноги','Жим','Тяга','Руки','Плечи','Другое'];
-const GYM_GROUP_COLORS={'Ноги':'#f74f9e','Жим':'#fe9a00','Тяга':'#39c8ec','Руки':'#9be700','Плечи':'#b48cff','Другое':'#8d8d8d'};
+const GYM_GROUP_COLORS={'Ноги':cssColor('--pink'),'Жим':cssColor('--amber'),'Тяга':cssColor('--b-intensity'),'Руки':cssColor('--lime'),'Плечи':cssColor('--purple'),'Другое':cssColor('--muted')};
 function gymExerciseGroup(name){
   const n=String(name||'').toLowerCase();
   if(/присед|румын|выпад|ног|икр|ягод|бедр|становая/.test(n))return'Ноги';
@@ -1987,7 +1990,7 @@ function gymComparisonHtml(w){
   </div>
   <div class="gym-cmp-grid">${cards}</div>
   <div class="gym-cmp-bottom" data-dc-id="wo-gym-cmp-bottom">
-    <div class="gym-cmp-section"><div class="gym-cmp-section-head"><b>Баланс по группам</b><span>прошлый / сейчас, кг</span></div><div class="gym-cmp-groups">${groupRows}</div><div class="gym-cmp-legend"><span><i style="background:#363636"></i>прошлая тренировка</span><span><i style="background:var(--pink)"></i>текущая</span></div></div>
+    <div class="gym-cmp-section"><div class="gym-cmp-section-head"><b>Баланс по группам</b><span>прошлый / сейчас, кг</span></div><div class="gym-cmp-groups">${groupRows}</div><div class="gym-cmp-legend"><span><i style="background:var(--border-strong)"></i>прошлая тренировка</span><span><i style="background:var(--pink)"></i>текущая</span></div></div>
     <div class="gym-cmp-section"><div class="gym-cmp-section-head"><b>Итоги</b><span>к прошлым занятиям</span></div><div class="gym-cmp-insights">${insightRows}</div></div>
   </div>`;
 }
@@ -2149,20 +2152,20 @@ function renderWorkoutPage(w){
   });
 
   const kpis=[
-    {label:'Длительность',val:duration(w.duration_s),note:`${timeFmt(w.start_ts)} — ${timeFmt(endTs)}`,dot:'#00ceb3'},
-    {label:'Активные калории',val:w.calories!=null?`${fmt(Math.round(w.calories))} ккал`:'—',note:(raw.total_calories||raw.total_cal)?`Общие: ${fmt(Math.round(raw.total_calories||raw.total_cal))} ккал`:'За тренировку',dot:'#fe9a00'},
-    {label:'Средний пульс',val:w.avg_hr?`${Math.round(w.avg_hr)} уд/мин`:'—',note:(w.min_hr||w.max_hr)?`Мин ${w.min_hr?Math.round(w.min_hr):'—'} · Макс ${w.max_hr?Math.round(w.max_hr):'—'}`:'Нет замеров пульса',dot:'#fb414a'}
+    {label:'Длительность',val:duration(w.duration_s),note:`${timeFmt(w.start_ts)} — ${timeFmt(endTs)}`,dot:cssColor('--cyan')},
+    {label:'Активные калории',val:w.calories!=null?`${fmt(Math.round(w.calories))} ккал`:'—',note:(raw.total_calories||raw.total_cal)?`Общие: ${fmt(Math.round(raw.total_calories||raw.total_cal))} ккал`:'За тренировку',dot:cssColor('--amber')},
+    {label:'Средний пульс',val:w.avg_hr?`${Math.round(w.avg_hr)} уд/мин`:'—',note:(w.min_hr||w.max_hr)?`Мин ${w.min_hr?Math.round(w.min_hr):'—'} · Макс ${w.max_hr?Math.round(w.max_hr):'—'}`:'Нет замеров пульса',dot:cssColor('--red')}
   ];
   if(w.distance_m>0){
     const distDur=w.distance_duration_s||w.duration_s;
     const pace=fmtPace(raw.avg_pace,w)||((distDur>0)?fmtPace(distDur/(w.distance_m/(sportCat(w)==='swimming'?100:1000)),w):null);
     const spd=fmtSpeed(raw.avg_speed,w)||(distDur>0?`${((w.distance_m/distDur)*3.6).toFixed(1)} км/ч`:null);
-    kpis.push({label:'Дистанция',val:w.distance_m>=1000?`${(w.distance_m/1000).toFixed(2)} км`:`${Math.round(w.distance_m)} м`,note:pace?`Темп: ${pace}`:(spd?`Скорость: ${spd}`:''),dot:'#f74f9e'});
+    kpis.push({label:'Дистанция',val:w.distance_m>=1000?`${(w.distance_m/1000).toFixed(2)} км`:`${Math.round(w.distance_m)} м`,note:pace?`Темп: ${pace}`:(spd?`Скорость: ${spd}`:''),dot:cssColor('--pink')});
   }else if(exStats.length){
-    kpis.push({label:'Тоннаж',val:`${fmt(Math.round(gymVol))} кг`,note:`${gymSets} подх. · ${gymReps} повт.`,dot:'#f74f9e'});
+    kpis.push({label:'Тоннаж',val:`${fmt(Math.round(gymVol))} кг`,note:`${gymSets} подх. · ${gymReps} повт.`,dot:cssColor('--pink')});
   }
   if(stepsTotal>0){
-    kpis.push({label:'Шаги за тренировку',val:fmt(stepsTotal),note:raw.avg_cadence?`Каденс: ${Math.round(raw.avg_cadence)} шаг/мин`:'За период занятия',dot:'#b48cff'});
+    kpis.push({label:'Шаги за тренировку',val:fmt(stepsTotal),note:raw.avg_cadence?`Каденс: ${Math.round(raw.avg_cadence)} шаг/мин`:'За период занятия',dot:cssColor('--purple')});
   }
 
   const miParts=(w.mi_workouts||[]).length>1
@@ -2203,12 +2206,12 @@ function renderWorkoutPage(w){
   const vo2=raw.vo2_max;
   const load=w.load??raw.train_load??raw.training_load;
   const vit=w.vit??raw.vitality;
-  if(aerobic>0)gauges.push(ringCard('Аэробный эффект',aerobic>=4?'Отличный рост':aerobic>=3?'Улучшение':'Поддержание',Number(aerobic).toFixed(1),aerobic/5,'#00ceb3'));
-  if(anaerobic>0)gauges.push(ringCard('Анаэробный эффект',anaerobic>=3?'Высокий стимул':'Базовый вклад',Number(anaerobic).toFixed(1),anaerobic/5,'#f74f9e'));
-  if(vo2>0)gauges.push(ringCard('VO₂ max','МПК / выносливость',String(Math.round(vo2)),vo2/70,'#9be700'));
-  if(load>0)gauges.push(ringCard('Нагрузка',load>=100?'Высокая':load>=50?'Умеренная':'Лёгкая',String(Math.round(load)),Math.min(1,load/200),'#fe9a00'));
-  if(vit>0)gauges.push(ringCard('Активность','Баллы дня',String(Math.round(vit)),Math.min(1,vit/100),'#b48cff'));
-  const swolfVal=w.swolf||raw.avg_swolf;if(swolfVal>0)gauges.push(ringCard('SWOLF','Эффективность гребка',String(Math.round(swolfVal)),Math.max(0.15,Math.min(1,1-(swolfVal-30)/120)),'#00ceb3'));
+  if(aerobic>0)gauges.push(ringCard('Аэробный эффект',aerobic>=4?'Отличный рост':aerobic>=3?'Улучшение':'Поддержание',Number(aerobic).toFixed(1),aerobic/5,cssColor('--cyan')));
+  if(anaerobic>0)gauges.push(ringCard('Анаэробный эффект',anaerobic>=3?'Высокий стимул':'Базовый вклад',Number(anaerobic).toFixed(1),anaerobic/5,cssColor('--pink')));
+  if(vo2>0)gauges.push(ringCard('VO₂ max','МПК / выносливость',String(Math.round(vo2)),vo2/70,cssColor('--lime')));
+  if(load>0)gauges.push(ringCard('Нагрузка',load>=100?'Высокая':load>=50?'Умеренная':'Лёгкая',String(Math.round(load)),Math.min(1,load/200),cssColor('--amber')));
+  if(vit>0)gauges.push(ringCard('Активность','Баллы дня',String(Math.round(vit)),Math.min(1,vit/100),cssColor('--purple')));
+  const swolfVal=w.swolf||raw.avg_swolf;if(swolfVal>0)gauges.push(ringCard('SWOLF','Эффективность гребка',String(Math.round(swolfVal)),Math.max(0.15,Math.min(1,1-(swolfVal-30)/120)),cssColor('--cyan')));
 
   const splitRaw=(Array.isArray(raw.km_split)?raw.km_split:Array.isArray(raw.splits)?raw.splits:null);
   let splitsHtml='';
@@ -2227,11 +2230,11 @@ function renderWorkoutPage(w){
   if(w.gym){
     const volEx=exStats.filter(e=>e.vol>0);
     const maxVol=Math.max(1,...volEx.map(e=>e.vol));
-    const volBars=volEx.length?`<div class="wo-vol-head">Тоннаж по упражнениям (% от максимального за тренировку)</div><div class="wo-vol-bars">${volEx.slice(0,10).map(e=>{const pct=Math.round((e.vol/maxVol)*100);return `<div class="wo-vol-row"><span class="wo-vol-name" title="${esc(e.name)}">${esc(e.name)}</span><div class="wo-vol-track"><i style="width:${Math.max(3,pct)}%"></i></div><span class="wo-vol-val">${fmt(Math.round(e.vol))} кг · ${pct}%</span></div>`;}).join('')}</div>`:'';
+    const volBars=volEx.length?`<div class="wo-vol-head">Тоннаж по упражнениям (% от максимального за тренировку)</div><div class="wo-vol-bars">${volEx.slice(0,10).map(e=>{const pct=Math.round((e.vol/maxVol)*100);return `<div class="wo-vol-row"><span class="wo-vol-name" title="${esc(e.name)}">${esc(e.name)}</span><div class="wo-vol-track"><i style="width:${Math.max(3,pct)}%"></i></div><span class="wo-vol-val">${fmt(Math.round(e.vol))} кг · ${pct}%</span></div>`}).join('')}</div>`:'';
     const timeEx=exStats.filter(e=>e.fullSec!=null&&e.fullSec>0);
     const totalGymSec=timeEx.reduce((a,e)=>a+e.fullSec,0)||1;
     const maxTime=Math.max(1,...timeEx.map(e=>e.fullSec));
-    const timeBars=timeEx.length?`<div class="wo-vol-head wo-time-head">Время по упражнениям (полное время с перерывом / время подходов)</div><div class="wo-vol-bars">${timeEx.slice(0,12).map(e=>{const wPct=Math.round((e.fullSec/maxTime)*100);const sharePct=Math.round((e.fullSec/totalGymSec)*100);const sub=e.execSec>0?` · подх. ${shortDur(e.execSec)}`:'';return `<div class="wo-vol-row"><span class="wo-vol-name" title="${esc(e.name)}">${esc(e.name)}</span><div class="wo-vol-track time"><i style="width:${Math.max(3,wPct)}%"></i></div><span class="wo-vol-val">${shortDur(e.fullSec)}${sub} · ${sharePct}%</span></div>`;}).join('')}</div>`:'';
+    const timeBars=timeEx.length?`<div class="wo-vol-head wo-time-head">Время по упражнениям (полное время с перерывом / время подходов)</div><div class="wo-vol-bars">${timeEx.slice(0,12).map(e=>{const wPct=Math.round((e.fullSec/maxTime)*100);const sharePct=Math.round((e.fullSec/totalGymSec)*100);const sub=e.execSec>0?` · подх. ${shortDur(e.execSec)}`:'';return `<div class="wo-vol-row"><span class="wo-vol-name" title="${esc(e.name)}">${esc(e.name)}</span><div class="wo-vol-track time"><i style="width:${Math.max(3,wPct)}%"></i></div><span class="wo-vol-val">${shortDur(e.fullSec)}${sub} · ${sharePct}%</span></div>`}).join('')}</div>`:'';
     const hrLo=hrPts.length?Math.min(...hrPts.map(p=>p.value)):60;
     const hrHi=hrPts.length?Math.max(hrLo+10,...hrPts.map(p=>p.value)):160;
     const renderSetRow=(row,idx)=>{
@@ -2449,7 +2452,7 @@ function renderWorkoutSwimChart(w){
     ctx.fillText(r.label,4,cy);
 
     const tx=padL,ty=cy-barH/2;
-    ctx.fillStyle='#1c1c1c';ctx.beginPath();ctx.roundRect(tx,ty,trackW,barH,barH/2);ctx.fill();
+    ctx.fillStyle=cssColor('--surface-hover');ctx.beginPath();ctx.roundRect(tx,ty,trackW,barH,barH/2);ctx.fill();
     if(r.maxPct!=null){
       ctx.fillStyle=r.color;ctx.globalAlpha=0.25;ctx.beginPath();ctx.roundRect(tx,ty,Math.max(barH,trackW*r.maxPct),barH,barH/2);ctx.fill();ctx.globalAlpha=1;
     }
@@ -2485,7 +2488,7 @@ function workoutHrMarkers(w,pts){
       const e0=Math.min(...rows.map(r=>r.startSec)),e1=Math.max(...rows.map(r=>r.endSec));
       bands.push({x0:e0,x1:Math.max(e0+30,e1),color:'rgba(247,79,158,0.06)',kind:ex.name});
       rows.forEach((r,idx)=>{
-        markers.push({x0:r.startSec,x1:Math.max(r.startSec+25,r.endSec),color:'#f74f9e',kind:`Подход #${idx+1} · ${ex.name}`});
+        markers.push({x0:r.startSec,x1:Math.max(r.startSec+25,r.endSec),color:cssColor('--pink'),kind:`Подход #${idx+1} · ${ex.name}`});
       });
     });
     return{markers,bands};
@@ -2493,14 +2496,14 @@ function workoutHrMarkers(w,pts){
   if(cat==='snowboarding'){
     const{runs}=snowboardRuns(w);
     runs.forEach((r,idx)=>{
-      markers.push({x0:r.startTs,x1:r.endTs+60,color:'#60a5fa',label:`#${idx+1}`,kind:`Спуск #${idx+1}`});
+      markers.push({x0:r.startTs,x1:r.endTs+60,color:cssColor('--blue'),label:`#${idx+1}`,kind:`Спуск #${idx+1}`});
     });
     return{markers,bands};
   }
   if(cat==='tennis'){
     const{runs}=snowboardRuns(w);
     runs.forEach((r,idx)=>{
-      markers.push({x0:r.startTs,x1:r.endTs+60,color:'#9be700',label:`#${idx+1}`,kind:`Активный гейм #${idx+1}`});
+      markers.push({x0:r.startTs,x1:r.endTs+60,color:cssColor('--lime'),label:`#${idx+1}`,kind:`Активный гейм #${idx+1}`});
     });
     return{markers,bands};
   }
@@ -2581,7 +2584,7 @@ function renderWorkoutExCharts(w){
     if(!samples.length)return;
     const markers=rows.map((r,idx)=>({
       x0:r.startSec,x1:Math.max(r.startSec+12,r.endSec),
-      color:r.durSec!=null?'#00ceb3':'#f74f9e',
+      color:r.durSec!=null?cssColor('--cyan'):cssColor('--pink'),
       label:`#${idx+1}`,
     }));
     const data=samples.map(s=>{
