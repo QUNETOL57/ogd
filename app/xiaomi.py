@@ -36,6 +36,8 @@ RETRY_DELAY_S = 2.0
 BACKFILL_DAYS = 365
 INCREMENTAL_DAYS = 14
 REFRESH_DAYS = 3
+RAW_FALLBACK_DAYS = 7
+RAW_FALLBACK_KEYS = ("steps", "calories", "intensity")
 LOGIN_TIMEOUT_S = 300
 QR_TIMEOUT_S = 300
 
@@ -247,8 +249,29 @@ def collect(session, http=None, days: int = INCREMENTAL_DAYS, tz: ZoneInfo = TZ)
             metric_keys.update(keys)
     if raw_heart is not None:
         metric_keys.add("heart_rate")
+    metrics = metric_rows(tz=tz, heart_rate_raw=raw_heart, **results)
+    # Xiaomi's daily-report endpoint can stay stale for days while the raw
+    # fitness endpoint still receives samples. Fill recent steps/calories/
+    # intensity from raw rows when the daily report has gaps.
+    fallback_start = max(start, end - timedelta(days=min(days, RAW_FALLBACK_DAYS) - 1))
+    report_days = {_as_day(record.date, record.epoch_s, tz) for record in _records(results.get("steps"))}
+    missing_days = [day for day in (fallback_start + timedelta(days=offset) for offset in range((end - fallback_start).days + 1)) if day not in report_days]
+    if missing_days:
+        raw_start = min(max(report_days), min(missing_days)) if report_days else fallback_start
+        fallback_rows = []
+        for raw_key in RAW_FALLBACK_KEYS:
+            try:
+                raw_result = client.call("raw_window", raw_key, raw_start.isoformat(), end.isoformat())
+            except Exception as exc:
+                notes.append(f"raw {raw_key}: {type(exc).__name__}")
+                continue
+            rows = raw_metric_rows(getattr(raw_result, "raw", None), raw_key, tz)
+            if rows:
+                metric_keys.add(raw_key)
+                fallback_rows.extend(rows)
+        metrics = merge_raw_fallback(metrics, fallback_rows)
     return Collected(
-        metrics=metric_rows(tz=tz, heart_rate_raw=raw_heart, **results),
+        metrics=metrics,
         workouts=workout_rows(workout_result),
         notes=notes,
         session=client.session,
@@ -337,6 +360,45 @@ def metric_rows(
             add("sleep_bedtime", wake, record.date, bed.hour + bed.minute / 60)
             add("sleep_waketime", wake, record.date, up.hour + up.minute / 60)
     return rows
+
+
+def raw_metric_rows(rows, key: str, tz: ZoneInfo = TZ) -> list[dict]:
+    """Aggregate raw ``steps``/``calories``/``intensity`` rows per local day."""
+    totals: dict[date, float] = {}
+    for row in rows or []:
+        if not isinstance(row, dict):
+            continue
+        value = row.get("value") if isinstance(row.get("value"), dict) else row
+        stamp = value.get("time") if isinstance(value, dict) else None
+        if stamp is None:
+            stamp = row.get("time")
+        if stamp is None:
+            continue
+        try:
+            day = _local_day(stamp, tz)
+        except (TypeError, ValueError, OverflowError, OSError):
+            continue
+        if key == "intensity":
+            totals[day] = totals.get(day, 0.0) + 1.0
+            continue
+        amount = value.get(key) if isinstance(value, dict) else None
+        try:
+            amount = float(amount)
+        except (TypeError, ValueError):
+            continue
+        totals[day] = totals.get(day, 0.0) + amount
+    return [
+        {"key": key, "timestamp": int(datetime.combine(day, datetime.min.time(), tz).timestamp()), "date": day, "value": total}
+        for day, total in sorted(totals.items())
+    ]
+
+
+def merge_raw_fallback(metrics: list[dict], fallback: list[dict]) -> list[dict]:
+    """Replace metric rows with raw-derived fallbacks for the same key and day."""
+    if not fallback:
+        return metrics
+    overridden = {(row["key"], row["date"]) for row in fallback}
+    return [row for row in metrics if (row["key"], row["date"]) not in overridden] + list(fallback)
 
 
 def _records(result) -> list:
