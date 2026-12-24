@@ -1,7 +1,7 @@
 import unittest
 from types import SimpleNamespace
 
-from app.xiaomi import metric_rows, workout_key, workout_rows
+from app.xiaomi import merge_raw_fallback, metric_rows, raw_metric_rows, workout_key, workout_rows
 
 
 def record(**fields):
@@ -76,6 +76,44 @@ class MetricRowsTest(unittest.TestCase):
         zone = ZoneInfo("Asia/Vladivostok")
         rows = metric_rows(weight=SimpleNamespace(records=[record(epoch_s=epoch, weight_kg=70.0)]), tz=zone)
         self.assertEqual(rows[0]["date"], datetime.fromtimestamp(epoch, zone).date())
+
+
+class RawFallbackTest(unittest.TestCase):
+    def test_aggregates_raw_steps_calories_and_intensity_by_local_day(self):
+        from datetime import date, datetime
+        from zoneinfo import ZoneInfo
+
+        zone = ZoneInfo("Europe/Moscow")
+        stamp = int(datetime(2026, 12, 23, 10, 0, tzinfo=zone).timestamp())
+        steps = raw_metric_rows([
+            {"time": stamp, "value": {"time": stamp, "steps": 10, "calories": 2}},
+            {"time": stamp + 60, "value": {"time": stamp + 60, "steps": 5, "calories": 3}},
+        ], "steps", zone)
+        self.assertEqual(len(steps), 1)
+        self.assertEqual(steps[0]["date"], date(2026, 12, 23))
+        self.assertEqual(steps[0]["value"], 15.0)
+        calories = raw_metric_rows([
+            {"time": stamp, "value": {"time": stamp, "calories": 2}},
+            {"time": stamp + 60, "value": {"time": stamp + 60, "calories": 3}},
+        ], "calories", zone)
+        self.assertEqual(calories[0]["value"], 5.0)
+        intensity = raw_metric_rows([
+            {"time": stamp, "value": {"time": stamp}},
+            {"time": stamp + 60, "value": {"time": stamp + 60}},
+        ], "intensity", zone)
+        self.assertEqual(intensity[0]["value"], 2.0)
+
+    def test_merge_replaces_same_key_and_day(self):
+        from datetime import date
+
+        day = date(2026, 12, 23)
+        metrics = [
+            {"key": "steps", "date": day, "timestamp": 1, "value": 10.0},
+            {"key": "sleep_minutes", "date": day, "timestamp": 1, "value": 420.0},
+        ]
+        fallback = [{"key": "steps", "date": day, "timestamp": 1, "value": 99.0}]
+        merged = merge_raw_fallback(metrics, fallback)
+        self.assertEqual({(row["key"], row["value"]) for row in merged}, {("steps", 99.0), ("sleep_minutes", 420.0)})
 
 
 class WorkoutRowsTest(unittest.TestCase):
